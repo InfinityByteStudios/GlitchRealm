@@ -12,9 +12,26 @@
 //
 // No client-side Firestore rules are needed for these collections — writes
 // happen here with Admin credentials only.
+//
+// Guards (cheapest first):
+//   1. Netlify edge rate limit (config.rateLimit) — blocks bursts before compute
+//   2. production-hostname check — no writes from localhost / *.netlify.app
+//   3. user-agent bot filter — no writes from crawlers or automation
+//   4. per-visitor minute bucket in Firestore — fail-open backstop
 
 import crypto from 'node:crypto';
 import admin from 'firebase-admin';
+
+// Edge rate limiting: Netlify rejects bursts before they reach this function,
+// so abusive clients never consume compute or Firestore reads.
+export const config = {
+  path: '/.netlify/functions/analytics-collect',
+  rateLimit: {
+    windowLimit: 20,
+    windowSize: 60,
+    aggregateBy: ['ip', 'domain'],
+  },
+};
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'shared-sign-in';
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -23,6 +40,11 @@ const HAS_SERVICE_ACCOUNT = Boolean(process.env.FIREBASE_CLIENT_EMAIL && process
 const MAX_EVENTS_PER_BATCH = 20;
 const MAX_BODY_BYTES = 48 * 1024;
 const MAX_MINUTE_EVENTS = 240; // per visitor+ip per minute (generous; heartbeats are 30s)
+
+// Only the public production host writes analytics. Local servers, deploy
+// previews and branch deploys get an early 204 so they never open Firestore.
+// The site itself is unaffected: this only short-circuits this endpoint.
+const PRODUCTION_HOSTS = new Set(['glitchrealm.ca', 'www.glitchrealm.ca']);
 
 const EVENT_ALLOWLIST = new Set([
   'page_view', 'page_engagement', 'session_summary', 'search', 'search_no_result',
@@ -92,7 +114,14 @@ function utcDay(now = new Date()) {
 function isBot(ua) {
   if (!ua) return true;
   const u = ua.toLowerCase();
-  return /(bot|crawler|spider|crawling|headless|phantom|slurp|bingpreview|facebookexternalhit|lighthouse|pagespeed|curl\/|wget|python-requests|scrapy)/.test(u);
+  return /(bot|crawler|spider|crawling|headless|phantom|slurp|bingpreview|facebookexternalhit|lighthouse|pagespeed|curl\/|wget|python-requests|scrapy|httpclient|go-http-client|java\/|okhttp|libwww|postman|insomnia|chatgpt|openai|claude|anthropic|cohere|perplexity|bytespider|ccbot|meta-externalagent|imagesift|omgili|youbot|diffbot)/.test(u);
+}
+
+function isProductionRequest(request) {
+  const host = (request.headers.get('host') || '').split(':')[0].trim().toLowerCase();
+  if (!PRODUCTION_HOSTS.has(host)) return false;
+  const deployContext = (process.env.CONTEXT || '').toLowerCase();
+  return !deployContext || deployContext === 'production';
 }
 
 function sanitizeString(v, max = 240) {
@@ -196,6 +225,13 @@ export default async (request, context) => {
       status: 405, headers: { ...cors, 'Content-Type': 'application/json' }
     });
   }
+
+  // Localhost, deploy previews and branch deploys stop here: no Firestore
+  // reads/writes and no rate-limit bucket for non-production traffic.
+  if (!isProductionRequest(request)) {
+    return new Response(null, { status: 204, headers: cors });
+  }
+
   if (!HAS_SERVICE_ACCOUNT) {
     return new Response(JSON.stringify({ error: 'storage_unavailable' }), {
       status: 503, headers: { ...cors, 'Content-Type': 'application/json' }
