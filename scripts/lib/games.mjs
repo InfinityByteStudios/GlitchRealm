@@ -66,7 +66,23 @@ const FEATURED_GAMES = [
 ];
 
 const GAME_DATA_DIR = path.join('assets', 'game-data');
+const SLUG_REGISTRY = path.join('config', 'game-slugs.json');
+const EXCLUDE_FLAGS = ['deleted', 'isDeleted', 'private', 'isPrivate', 'hidden', 'unpublished'];
 const COVER_MANIFEST = path.join('assets', 'cover-thumbs', 'manifest.json');
+
+/** Forced redirects for one game: old id links, legacy path and retired slugs. */
+export function gameRedirectLines(game) {
+  const lines = [
+    `/game-detail.html  id=${game.id}   ${game.detailPath}   301!`,
+    `/game-detail       id=${game.id}   ${game.detailPath}   301!`,
+    `${game.legacyPath}   ${game.detailPath}   301!`,
+  ];
+  for (const alias of game.aliases || []) {
+    lines.push(`/game/${alias}/   ${game.detailPath}   301!`);
+    lines.push(`/games/${alias}/   ${game.detailPath}   301!`);
+  }
+  return lines;
+}
 
 export function slugify(value) {
   return String(value || '')
@@ -109,6 +125,9 @@ export function loadGames(root) {
     const data = readJson(path.join(dataDir, file), null);
     if (!data || !data.title) continue;
     if (data.status && !/^published$/i.test(data.status)) continue;
+    // Second line of defence behind the snapshot generator.
+    if (EXCLUDE_FLAGS.some((flag) => data[flag] === true)) continue;
+    if (data.visibility && !/^public$/i.test(data.visibility)) continue;
 
     const cover = data.coverImageUrl || '';
     const thumb = cover ? manifest[cover] : null;
@@ -133,13 +152,39 @@ export function loadGames(root) {
     ...community,
   ];
 
+  // Slugs. An id that is in config/game-slugs.json keeps the slug it was first
+  // published under, so renaming a game can never silently move an indexed URL.
+  // Everything else gets a deterministic slug from its title; collisions get
+  // -2, -3, … in catalog order and never take a slug that is registered to
+  // another game (current or retired).
+  const registry = readJson(path.join(root, SLUG_REGISTRY), {});
+  const reserved = new Set();
+  for (const entry of Object.values(registry)) {
+    if (entry && entry.slug) reserved.add(entry.slug);
+    for (const alias of (entry && entry.aliases) || []) reserved.add(alias);
+  }
   const used = new Set();
   for (const game of games) {
-    let slug = slugify(game.title);
+    const fixed = registry[game.id] && registry[game.id].slug;
+    if (!fixed) continue;
+    if (used.has(fixed)) throw new Error(`[games] config/game-slugs.json assigns "${fixed}" to more than one live game`);
+    used.add(fixed);
+    game.slug = fixed;
+    game.slugSource = 'registry';
+  }
+  for (const game of games) {
+    if (game.slug) continue;
+    const base = slugify(game.title);
+    let slug = base;
     let suffix = 2;
-    while (used.has(slug)) slug = `${slugify(game.title)}-${suffix++}`;
+    while (used.has(slug) || reserved.has(slug)) slug = `${base}-${suffix++}`.slice(0, 70);
     used.add(slug);
     game.slug = slug;
+    game.slugSource = 'derived';
+  }
+  for (const game of games) {
+    const slug = game.slug;
+    game.aliases = (((registry[game.id] || {}).aliases) || []).filter((alias) => alias !== slug && !used.has(alias));
     game.detailPath = `/game/${slug}/`;
     game.canonicalUrl = `https://glitchrealm.ca/game/${slug}/`;
     game.legacyPath = `/games/${slug}/`;
@@ -332,7 +377,9 @@ export function buildGameCard(game) {
     ? `<a class="btn btn-primary card-btn play-now-btn" href="${playUrl}" target="_blank" rel="noopener noreferrer" data-play-url="${playUrl}" data-play-game="${escapeAttr(game.id)}" data-play-name="${escapeAttr(game.title)}">Play Now</a>`
     : '<span class="btn btn-disabled card-btn" aria-disabled="true">Play link pending</span>';
 
-  return `<div class="game-card is-submission" data-prerendered="1" data-game="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
+  const filterTags = escapeAttr(game.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).join('|'));
+
+  return `<div class="game-card is-submission" data-prerendered="1" data-game="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" data-title="${escapeAttr(game.title)}" data-tags="${filterTags}" data-developer="${escapeAttr(game.developer || '')}">
                         <div class="card-image">
                             <a class="card-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;width:100%;height:100%;position:relative;">
                                 <img src="${cover}"${srcset} alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180">

@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { loadGames } from './lib/games.mjs';
+import { loadGames, gameRedirectLines } from './lib/games.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -66,9 +66,7 @@ if (text.includes(MARKER)) {
 
   const lines = [];
   for (const game of games) {
-    lines.push(`/game-detail.html  id=${game.id}   ${game.detailPath}   301!`);
-    lines.push(`/game-detail       id=${game.id}   ${game.detailPath}   301!`);
-    lines.push(`${game.legacyPath}   ${game.detailPath}   301!`);
+    lines.push(...gameRedirectLines(game));
   }
 
   text = text.replace(MARKER, lines.join('\n'));
