@@ -1,0 +1,77 @@
+{
+ "generatedAt": "2026-12-09T05:45:51.548Z",
+ "posts": [
+  {
+   "id": "mReL74Xh3hRK3sptAc7t",
+   "title": "Introducing the News Page",
+   "body": "Available at news.glitchrealm.ca",
+   "author": "GlitchRealm Games",
+   "tags": [
+    "announcement"
+   ],
+   "pinned": false,
+   "likesCount": 2,
+   "commentsCount": 0,
+   "createdAt": "2025-11-11T18:37:58.822Z",
+   "updatedAt": "2025-11-11T18:37:58.822Z"
+  },
+  {
+   "id": "ywiBk2XxbALlgNatGBdT",
+   "title": "GlitchRealm Needs Your Help",
+   "body": "Hey everyone this is a serious update from the GlitchRealm team.\nOur hosting costs have caught up to us, and we’re at the point where the site keeps going down. Game pages, user submissions, and community features have all been impacted by instability.\n\nWe’ve been keeping things online out of pocket as long as possible, but without financial support, GlitchRealm will keep experiencing outages and we don’t want to see this community fade out because of that.\n\nWe’re launching an open funding drive to keep the site online and stable while we rebuild and optimize our systems.\nSupport us here: buymeacoffee.com/glitchrealmdevs\n\nEvery single contribution helps  even small ones.\nIf you can’t donate, please share this link, spread the word, or invite friends to join the community. Visibility helps just as much as funding right now.\n\nWe’ll post transparent updates on how the funds are used hosting, database upgrades, and keeping GlitchRealm live for everyone.\n\nThanks for sticking with us through the rough patches.\n\n I and the GlitchRealm Team",
+   "author": "InfinityByte",
+   "tags": [
+    "announment",
+    "issues"
+   ],
+   "pinned": false,
+   "likesCount": 2,
+   "commentsCount": 0,
+   "createdAt": "2025-10-11T18:17:21.048Z",
+   "updatedAt": "2025-10-11T18:17:21.048Z"
+  },
+  {
+   "id": "I7XmRwmzH2bY0ZcWMVcf",
+   "title": "Big Update + Join Our Discord!",
+   "body": "Hey everyone!\nWe’ve just added a brand new feature to GlitchRealm you can now click on any game card to view an extended page with more details, how to play, and updates about that game! \n\nIt’s a great way to dive deeper into your favorite games and learn everything you need to start playing.\n\nAnd that’s not all we’re also inviting everyone to join our official GlitchRealm Discord!\nConnect with other players, share ideas, get sneak peeks at new features, and chat directly with the team.\n\nJoin the Discord: https://discord.gg/u7cHzuGjjQ\n\nWe’d love to see you there and hear what you think about the new update!",
+   "author": "GlitchRealm Games",
+   "tags": [
+    "#glitchrealm #update #discord #community"
+   ],
+   "pinned": false,
+   "likesCount": 2,
+   "commentsCount": 0,
+   "createdAt": "2025-10-09T14:02:48.629Z",
+   "updatedAt": "2025-10-09T14:02:48.629Z"
+  },
+  {
+   "id": "rG03C6Tmgrat7uThe0gq",
+   "title": "What Features Would You Like to See?",
+   "body": "Hey everyone,\nWe’re looking to improve the GlitchRealm community, and we’d love your input!\n\nWhat features or improvements would you like to see on the community page? Anything from new posting tools, notifications, or fun ways to interact — we want to hear it all!\n\nDrop your ideas below and help shape the community!",
+   "author": "InfinityByte",
+   "tags": [
+    "announment"
+   ],
+   "pinned": false,
+   "likesCount": 2,
+   "commentsCount": 0,
+   "createdAt": "2025-10-01T03:25:16.213Z",
+   "updatedAt": "2025-10-01T03:25:16.213Z"
+  },
+  {
+   "id": "yar56e9t8Cp1FKW4LI6R",
+   "title": "Community Page Reset",
+   "body": "We cleared the previous posts because there were only a few and a bug was affecting the community page. Starting fresh made the most sense, and everything is now working again.\n\nThanks for your patience — feel free to share new posts!",
+   "author": "InfinityByte",
+   "tags": [
+    "announment",
+    "issues"
+   ],
+   "pinned": false,
+   "likesCount": 2,
+   "commentsCount": 0,
+   "createdAt": "2025-10-01T02:19:57.706Z",
+   "updatedAt": "2025-10-01T02:19:57.706Z"
+  }
+ ]
+}

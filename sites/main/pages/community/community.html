@@ -6,20 +6,20 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Community - GlitchRealm</title>
-    <meta name="description" content="Join the GlitchRealm community. Share posts, discuss games, and connect with fellow indie game enthusiasts.">
+    <title>Community Features Discontinued - GlitchRealm</title>
+    <meta name="description" content="GlitchRealm community features have been discontinued. Explore games, visit the Support Center or contact us.">
     <link rel="canonical" href="https://glitchrealm.ca/community">
     <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://glitchrealm.ca/community">
-    <meta property="og:title" content="Community - GlitchRealm">
-    <meta property="og:description" content="Join the GlitchRealm community. Share posts, discuss games, and connect with fellow indie game enthusiasts.">
+    <meta property="og:title" content="Community Features Discontinued - GlitchRealm">
+    <meta property="og:description" content="GlitchRealm community features have been discontinued. Explore games, visit the Support Center or contact us.">
     <meta property="og:image" content="https://glitchrealm.ca/assets/Favicon%20and%20Icons/apple-touch-icon.png">
     <meta property="og:site_name" content="GlitchRealm">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Community - GlitchRealm">
-    <meta name="twitter:description" content="Join the GlitchRealm community. Discuss games and connect with fellow players.">
+    <meta name="twitter:title" content="Community Features Discontinued - GlitchRealm">
+    <meta name="twitter:description" content="GlitchRealm community features have been discontinued.">
     <meta name="twitter:image" content="https://glitchrealm.ca/assets/Favicon%20and%20Icons/apple-touch-icon.png">
     <!-- Self-hosted fonts (preloaded for instant rendering) -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/rajdhani-400-latin.woff2">
@@ -213,32 +213,7 @@
             #create-post-btn .button-text { text-transform: none; letter-spacing: 0.2px; font-weight: 600; }
         </style>
 
-    <!-- Unified Firebase core (loads app+auth once, sets local persistence) -->
-    <script type="module" src="js/firebase-core.js"></script>
-    <!-- Firebase SDK init (module; reuses shared app/auth if present) -->
-    <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-        import { getAnalytics } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js';
-
-    const firebaseConfig = {
-            apiKey: "AIzaSyCo5hr7ULHLL_0UAAst74g8ePZxkB7OHFQ",
-            authDomain: "shared-sign-in.firebaseapp.com",
-            projectId: "shared-sign-in",
-            storageBucket: "shared-sign-in.appspot.com",
-            messagingSenderId: "332039027753",
-            appId: "1:332039027753:web:aa7c6877d543bb90363038",
-            measurementId: "G-KK5XVVLMVN"
-        };
-
-        const app = window.firebaseApp || initializeApp(firebaseConfig);
-        const auth = window.firebaseAuth || getAuth(app);
-        try { getAnalytics(app); } catch (e) {}
-    // Expose for compat and console helpers
-    window.firebaseApp = app;
-    window.firebaseAuth = auth;
-    window.firebaseConfig = firebaseConfig;
-    </script>
+    <script src="js/script.js" defer></script>
 </head>
 <body>
     <div class="background-animation"></div>
@@ -249,94 +224,24 @@
         <section class="games-hero">
             <div class="container">
                 <h1 class="page-title">
-                    <span class="glitch" data-text="Community">Community</span>
+                    <span class="glitch" data-text="Community Features Discontinued">Community Features Discontinued</span>
                 </h1>
-                <p class="page-subtitle">Share updates, discuss games, and connect with players and devs</p>
             </div>
         </section>
 
         <section class="contact-content">
             <div class="container">
-                <div class="community-intro" style="max-width: 860px; margin: 0 auto 28px;">
-                    <p>The GlitchRealm community feed is where players and developers talk about the games on the platform. Announcements, update notes, bug reports, feature requests and general discussion all live here. Anyone can read it. Posting, voting and replying use the guest session your browser creates automatically; see <a href="/support/accounts-and-guest-sessions">Accounts and guest sessions</a>.</p>
-                    <p>It is deliberately small and low-traffic compared with social media. That is the point: posts are about specific games and specific problems, not about growing a following. A useful post here is one that another player or the developer can act on.</p>
+                <div style="max-width: 760px; margin: 0 auto 28px; line-height: 1.7;">
+                    <p>GlitchRealm's community features have been discontinued and are no longer available.</p>
+                    <p>This means community posts and other community interactions are no longer supported. You can still explore games, discover new releases, and get help through our Support Center.</p>
+                    <p>Thank you to everyone who participated in the GlitchRealm community.</p>
 
-                    <h2>What belongs here</h2>
+                    <h2>Explore GlitchRealm</h2>
                     <ul>
-                        <li><strong>Announcements</strong> — a new game, a major update, a tournament or a community event.</li>
-                        <li><strong>Update notes</strong> — what changed in a game and why, written for players rather than patch-format readers.</li>
-                        <li><strong>Bug reports</strong> — what you did, what you expected and what happened instead. Include the browser and device.</li>
-                        <li><strong>Feature requests</strong> — one clear suggestion per post, with the problem it solves.</li>
-                        <li><strong>Game discussion</strong> — strategy, tips, records and questions about how a game works.</li>
+                        <li><a href="/games">Browse Games</a></li>
+                        <li><a href="/support">Visit the Support Center</a></li>
+                        <li><a href="/contact">Contact Us</a></li>
                     </ul>
-
-                    <h2>What does not</h2>
-                    <p>No spam, referral links, pirated assets, harassment or posts that exist only to advertise an unrelated product. Fan art and clips are welcome when they relate to a game on the platform. Do not post personal information about yourself or anyone else; the feed is public and indexed by search engines.</p>
-
-                    <h2>How posting works</h2>
-                    <p>Choose <em>Create post</em> (it appears once your guest session is active), add a title, write the body and pick a tag. Tags make posts findable: <code>#announcement</code> and <code>#update</code> for official news, <code>#bug</code> and <code>#issues</code> for problems, <code>#feature</code> for requests, and game-specific tags such as <code>#bytesurge</code> for discussion tied to one title. Upvotes move a post up the <em>Top</em> sort; the <em>Newest</em> sort is the default.</p>
-                    <p>Posts are moderated. A post can be hidden if it breaks the rules above, and repeat offences can lead to posting restrictions. If you think a post was hidden by mistake, use the contact form rather than reposting it. To report a post, see <a href="/support/reporting-content">Reporting content</a>; if a post is missing, see <a href="/support/community-posts-not-appearing">Community posts not appearing</a>.</p>
-
-                    <h2>Getting a useful answer faster</h2>
-                    <p>For a bug report, include the game, the browser version, your device and the steps that reproduce the problem. For a gameplay question, mention the mode and what you have already tried. Screenshots help, but describe the problem in text as well so the thread still makes sense if the image is removed.</p>
-                    <p>Developers read the feed, but it is not a support ticket system. Account, payment and privacy requests should go through <a href="/contact">Contact</a> or <a href="/support">Support</a> so they reach the right person.</p>
-
-                    <h2>Other places to find the community</h2>
-                    <p>Longer discussions and project updates also appear on our <a href="https://github.com/InfinityByteStudios/GlitchRealm" target="_blank" rel="noopener noreferrer">GitHub organisation</a>. Game submissions go through the <a href="https://submit-game.forms.glitchrealm.ca/" target="_blank" rel="noopener noreferrer">submission form</a>, not the feed. If you are looking for something to play before joining a discussion, start with the <a href="/games">games library</a>.</p>
-                </div>
-
-                <div class="community-toolbar" style="display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px;">
-                    <div style="display:flex; gap:8px; align-items:center;">
-                        <select id="filter-tag" class="neural-input" style="min-width:180px;">
-                            <option value="">All tags</option>
-                            <option value="announcement">#announcement</option>
-                            <option value="update">#update</option>
-                            <option value="issues">#issues</option>
-                            <option value="bug">#bug</option>
-                            <option value="feature">#feature</option>
-                            <option value="bytesurge">#bytesurge</option>
-                            <option value="neurocore">#neurocore</option>
-                            <option value="coderunner">#coderunner</option>
-                        </select>
-                        <select id="sort-order" class="neural-input" style="min-width:160px;">
-                            <option value="new">Newest</option>
-                            <option value="top">Top (upvotes)</option>
-                        </select>
-                    </div>
-                    <div style="display:flex; gap:8px; align-items:center; position:relative;">
-                        <button id="create-post-btn" class="neural-button secondary" style="display:none; height:44px; padding:0 16px;">
-                            <span class="button-text">Create post</span>
-                        </button>
-                        <div id="hidden-actions" style="display:none; position:relative;">
-                            <button id="hidden-actions-btn" class="neural-button secondary" aria-haspopup="menu" aria-expanded="false" aria-label="Hidden posts options" title="Hidden posts options" style="width:44px; height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center;">
-                                <span aria-hidden="true" style="font-size:20px; letter-spacing:2px; line-height:1;">⋯</span>
-                            </button>
-                            <div id="hidden-actions-menu" role="menu" aria-hidden="true" style="display:none; position:absolute; right:0; top:calc(100% + 6px); min-width: 220px; background: rgba(7,16,24,0.96); border: 1px solid rgba(22,225,255,0.35); border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,0.45); padding: 6px; z-index: 50;">
-                                <button class="menu-item ha-manage" role="menuitem" style="display:block; width:100%; text-align:left; padding:10px 12px; color:#d9f7ff; background:transparent; border:none; border-radius:8px;">Manage hidden posts…</button>
-                                <button class="menu-item ha-unhide-id" role="menuitem" style="display:block; width:100%; text-align:left; padding:10px 12px; color:#d9f7ff; background:transparent; border:none; border-radius:8px;">Unhide by ID…</button>
-                                <button class="menu-item ha-unhide-all" role="menuitem" style="display:block; width:100%; text-align:left; padding:10px 12px; color:#ffb4c4; background:transparent; border:none; border-radius:8px;">Unhide all</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="posts-list" class="game-cards" aria-live="polite" aria-busy="true">
-<!-- COMMUNITY-POSTS -->
-                </div>
-
-                <div id="posts-error" class="community-feed-error" role="alert" hidden>
-                    <p><strong>The live feed could not be loaded.</strong> This is a loading problem, not an empty community. Any posts shown above were saved when the site was last updated.</p>
-                    <button type="button" id="posts-retry" class="neural-button secondary"><span class="button-text">Try again</span></button>
-                </div>
-
-                <!-- Empty-state text is added by js/community.js only after a successful query
-                     that returned zero posts, so it can never be read as page content. -->
-                <div id="posts-empty" hidden style="opacity:0.85; text-align:center; margin:24px 0;"></div>
-
-                <div style="display:flex; justify-content:center; margin:16px 0; gap:8px;">
-                    <button id="load-more" class="neural-button secondary" style="display:none;">
-                        <span class="button-text">Load more</span>
-                    </button>
                 </div>
             </div>
         </section>
@@ -344,205 +249,15 @@
 
     <div id="footer-placeholder"></div>
 
-    <!-- Sign In Modal is now provided by header.html -->
-
-    <!-- Moderation: Reports Panel -->
-    <div id="mod-reports-modal" class="auth-overlay" style="display:none;">
-        <div class="auth-panel">
-            <div class="auth-header">
-                <div class="auth-logo">
-                    <span class="glitch" data-text="REPORTS">REPORTS</span>
-                </div>
-                <button class="auth-close" id="close-mod-reports">
-                    <span class="close-icon">×</span>
-                </button>
-            </div>
-            <div class="auth-content">
-                <div style="opacity:.9; margin-bottom:8px;">Latest community post reports (most recent first)</div>
-                <div id="mod-reports-list"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Simple Create Post Modal -->
-    <div id="create-post-modal" class="auth-overlay" style="display:none;">
-        <div class="auth-panel">
-            <div class="auth-header">
-                <div class="auth-logo">
-                    <span class="glitch" data-text="NEW POST">NEW POST</span>
-                </div>
-                <button class="auth-close" id="close-create-post">
-                    <span class="close-icon">×</span>
-                </button>
-            </div>
-            <div class="auth-content">
-                <form id="create-post-form" class="neural-form">
-                    <div class="input-container">
-                        <div class="input-label">Title</div>
-                        <input type="text" id="post-title" class="neural-input" maxlength="200" required>
-                        <div class="input-line"></div>
-                    </div>
-                    <div class="input-container">
-                        <div class="input-label">Body</div>
-                        <textarea id="post-body" class="neural-input" rows="6" maxlength="10000" required></textarea>
-                        <div class="input-line"></div>
-                    </div>
-                    <div class="input-container">
-                        <div class="input-label">Tags (comma-separated, optional)</div>
-                        <input type="text" id="post-tags" class="neural-input" placeholder="announcement, bytesurge">
-                        <div class="input-line"></div>
-                    </div>
-                    <button type="submit" class="neural-button primary">
-                        <span class="button-text">Publish</span>
-                        <div class="button-glow"></div>
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Report Post Modal -->
-    <div id="report-post-modal" class="auth-overlay" style="display:none;">
-        <div class="auth-panel" style="max-width:520px;">
-            <div class="auth-header">
-                <div class="auth-logo">
-                    <span class="glitch" data-text="REPORT POST">REPORT POST</span>
-                </div>
-                <button class="auth-close" id="close-report-post">
-                    <span class="close-icon">×</span>
-                </button>
-            </div>
-            <div class="auth-content">
-                <form id="report-post-form" class="neural-form">
-                    <div style="margin-bottom:10px; opacity:0.85;">
-                        Select a reason and provide optional details to help our moderators.
-                    </div>
-                    <fieldset class="input-container" style="border:none; padding:0; margin:0 0 10px 0;">
-                        <div class="input-label">Reason</div>
-                        <div class="input-line" style="display:none;"></div>
-                        <div class="report-options" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;">
-                            <label class="neural-chip"><input type="radio" name="report-reason" value="Spam" required> <span>Spam</span></label>
-                            <label class="neural-chip"><input type="radio" name="report-reason" value="Harassment or bullying"> <span>Harassment</span></label>
-                            <label class="neural-chip"><input type="radio" name="report-reason" value="Hate speech"> <span>Hate speech</span></label>
-                            <label class="neural-chip"><input type="radio" name="report-reason" value="NSFW / inappropriate"> <span>NSFW</span></label>
-                            <label class="neural-chip"><input type="radio" name="report-reason" value="Off-topic"> <span>Off-topic</span></label>
-                            <label class="neural-chip"><input type="radio" name="report-reason" value="Misinformation"> <span>Misinformation</span></label>
-                            <label class="neural-chip" style="grid-column: 1 / -1;"><input type="radio" name="report-reason" value="Other"> <span>Other</span></label>
-                        </div>
-                    </fieldset>
-                    <div class="input-container">
-                        <div class="input-label">Details (optional)</div>
-                        <textarea id="report-details" class="neural-input" rows="4" maxlength="500" placeholder="Add any helpful context (max 500 characters)"></textarea>
-                        <div class="input-line"></div>
-                    </div>
-                    <div style="display:flex; gap:8px; justify-content:flex-end;">
-                        <button type="button" class="neural-button secondary" id="cancel-report">
-                            <span class="button-text">Cancel</span>
-                        </button>
-                        <button type="submit" class="neural-button primary" id="submit-report">
-                            <span class="button-text">Submit Report</span>
-                            <div class="button-glow"></div>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Hidden Posts Manager Modal -->
-    <div id="hidden-posts-modal" class="auth-overlay" style="display:none;">
-        <div class="auth-panel" style="max-width:640px;">
-            <div class="auth-header">
-                <div class="auth-logo">
-                    <span class="glitch" data-text="HIDDEN POSTS">HIDDEN POSTS</span>
-                </div>
-                <button class="auth-close" id="close-hidden-posts">
-                    <span class="close-icon">×</span>
-                </button>
-            </div>
-            <div class="auth-content">
-                <div style="opacity:.9; margin-bottom:8px;">These posts are hidden only for your account. Unhide to show them again in your feed.</div>
-                <div id="hidden-posts-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Firebase compat libs + scripts -->
-        <!-- Initialize compat app if not already (enables console use of firebase.firestore()) -->
-        <script defer>
-            (function(){
-                function initCompat(){
-                    try {
-                        if (window.firebase && window.firebaseConfig && (!window.firebase.apps || !window.firebase.apps.length)) {
-                            window.firebase.initializeApp(window.firebaseConfig);
-                            // Ensure compat Auth is initialized so Firestore attaches ID tokens
-                            try { window.firebase.auth(); } catch(e) {}
-                        }
-                    } catch(e) { /* noop */ }
+    <script>
+        (function(){
+            if ('serviceWorker' in navigator) {
+                const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:';
+                if (!isLocal) {
+                    try { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(r => r.update()); } catch(e){}
                 }
-                if (document.readyState === 'complete' || document.readyState === 'interactive') {
-                    initCompat();
-                } else {
-                    document.addEventListener('DOMContentLoaded', initCompat);
-                }
-            })();
-        </script>
-  <script src="js/dev-config.js" defer></script>
-  <script src="js/script.js" defer></script>
-  <script src="js/community.js" defer></script>
-        <script>
-            // Ensure service worker is registered (skip on localhost/file for dev)
-            (function(){
-                if ('serviceWorker' in navigator) {
-                    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.protocol === 'file:';
-                    if (!isLocal) {
-                        try { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(r => r.update()); } catch(e){}
-                    }
-                }
-                // Default lazy-loading for images not explicitly opted out
-                document.addEventListener('DOMContentLoaded', () => {
-                    document.querySelectorAll('img:not([loading])').forEach(img => { img.loading = 'lazy'; });
-                });
-            })();
-        </script>
-        <script>
-            // If navigated with ?mod=1 and user is a mod, auto-open the moderation panel.
-            (function(){
-                function tryOpen(){
-                    const params = new URLSearchParams(location.search);
-                    if (!params.has('mod')) return;
-                    if (typeof window.openModPanel === 'function') {
-                        // Wait a tick to ensure community.js initialized
-                        setTimeout(() => { try { window.openModPanel(); } catch(e){} }, 250);
-                    }
-                }
-                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryOpen);
-                else tryOpen();
-            })();
-        </script>
-        <script>
-            // Change the shared header label to "Community" on this page
-            (function(){
-                const desired = 'Community';
-                function setLabel(){
-                    const el = document.querySelector('.logo .games-text');
-                    if (el) { el.textContent = desired; return true; }
-                    return false;
-                }
-                function init(){
-                    if (setLabel()) return;
-                    const host = document.getElementById('header-placeholder') || document.body;
-                    const mo = new MutationObserver(() => { if (setLabel()) mo.disconnect(); });
-                    mo.observe(host, { childList: true, subtree: true });
-                }
-                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-                else init();
-            })();
-        </script>
-
-
-<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "892ed403e03340bea2db911f5d5ceb5c"}'></script><!-- End Cloudflare Web Analytics -->
+            }
+        })();
+    </script>
 </body>
-<script>(function(){const c={src:'https://cdnjs.buymeacoffee.com/1.0.0/widget.prod.min.js',id:'glitchrealmdevs',desc:'Support me on Buy me a coffee!',msg:'Contribute to the development of GlitchRealm.',color:'#5F7FFF',pos:'Right',x:'18',y:'18'};function i(){if(document.getElementById('bmc-widget-script'))return;const s=document.createElement('script');s.id='bmc-widget-script';s.src=c.src;s.dataset.name='BMC-Widget';s.setAttribute('data-cfasync','false');s.setAttribute('data-id',c.id);s.setAttribute('data-description',c.desc);s.setAttribute('data-message',c.msg);s.setAttribute('data-color',c.color);s.setAttribute('data-position',c.pos);s.setAttribute('data-x_margin',c.x);s.setAttribute('data-y_margin',c.y);document.body.appendChild(s);}if(window.requestIdleCallback)requestIdleCallback(i,{timeout:2500});else window.addEventListener('load',()=>setTimeout(i,600));['pointerdown','keydown','scroll'].forEach(e=>window.addEventListener(e,i,{once:true,passive:true}));})();</script>
 </html>
-

@@ -664,8 +664,8 @@ function bakeCommunity(dist, community) {
   if (fs.existsSync(feedFile)) {
     const html = read(feedFile);
     const marker = '<!-- COMMUNITY-POSTS -->';
-    if (!html.includes(marker)) throw new Error('[content] community.html is missing the COMMUNITY-POSTS marker');
-    write(feedFile, html.replace(marker, communityFeedBlock(community)));
+    // The community page is a static "discontinued" notice; only bake the feed when the marker exists.
+    if (html.includes(marker)) write(feedFile, html.replace(marker, communityFeedBlock(community)));
   }
   for (const post of community.posts) {
     write(path.join(dist, 'community', 'post', `${post.id}.html`), renderPostPage(post, community));
