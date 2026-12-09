@@ -488,11 +488,7 @@
                 console.log('User email:', user.email);
                 console.log('Is Dev?', DEV_UIDS.has(user.uid));
             } else {
-                console.log('No user signed in - redirecting to sign in page...');
-                // Redirect to sign in page if not authenticated
-                setTimeout(() => {
-                    window.location.href = 'https://auth.glitchrealm.ca/?return=' + encodeURIComponent(window.location.pathname);
-                }, 2000);
+                console.log('No user signed in - access denied.');
             }
 
             if (user && DEV_UIDS.has(user.uid)) {

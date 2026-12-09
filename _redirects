@@ -231,14 +231,14 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 /auth-bridge-template.html              /subdomains/pages/auth/auth-bridge-template.html   200
 /auth-bridge-template                   /subdomains/pages/auth/auth-bridge-template.html   200
 
-# Retired account/auth pages - send visitors to the retained auth host
-/signin                                 https://auth.glitchrealm.ca   301
-/login                                  https://auth.glitchrealm.ca   301
-/signin.html                            https://auth.glitchrealm.ca   301
-/forgot-password.html                   https://auth.glitchrealm.ca   301
-/forgot-password                        https://auth.glitchrealm.ca   301
-/reset-password.html                    https://auth.glitchrealm.ca   301
-/reset-password                         https://auth.glitchrealm.ca   301
+# Retired public sign-in pages - send visitors to Support (auth.glitchrealm.ca is retained as a backup)
+/signin                                 /support.html   301
+/login                                  /support.html   301
+/signin.html                            /support.html   301
+/forgot-password.html                   /support.html   301
+/forgot-password                        /support.html   301
+/reset-password.html                    /support.html   301
+/reset-password                         /support.html   301
 /delete-account.html                    /contact.html   301
 /delete-account                         /contact.html   301
 

@@ -1064,8 +1064,8 @@
                 <path fill="var(--primary-cyan)" d="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,7C13.4,7 14.8,8.1 14.8,9.5V11C15.4,11 16,11.6 16,12.3V15.8C16,16.4 15.4,17 14.7,17H9.2C8.6,17 8,16.4 8,15.7V12.2C8,11.6 8.6,11 9.2,11V9.5C9.2,8.1 10.6,7 12,7M12,8.2C11.2,8.2 10.5,8.7 10.5,9.5V11H13.5V9.5C13.5,8.7 12.8,8.2 12,8.2Z" />
             </svg>
             <h2>Sign In Required</h2>
-            <p>Please sign in to access your user portal and game statistics.</p>
-            <button class="btn-portal" onclick="(function(){try{sessionStorage.setItem('gr.returnTo', window.location.href);}catch(e){};window.location.href=`https://auth.glitchrealm.ca/?return=${encodeURIComponent(window.location.href)}`;})()">Sign In Now</button>
+            <p>Account sign-in is not currently available on GlitchRealm. Need help? Visit our support page.</p>
+            <a class="btn-portal" href="/support.html">Contact Support</a>
         </div>
         
         <div id="portal-content" class="portal-sections" style="display: none;">
@@ -1824,8 +1824,8 @@ Thank you for being an early tester! 🚀
 
                 if (!email) {
                     // If we can't determine an email, route to the dedicated Forgot Password page
-                    showAuthMessage('Please use the Forgot Password page to request a reset.', 'info');
-                    setTimeout(() => { window.location.href = 'https://auth.glitchrealm.ca/'; }, 250);
+                    showAuthMessage('Please visit the Support page for help resetting your password.', 'info');
+                    setTimeout(() => { window.location.href = '/support.html'; }, 250);
                     return;
                 }
 

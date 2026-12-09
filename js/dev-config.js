@@ -374,9 +374,7 @@ const loadingStateManager = {
   },
 
   renderFallbackContent() {
-    const signInBtn = document.getElementById('sign-in-btn');
     const userProfile = document.getElementById('user-profile');
-    if (signInBtn) { signInBtn.style.display = 'block'; signInBtn.textContent = 'Sign In'; }
     if (userProfile) userProfile.style.display = 'none';
 
     const main = document.getElementById('main-content') || document.querySelector('main');

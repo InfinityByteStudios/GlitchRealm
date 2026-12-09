@@ -19,7 +19,6 @@ const NEVER_CACHE_PATHS = [
   '/js/firebase-core.js',
   '/js/script.js',
   '/js/portal-auth.js',
-  '/js/signin.js',
   '/js/auth-redirect-handler.js',
   '/auth-bridge'
 ];

@@ -929,22 +929,6 @@ html {
         font-size: 1rem;
     }
     
-    /* Mobile Sign In Button */
-    .btn.btn-primary.nav-signin {
-        width: 100%;
-        margin-top: 1rem;
-        padding: 1rem 2rem;
-        font-size: 1.1rem;
-        background: linear-gradient(135deg, var(--primary-cyan) 0%, #008cff 100%);
-        border: 2px solid var(--primary-cyan);
-        border-radius: 8px;
-        box-shadow: 0 0 20px rgba(0, 255, 249, 0.4);
-    }
-    
-    .btn.btn-primary.nav-signin:hover {
-        box-shadow: 0 0 30px rgba(0, 255, 249, 0.6);
-        transform: translateY(-2px);
-    }
 }
 
 @keyframes slideDown {
@@ -2667,41 +2651,6 @@ html {
     margin-bottom: 0;
 }
 
-/* ==============================================
-   SIGN IN PAGE STYLES
-   ============================================== */
-
-.signin-container {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    position: relative;
-    z-index: 1;
-}
-
-.signin-card {
-    background: rgba(26, 26, 26, 0.95);
-    border: 2px solid var(--primary-cyan);
-    border-radius: 12px;
-    padding: 40px;
-    width: 100%;
-    max-width: 450px;
-    box-shadow: 
-        0 0 30px rgba(0, 255, 249, 0.3),
-        inset 0 0 20px rgba(0, 255, 249, 0.1);
-    backdrop-filter: blur(20px);
-    position: relative;
-    margin: auto;
-}
-
-/* Hide old signin styles when using new auth design */
-.signin-container,
-.signin-card {
-    display: none !important;
-}
-
 /* Main auth overlay styles - CRITICAL: This was missing! */
 /* Force auth overlay to always be above all overlays and modals */
 .auth-overlay {
@@ -2768,87 +2717,17 @@ body {
 }
 
 /* Additional glitch effect enhancement */
-.signin-header .glitch-large:hover {
-    animation: glitch-1 0.3s ease-in-out, glitch-2 0.3s ease-in-out !important;
-}
-
 /* Override header size for better visual balance */
-.signin-header .glitch-large {
-    font-size: 2.2rem !important;
-    letter-spacing: 2px !important;
-}
-
 /* Ensure the signin card is properly positioned */
-.signin-container {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    position: relative;
-    z-index: 1;
-    background: transparent;
-}
-
 /* Improve visual hierarchy */
-.signin-card {
-    background: rgba(26, 26, 26, 0.95);
-    border: 2px solid var(--primary-cyan);
-    border-radius: 12px;
-    padding: 40px;
-    width: 100%;
-    max-width: 450px;
-    box-shadow: 
-        0 0 30px rgba(0, 255, 249, 0.3),
-        inset 0 0 20px rgba(0, 255, 249, 0.1);
-    backdrop-filter: blur(20px);
-    position: relative;
-    margin: auto;
-}
-
 /* ==============================================
    SIGN IN PAGE ADJUSTMENTS
    ============================================== */
 
 /* Override header size for better visual balance */
-.signin-header .glitch-large {
-    font-size: 2.2rem !important;
-    letter-spacing: 2px !important;
-}
-
 /* Ensure the signin card is properly positioned */
-.signin-container {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    position: relative;
-    z-index: 1;
-    background: transparent;
-}
-
 /* Improve visual hierarchy */
-.signin-card {
-    background: rgba(26, 26, 26, 0.95);
-    border: 2px solid var(--primary-cyan);
-    border-radius: 12px;
-    padding: 40px;
-    width: 100%;
-    max-width: 450px;
-    box-shadow: 
-        0 0 30px rgba(0, 255, 249, 0.3),
-        inset 0 0 20px rgba(0, 255, 249, 0.1);
-    backdrop-filter: blur(20px);
-    position: relative;
-    margin: auto;
-}
-
 /* Additional glitch effect enhancement */
-.signin-header .glitch-large:hover {
-    animation: glitch-1 0.3s ease-in-out, glitch-2 0.3s ease-in-out !important;
-}
-
 /* ==============================================
    SIGNIN PAGE FIXES - SCROLLING & LAYOUT
    ============================================== */
@@ -2860,30 +2739,8 @@ body {
 }
 
 /* Container fixes */
-.signin-container {
-    min-height: 100vh !important;
-    padding: 20px !important;
-    overflow-y: auto !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-}
-
 /* Card fixes */
-.signin-card {
-    max-height: calc(100vh - 40px) !important;
-    overflow-y: auto !important;
-    margin: 20px auto !important;
-    padding: 30px !important;
-    position: relative !important;
-}
-
 /* Ensure all content is scrollable */
-.signin-form {
-    max-height: none !important;
-    overflow: visible !important;
-}
-
 /* Google button visibility fix */
 .google-btn {
     display: flex !important;
@@ -2918,41 +2775,7 @@ body {
 }
 
 /* Fix z-index issues */
-.signin-container {
-    z-index: 10 !important;
-}
-
-.signin-card {
-    z-index: 11 !important;
-}
-
 /* Responsive fixes */
-@media (max-height: 700px) {
-    .signin-container {
-        align-items: flex-start !important;
-        padding-top: 40px !important;
-        padding-bottom: 40px !important;
-    }
-    
-    .signin-card {
-        margin: 0 auto !important;
-        max-height: none !important;
-    }
-}
-
-@media (max-width: 480px) {
-    .signin-card {
-        padding: 20px !important;
-        margin: 10px !important;
-        max-width: calc(100vw - 20px) !important;
-    }
-    
-    .signin-header .glitch-large {
-        font-size: 1.8rem !important;
-        letter-spacing: 1px !important;
-    }
-}
-
 /* Extremely small height screens */
 @media (max-height: 400px) {
     .auth-overlay {

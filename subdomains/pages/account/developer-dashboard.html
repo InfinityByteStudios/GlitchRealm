@@ -44,7 +44,7 @@
         <div id="auth-required" class="auth-required" style="display: none;">
             <h2>Authentication Required</h2>
             <p>Please sign in to access your developer dashboard and manage your games.</p>
-            <button class="btn btn-primary" onclick="triggerSignIn()">Sign In</button>
+            <button class="btn btn-primary" onclick="triggerSignIn()">Contact Support</button>
         </div>
         
         <!-- Dashboard Navigation -->
@@ -258,11 +258,7 @@
         }
         
         function triggerSignIn() {
-            if (window.authRedirectHandler) {
-                window.authRedirectHandler.redirectToSignIn();
-            } else {
-                window.location.href = 'Sign In/index.html?redirect=' + encodeURIComponent(window.location.href);
-            }
+            window.location.href = '/support.html';
         }
         
         async function loadDashboardData() {

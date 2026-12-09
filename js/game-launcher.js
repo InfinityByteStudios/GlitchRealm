@@ -60,15 +60,8 @@ class GameLauncher {
         }
         
         
-        // Check if user is logged in before launching
-        const auth = window.firebaseAuth;
-        if (auth && auth.currentUser) {
-            // User is logged in, proceed with launch
-            this.openGameWindow(game);
-        } else {
-            // Show login prompt
-            this.showLoginPrompt(game);
-        }
+        // No traditional account is required to launch a game
+        this.openGameWindow(game);
     }
     
     // Open the game in a new window or tab
@@ -131,28 +124,6 @@ class GameLauncher {
                     window.dispatchEvent(gameEndEvent);
                 }
             }, 1000);
-        }
-    }
-    
-    // Show login prompt if user is not logged in
-    showLoginPrompt(game) {
-        // Check if we have a modal system available
-        if (typeof showModal === 'function') {
-            showModal('login-required-modal');
-            
-            // Store the game to launch after login
-            window.pendingGameLaunch = game.id;
-        } else {
-            // Simple alert fallback
-            const proceed = confirm(`Please sign in to track your progress in ${game.name}. Would you like to continue without signing in?`);
-            
-            if (proceed) {
-                this.openGameWindow(game);
-            } else {
-                // Redirect to standalone sign in with redirect back
-                try { sessionStorage.setItem('gr.returnTo', window.location.href); } catch {}
-                window.location.href = `https://auth.glitchrealm.ca/?return=${encodeURIComponent(window.location.href)}`;
-            }
         }
     }
 }
