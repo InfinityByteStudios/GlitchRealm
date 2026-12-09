@@ -39,6 +39,7 @@ import {
 
 import {
   loadGames,
+  gameRedirectLines,
   renderMarkdown,
   markdownToText,
   escapeAttr,
@@ -49,8 +50,23 @@ import {
   usableScreenshot,
 } from './lib/games.mjs';
 import { buildSitemapXml } from './lib/sitemap.mjs';
+import { loadEditorial } from './lib/editorial.mjs';
+import {
+  writeEditorialPages,
+  bakeHomeMarkers,
+  bakeCatalogFilter,
+  bakeGuidesIndex,
+  editorialForGame,
+  gameEditorialSection,
+  llmsEditorialLines,
+  llmsFullEditorialLines,
+} from './build-editorial.mjs';
 
 const log = (message) => console.log(`[content] ${message}`);
+
+/** JSON for an inline <script>: a title such as "</script>" must not end the tag. */
+const safeJson = (value) =>
+  JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 
 function read(file) {
   return fs.readFileSync(file, 'utf8');
@@ -78,15 +94,18 @@ function stripDataAttribute(attribute) {
 
 const NEWEST_GAME_EXCLUDED_IDS = new Set(['YxnZNN7g1gT0ih5Q1wqo']);
 
-function bakeHomepage(dist, games) {
+function bakeHomepage(dist, games, editorial) {
   const file = path.join(dist, 'index.html');
   if (!fs.existsSync(file)) return;
   const newest = games.find(
     (game) => !NEWEST_GAME_EXCLUDED_IDS.has(game.id) && game.source === 'community'
   ) || games[0];
-  if (!newest) return;
 
-  let html = read(file);
+  // Discovery sections (originals, recent, genres, collections, editorial) are
+  // real HTML from the catalog and editorial content — never client-rendered.
+  let html = bakeHomeMarkers(read(file), games, editorial, newest ? newest.id : '');
+  write(file, html);
+  if (!newest) return;
   const card = buildNewestGameCard(newest);
   const openTag = '<div class="featured-card" id="newest-game-card"';
 
@@ -128,7 +147,7 @@ function bakeHomepage(dist, games) {
 // Games catalog
 // ---------------------------------------------------------------------------
 
-function bakeGamesPage(dist, games) {
+function bakeGamesPage(dist, games, editorial) {
   const file = path.join(dist, 'subdomains', 'pages', 'games', 'games.html');
   if (!fs.existsSync(file)) return;
 
@@ -137,6 +156,7 @@ function bakeGamesPage(dist, games) {
   // Hand-authored cards duplicate the generated ones and are not fully
   // clickable. Replace the whole set so each game appears exactly once.
   html = removeAllCards(html);
+  html = bakeCatalogFilter(html, games, editorial);
   const cards = games.map(buildGameCard).join('\n                    ');
   const marker = '<div class="game-cards">';
   const at = html.indexOf(marker);
@@ -239,9 +259,7 @@ function writeGameRedirects(dist, games) {
   const lines = [];
   for (const game of games) {
     if (!game.id || !game.slug) continue;
-    lines.push(`/game-detail.html  id=${game.id}   ${game.detailPath}   301!`);
-    lines.push(`/game-detail       id=${game.id}   ${game.detailPath}   301!`);
-    lines.push(`${game.legacyPath}   ${game.detailPath}   301!`);
+    lines.push(...gameRedirectLines(game));
   }
 
   const html = read(file);
@@ -372,7 +390,7 @@ function renderGamePage(template, game, games, options = {}) {
   if (faqNode) structuredNodes.push(faqNode);
 
   const structuredData = structuredNodes
-    .map((node) => `<script type="application/ld+json">${JSON.stringify(node)}</script>`)
+    .map((node) => `<script type="application/ld+json">${safeJson(node)}</script>`)
     .join('\n  ');
 
   html = html.replace(
@@ -544,8 +562,15 @@ function renderGamePage(template, game, games, options = {}) {
   }
 
   // --- related games ----------------------------------------------------
+  // Related games: shared genre tags first (strongest signal we really have),
+  // then the rest of the catalog in order.
+  const ownTags = new Set((game.tags || []).map((tag) => String(tag).toLowerCase()));
+  const sharedTags = (other) => (other.tags || []).filter((tag) => ownTags.has(String(tag).toLowerCase())).length;
   const related = games
     .filter((other) => other.slug !== game.slug)
+    .map((other, index) => ({ other, index, score: sharedTags(other) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((item) => item.other)
     .slice(0, 6)
     .map(
       (other) =>
@@ -566,6 +591,7 @@ function renderGamePage(template, game, games, options = {}) {
     controlsSection(game),
     tipsSection(game),
     faqSection(game),
+    gameEditorialSection(editorialForGame(options.editorial, game)),
   ].filter(Boolean).join('\n      ');
 
   html = html.replace(
@@ -587,7 +613,7 @@ function renderGamePage(template, game, games, options = {}) {
   };
   html = html.replace(
     '<script type="module">',
-    `<script>window.__GAME_DETAIL_STATIC__ = ${JSON.stringify(staticData)};</script>\n  <script type="module">`
+    `<script>window.__GAME_DETAIL_STATIC__ = ${safeJson(staticData)};</script>\n  <script type="module">`
   );
 
   return absoluteAssetUrls(html);
@@ -600,7 +626,7 @@ function escapeHtmlText(value) {
     .replace(/>/g, '&gt;');
 }
 
-function generateGamePages(dist, games) {
+function generateGamePages(dist, games, editorial) {
   const templateFile = path.join(dist, 'subdomains', 'pages', 'games', 'game-detail.html');
   if (!fs.existsSync(templateFile)) {
     throw new Error('[content] game-detail template missing from dist');
@@ -608,11 +634,11 @@ function generateGamePages(dist, games) {
   const template = read(templateFile);
 
   for (const game of games) {
-    const html = renderGamePage(template, game, games);
+    const html = renderGamePage(template, game, games, { editorial });
     write(path.join(dist, 'game', game.slug, 'index.html'), html);
 
     // Legacy /games/<slug>/ URL: identical content, canonical + noindex.
-    const aliasHtml = renderGamePage(template, game, games, { alias: true });
+    const aliasHtml = renderGamePage(template, game, games, { alias: true, editorial });
     write(path.join(dist, 'games', game.slug, 'index.html'), aliasHtml);
   }
   log(`wrote ${games.length} static game page(s) under /game/<slug>/ (+ legacy aliases)`);
@@ -625,7 +651,7 @@ function injectGameSlugRedirects(dist, games) {
   if (!fs.existsSync(file)) return;
 
   const map = Object.fromEntries(games.map((game) => [game.id, game.slug]));
-  const script = `<script>(function(){try{var m=${JSON.stringify(map)};var id=new URLSearchParams(location.search).get('id');var slug=id&&m[id];if(slug){location.replace('/game/'+slug+'/');}}catch(e){}})();</script>`;
+  const script = `<script>(function(){try{var m=${safeJson(map)};var id=new URLSearchParams(location.search).get('id');var slug=id&&m[id];if(slug){location.replace('/game/'+slug+'/');}}catch(e){}})();</script>`;
 
   let html = read(file);
   html = html.replace('</head>', `  ${script}\n</head>`);
@@ -677,7 +703,7 @@ function setStructuredData(html, nodes) {
     /<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>\s*/gi,
     ''
   );
-  const payload = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes });
+  const payload = safeJson({ '@context': 'https://schema.org', '@graph': nodes });
   return html.replace(
     '</head>',
     `  <script type="application/ld+json">${payload}</script>\n</head>`
@@ -918,7 +944,7 @@ function rewritePrettyLinks(dist, games) {
 // llms.txt
 // ---------------------------------------------------------------------------
 
-function writeLlmsTxt(dist, games) {
+function writeLlmsTxt(dist, games, editorial) {
   const lines = [];
   lines.push(`# ${SITE_NAME}`);
   lines.push('');
@@ -939,6 +965,7 @@ function writeLlmsTxt(dist, games) {
     lines.push(`- [${page.title.replace(/ [-|].*$/, '')}](${absoluteUrl(page)}): ${page.description}`);
   }
   lines.push('');
+  lines.push(...llmsEditorialLines(editorial));
   lines.push('## Legal');
   lines.push('');
   for (const page of LEGAL_PAGES) {
@@ -1011,6 +1038,7 @@ function writeLlmsTxt(dist, games) {
     full.push(page.description);
     full.push('');
   }
+  full.push(...llmsFullEditorialLines(editorial));
   write(path.join(dist, 'llms-full.txt'), full.join('\n'));
 
   log('wrote llms.txt and llms-full.txt');
@@ -1058,17 +1086,26 @@ function writeLegalHostFiles(dist) {
 
 export async function bakeContent(dist, root) {
   const games = loadGames(root);
+  const editorial = loadEditorial(root, games);
 
-  bakeHomepage(dist, games);
-  bakeGamesPage(dist, games);
-  generateGamePages(dist, games);
+  const unregistered = games.filter((game) => game.slugSource === 'derived');
+  if (unregistered.length) {
+    log(`warning: ${unregistered.length} game(s) are not in config/game-slugs.json (${unregistered.map((g) => g.slug).join(', ')}). ` +
+      'Their URLs come from the title today; run `node scripts/update-slug-registry.mjs` and commit the file so a rename cannot move them.');
+  }
+
+  bakeHomepage(dist, games, editorial);
+  bakeGamesPage(dist, games, editorial);
+  generateGamePages(dist, games, editorial);
+  writeEditorialPages(dist, editorial);
+  bakeGuidesIndex(dist, editorial);
   injectGameSlugRedirects(dist, games);
   writeGameRedirects(dist, games);
 
   applyHeadMetadata(dist, games);
   applyNoindex(dist);
   rewritePrettyLinks(dist, games);
-  writeLlmsTxt(dist, games);
+  writeLlmsTxt(dist, games, editorial);
   writeLegalHostFiles(dist);
   write(path.join(dist, 'sitemap.xml'), buildSitemapXml(root));
   log('wrote sitemap.xml');

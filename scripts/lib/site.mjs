@@ -15,6 +15,16 @@ export const OG_IMAGE = `${ORIGIN}/assets/social/og-glitchrealm.png`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
+/** Existing AdSense publisher (also in /ads.txt). Never replaced or duplicated. */
+export const ADSENSE_CLIENT = 'ca-pub-7271783548299942';
+
+/**
+ * New editorial pages ship WITHOUT the AdSense loader until placements are
+ * reviewed and approved. Set to true to give them the same consent-mode
+ * default and loader the rest of the site uses — nothing else needs to change.
+ */
+export const EDITORIAL_ADS_ENABLED = false;
+
 /** Public pages on the main domain, in sitemap priority order. */
 export const PUBLIC_PAGES = [
   {

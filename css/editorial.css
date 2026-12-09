@@ -1,0 +1,526 @@
+/* ==========================================================================
+   GlitchRealm Editorial
+   Extends css/guides.css (reading layout, .guide-card) and css/styles.css
+   (tokens, .tag, .game-card). Used by /editorial, /guides/<game guide>,
+   collections, the homepage discovery sections and the catalog filter.
+   ========================================================================== */
+
+/* -- reading layout ------------------------------------------------------ */
+
+.editorial-hero .page-subtitle {
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.editorial-breadcrumb {
+    margin-bottom: 1rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+
+.editorial-breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.editorial-breadcrumb li + li::before {
+    content: "/";
+    margin-right: 0.5rem;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.editorial-breadcrumb a {
+    color: rgba(0, 255, 249, 0.8);
+    text-decoration: none;
+}
+
+.editorial-breadcrumb a:hover,
+.editorial-breadcrumb a:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.editorial-breadcrumb li[aria-current="page"] {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.editorial-meta {
+    margin-top: 1rem;
+    font-size: 0.92rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.editorial-meta a {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.editorial-article,
+.editorial-hub {
+    max-width: 860px;
+}
+
+.editorial-figure {
+    margin: 0 0 2rem;
+    border: 1px solid rgba(0, 255, 249, 0.18);
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.editorial-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.editorial-body h2[id],
+.editorial-body h3[id] {
+    scroll-margin-top: 90px;
+}
+
+.editorial-body h3 {
+    font-size: 1.15rem;
+}
+
+.editorial-body code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 0.92em;
+}
+
+.editorial-toc {
+    margin: 0 0 2.5rem;
+    padding: 1.1rem 1.4rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(0, 255, 249, 0.18);
+    border-radius: 12px;
+}
+
+.editorial-toc h2 {
+    margin: 0 0 0.6rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    color: var(--primary-cyan, #00fff9);
+}
+
+.editorial-toc ol {
+    margin: 0 0 0 1.2rem;
+    padding: 0;
+}
+
+.editorial-toc li {
+    margin-bottom: 0.3rem;
+    line-height: 1.5;
+}
+
+.editorial-toc a {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.editorial-toc a:hover,
+.editorial-toc a:focus-visible {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.editorial-table-wrap {
+    overflow-x: auto;
+    margin: 1.25rem 0 1.5rem;
+}
+
+.editorial-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.editorial-table th,
+.editorial-table td {
+    padding: 0.55rem 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.editorial-table th {
+    color: var(--primary-cyan, #00fff9);
+    font-weight: 600;
+    border-bottom-color: rgba(0, 255, 249, 0.3);
+}
+
+.editorial-tags {
+    margin: 0 0 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.editorial-author {
+    margin: 2.5rem 0 1rem;
+    padding: 1.25rem 1.4rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(0, 255, 249, 0.18);
+    border-left: 3px solid var(--primary-cyan, #00fff9);
+    border-radius: 8px;
+}
+
+.editorial-author h2 {
+    margin: 0 0 0.5rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    color: #fff;
+}
+
+.editorial-author p {
+    margin: 0 0 0.5rem;
+    color: rgba(255, 255, 255, 0.8);
+    line-height: 1.65;
+}
+
+.editorial-author a,
+.editorial-disclosure a {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.editorial-disclosure {
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* -- review ------------------------------------------------------------- */
+
+.editorial-pros-cons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    margin: 1rem 0;
+}
+
+/* -- cards --------------------------------------------------------------- */
+
+.guide-card__meta {
+    display: block;
+    margin-top: 0.75rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.4px;
+    color: rgba(255, 255, 255, 0.5);
+}
+
+.editorial-section .guide-grid {
+    margin-bottom: 1rem;
+}
+
+/* -- games inside editorial ---------------------------------------------- */
+
+.editorial-game-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.1rem;
+    margin: 1.25rem 0;
+}
+
+.editorial-game {
+    display: flex;
+    flex-direction: column;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(0, 255, 249, 0.18);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.editorial-game__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: var(--gray-800, #1a1a1a);
+}
+
+.editorial-game__body {
+    padding: 1rem 1.1rem 1.2rem;
+}
+
+.policy-section .editorial-game__title {
+    margin: 0 0 0.25rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+}
+
+.editorial-game__title a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.editorial-game__title a:hover,
+.editorial-game__title a:focus-visible {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.policy-section .editorial-game__dev,
+.policy-section .editorial-game__note {
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.policy-section .editorial-game__note {
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.editorial-game .card-tags {
+    margin-bottom: 0.75rem;
+}
+
+.policy-section a.editorial-game__link {
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.editorial-collection {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.1rem;
+}
+
+.policy-section .editorial-collection li {
+    margin: 0;
+}
+
+.editorial-inline-type {
+    margin-left: 0.4rem;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(0, 255, 249, 0.65);
+}
+
+/* -- filter chips (editorial hub, catalog, homepage genres) ---------------- */
+
+.editorial-chips,
+.editorial-chip-list,
+.home-genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.editorial-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    padding: 0.35rem 0.9rem;
+    font: inherit;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(0, 255, 249, 0.25);
+    border-radius: 999px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.policy-section a.editorial-chip {
+    text-decoration: none;
+}
+
+.editorial-chip:hover,
+.editorial-chip:focus-visible {
+    border-color: var(--primary-cyan, #00fff9);
+    color: #fff;
+}
+
+.editorial-chip.is-active {
+    background: rgba(0, 255, 249, 0.14);
+    border-color: var(--primary-cyan, #00fff9);
+    color: var(--primary-cyan, #00fff9);
+}
+
+.editorial-chip__count {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.editorial-filter,
+.catalog-filter {
+    margin: 0 0 2rem;
+}
+
+.catalog-filter {
+    max-width: 1100px;
+    margin: 0 auto 2rem;
+}
+
+.editorial-filter input[type="search"],
+.catalog-filter input[type="search"] {
+    width: 100%;
+    max-width: 520px;
+    min-height: 44px;
+    margin-bottom: 1rem;
+    padding: 0.6rem 1rem;
+    font: inherit;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(0, 255, 249, 0.3);
+    border-radius: 8px;
+}
+
+.editorial-filter input[type="search"]:focus-visible,
+.catalog-filter input[type="search"]:focus-visible {
+    outline: 2px solid var(--primary-cyan, #00fff9);
+    outline-offset: 2px;
+}
+
+.editorial-filter__empty,
+.catalog-filter__empty,
+.catalog-filter__status,
+.catalog-filter__collections {
+    margin-top: 1rem;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.catalog-filter__collections a {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.editorial-link-button {
+    padding: 0;
+    font: inherit;
+    color: var(--primary-cyan, #00fff9);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* -- homepage sections ----------------------------------------------------- */
+
+.home-section {
+    padding: 3rem 0 1rem;
+}
+
+.home-section__intro {
+    max-width: 760px;
+    margin: -1rem auto 2rem;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.75);
+    line-height: 1.7;
+}
+
+.home-section__intro a,
+.home-more a {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.home-more {
+    margin-top: 1.5rem;
+    text-align: center;
+}
+
+.home-genres {
+    justify-content: center;
+}
+
+.home-editorial__group {
+    margin-bottom: 1.5rem;
+}
+
+.home-editorial__group h3 {
+    margin: 1.5rem 0 0.25rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    color: #fff;
+}
+
+.home-editorial .guide-grid {
+    margin: 1rem 0 0.5rem;
+}
+
+.home-platform {
+    padding-bottom: 4rem;
+}
+
+.home-platform__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.home-platform__item {
+    padding: 1.35rem 1.4rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(0, 255, 249, 0.18);
+    border-radius: 12px;
+}
+
+.home-platform__item h3 {
+    margin: 0 0 0.6rem;
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    color: #fff;
+}
+
+.home-platform__item p {
+    margin: 0 0 0.75rem;
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.home-platform__item a {
+    color: var(--primary-cyan, #00fff9);
+}
+
+.hero-secondary-links {
+    margin-top: 1.25rem;
+    font-size: 0.95rem;
+}
+
+.hero-secondary-links a {
+    margin: 0 0.6rem;
+    color: rgba(0, 255, 249, 0.85);
+}
+
+@media (max-width: 600px) {
+    .editorial-game-grid,
+    .editorial-collection {
+        grid-template-columns: 1fr;
+    }
+
+    .home-section {
+        padding-top: 2rem;
+    }
+
+    .editorial-chip {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .editorial-chip,
+    .guide-card {
+        transition: none;
+    }
+}

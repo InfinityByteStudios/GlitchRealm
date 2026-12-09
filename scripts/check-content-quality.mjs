@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ORIGIN, LEGAL_ORIGIN } from './lib/site.mjs';
+import { ORIGIN, LEGAL_ORIGIN, LEGAL_PAGES, EDITORIAL_ADS_ENABLED } from './lib/site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -142,6 +142,45 @@ for (const rel of adFiles) {
   }
   if (!/gtag\('consent','default'/.test(html)) fail(`${rel}: consent-mode default missing`);
   if (/data-ad-slot=/.test(html)) fail(`${rel}: hand-placed ad unit present`);
+}
+
+// Legal centralisation: every legal document lives on the legal subdomain, so
+// no main-site page may link to a main-domain copy of one.
+const legalSlugs = LEGAL_PAGES.map((page) => page.path.slice(1));
+const legalLink = new RegExp(
+  `href=["'](?:${ORIGIN.replace(/[.]/g, '\\.')})?/(?:subdomains/pages/legal/)?(?:${legalSlugs.join('|')})(?:\\.html)?(?:[#?][^"']*)?["']`,
+  'i'
+);
+const legalWalk = (dir) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (['assets', 'css', 'js', 'components', 'School', 'Games'].includes(entry.name)) continue;
+      if (full === path.join(DIST, 'subdomains', 'pages', 'legal') || full === path.join(DIST, 'subdomains', 'legal')) continue;
+      legalWalk(full);
+    } else if (entry.name.endsWith('.html')) {
+      if (legalSlugs.includes(entry.name.replace(/\.html$/, '')) && path.dirname(full) === DIST) continue;
+      const html = fs.readFileSync(full, 'utf8');
+      if (legalLink.test(html)) fail(`${path.relative(DIST, full)}: links to a main-domain legal page instead of ${LEGAL_ORIGIN}`);
+    }
+  }
+};
+legalWalk(DIST);
+
+// Editorial pages stay ad-free until EDITORIAL_ADS_ENABLED is switched on.
+for (const loc of locs) {
+  if (!/\/editorial(?:\/|$)/.test(loc) || !loc.startsWith(ORIGIN)) continue;
+  const file = distFile(loc);
+  if (!file || !fs.existsSync(file)) continue;
+  const html = fs.readFileSync(file, 'utf8');
+  const hasLoader = /adsbygoogle\.js/.test(html);
+  if (hasLoader !== EDITORIAL_ADS_ENABLED) {
+    fail(`${loc}: AdSense loader ${hasLoader ? 'present' : 'missing'} but EDITORIAL_ADS_ENABLED is ${EDITORIAL_ADS_ENABLED}`);
+  }
+  if (!/<time datetime=/.test(html) && !/\/editorial\/(?:collections)?$/.test(loc) && loc !== `${ORIGIN}/editorial`) {
+    // dated entries show their publication date; hub pages are exempt
+    if (!/\/(authors|guidelines|corrections|advertising|review-methodology)/.test(loc)) fail(`${loc}: no visible publication date`);
+  }
 }
 
 if (errors.length) {
