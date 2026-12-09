@@ -269,7 +269,6 @@ function setupNavigation() {
     const sectionNames = {
         dashboard: 'Dashboard',
         games: 'Game Submissions',
-        news: 'News Articles',
         community: 'Community Posts',
         banners: 'Site Banners',
         reports: 'Reports',
@@ -312,8 +311,6 @@ function setupNavigation() {
     // Filters & search
     document.getElementById('games-filter').addEventListener('change', () => loadGames());
     document.getElementById('games-search').addEventListener('input', debounce(() => loadGames(), 300));
-    document.getElementById('news-filter').addEventListener('change', () => loadNews());
-    document.getElementById('news-search').addEventListener('input', debounce(() => loadNews(), 300));
     document.getElementById('community-filter').addEventListener('change', () => loadCommunity());
     document.getElementById('community-search').addEventListener('input', debounce(() => loadCommunity(), 300));
     document.getElementById('reports-type-filter').addEventListener('change', () => loadReports());
@@ -349,7 +346,6 @@ function loadSection(name) {
     switch (name) {
         case 'dashboard': loadDashboard(); break;
         case 'games': loadGames(); break;
-        case 'news': loadNews(); break;
         case 'community': loadCommunity(); break;
         case 'banners': loadBanners(); break;
         case 'reports': loadReports(); break;
@@ -369,9 +365,8 @@ function debounce(fn, ms) {
 // ================================================================
 async function loadDashboard() {
     try {
-        const [gamesSnap, newsSnap, communitySnap, gameReportsSnap, communityReportsSnap, bannersSnap] = await Promise.all([
+        const [gamesSnap, communitySnap, gameReportsSnap, communityReportsSnap, bannersSnap] = await Promise.all([
             window.firestoreGetDocs(col('game_submissions')),
-            window.firestoreGetDocs(col('news_articles')),
             window.firestoreGetDocs(col('community_posts')),
             window.firestoreGetDocs(window.firestoreQuery(col('game_reports'), window.firestoreWhere('status', '==', 'open'))),
             window.firestoreGetDocs(window.firestoreQuery(col('community_post_reports'), window.firestoreWhere('status', '==', 'open'))),
@@ -381,7 +376,6 @@ async function loadDashboard() {
         const totalReports = gameReportsSnap.size + communityReportsSnap.size;
 
         document.getElementById('stat-games').textContent = gamesSnap.size;
-        document.getElementById('stat-news').textContent = newsSnap.size;
         document.getElementById('stat-community').textContent = communitySnap.size;
         document.getElementById('stat-reports').textContent = totalReports;
         document.getElementById('stat-banners').textContent = bannersSnap.size;
@@ -509,90 +503,6 @@ window.unpublishGame = async function(id) {
         });
         showToast('Game unpublished', 'info');
         loadGames();
-    } catch (err) {
-        showToast('Failed: ' + err.message, 'error');
-    }
-};
-
-// ================================================================
-// NEWS ARTICLES  
-// ================================================================
-async function loadNews() {
-    const container = document.getElementById('news-list');
-    const filter = document.getElementById('news-filter').value;
-    const search = document.getElementById('news-search').value.toLowerCase().trim();
-
-    container.innerHTML = '<div class="loading-placeholder">Loading...</div>';
-
-    try {
-        const snap = await window.firestoreGetDocs(col('news_articles'));
-        let items = [];
-        snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-
-        // Filter by status
-        if (filter === 'draft') items = items.filter(a => a.draft === true);
-        else if (filter === 'published') items = items.filter(a => a.draft === false);
-
-        if (search) {
-            items = items.filter(a =>
-                (a.title || '').toLowerCase().includes(search) ||
-                (a.summary || '').toLowerCase().includes(search)
-            );
-        }
-
-        items.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
-
-        if (items.length === 0) {
-            container.innerHTML = '<div class="empty-state"><h3>No articles found</h3></div>';
-            return;
-        }
-
-        container.innerHTML = items.map(a => `
-            <div class="item-card" data-id="${a.id}">
-                <div class="item-card-header">
-                    <span class="item-card-title">${escapeHTML(a.title)}</span>
-                    <span class="status-badge ${a.draft ? 'status-draft' : 'status-published'}">${a.draft ? 'Draft' : 'Published'}</span>
-                </div>
-                <div class="item-card-desc">${escapeHTML(a.summary || '')}</div>
-                <div class="item-card-meta">
-                    Author: ${escapeHTML(a.authorUsername || a.authorUid || 'Unknown')} · ${formatDate(a.createdAt)}
-                </div>
-                <div class="item-card-actions">
-                    ${a.draft ? `<button class="btn-success" onclick="publishArticle('${a.id}')">Publish</button>` : `<button class="btn-warn" onclick="unpublishArticle('${a.id}')">Unpublish</button>`}
-                    <button class="btn-secondary btn-sm" onclick="editDoc('news_articles','${a.id}')">Edit</button>
-                    <button class="btn-danger btn-sm" onclick="deleteItem('news_articles','${a.id}','${escapeHTML(a.title)}')">Delete</button>
-                </div>
-            </div>
-        `).join('');
-    } catch (err) {
-        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
-    }
-}
-
-window.publishArticle = async function(id) {
-    if (!confirm('Publish this article?')) return;
-    try {
-        await window.firestoreUpdateDoc(docRef('news_articles', id), {
-            draft: false,
-            publishedAt: window.firestoreServerTimestamp(),
-            updatedAt: window.firestoreServerTimestamp()
-        });
-        showToast('Article published', 'success');
-        loadNews();
-    } catch (err) {
-        showToast('Failed: ' + err.message, 'error');
-    }
-};
-
-window.unpublishArticle = async function(id) {
-    if (!confirm('Unpublish this article?')) return;
-    try {
-        await window.firestoreUpdateDoc(docRef('news_articles', id), {
-            draft: true,
-            updatedAt: window.firestoreServerTimestamp()
-        });
-        showToast('Article unpublished', 'info');
-        loadNews();
     } catch (err) {
         showToast('Failed: ' + err.message, 'error');
     }

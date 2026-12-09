@@ -662,7 +662,6 @@ body {
 .stat-icon svg { width: 22px; height: 22px; }
 
 .games-icon    { background: rgba(0,255,249,0.08); color: var(--primary-cyan); box-shadow: 0 0 16px rgba(0,255,249,0.06); }
-.news-icon     { background: rgba(0,212,255,0.08); color: var(--info); box-shadow: 0 0 16px rgba(0,212,255,0.06); }
 .community-icon { background: rgba(255,0,128,0.08); color: var(--primary-magenta); box-shadow: 0 0 16px rgba(255,0,128,0.06); }
 .reports-icon  { background: rgba(255,71,87,0.08); color: var(--error); box-shadow: 0 0 16px rgba(255,71,87,0.06); }
 .banners-icon  { background: rgba(255,184,0,0.08); color: var(--warning); box-shadow: 0 0 16px rgba(255,184,0,0.06); }

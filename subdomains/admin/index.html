@@ -278,10 +278,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 12h4m2 0h4M6 12a6 6 0 1112 0 6 6 0 01-12 0z"/><circle cx="8" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>
                     Game Submissions
                 </button>
-                <button class="nav-item" data-section="news">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 12h10"/></svg>
-                    News Articles
-                </button>
                 <button class="nav-item" data-section="community">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
                     Community Posts
@@ -354,15 +350,6 @@
                         </div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-icon news-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 12h10"/></svg>
-                        </div>
-                        <div class="stat-info">
-                            <span class="stat-value" id="stat-news">-</span>
-                            <span class="stat-label">News Articles</span>
-                        </div>
-                    </div>
-                    <div class="stat-card">
                         <div class="stat-icon community-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
                         </div>
@@ -418,24 +405,6 @@
                     </div>
                 </div>
                 <div id="games-list" class="items-grid"><div class="loading-placeholder">Loading...</div></div>
-            </section>
-
-            <!-- Section: News Articles -->
-            <section id="sec-news" class="content-section">
-                <div class="section-controls">
-                    <div class="filter-group">
-                        <label>Status:</label>
-                        <select id="news-filter">
-                            <option value="all">All</option>
-                            <option value="draft">Drafts</option>
-                            <option value="published">Published</option>
-                        </select>
-                    </div>
-                    <div class="search-group">
-                        <input type="text" id="news-search" placeholder="Search articles...">
-                    </div>
-                </div>
-                <div id="news-list" class="items-grid"><div class="loading-placeholder">Loading...</div></div>
             </section>
 
             <!-- Section: Community Posts -->
@@ -703,12 +672,9 @@
                         <select id="db-collection">
                             <option value="">Select a collection...</option>
                             <option value="game_submissions">game_submissions</option>
-                            <option value="news_articles">news_articles</option>
                             <option value="community_posts">community_posts</option>
                             <option value="reviews">reviews</option>
                             <option value="verified_users">verified_users</option>
-                            <option value="verified_writers">verified_writers</option>
-                            <option value="writer_verification_requests">writer_verification_requests</option>
                             <option value="verification_requests">verification_requests (legacy)</option>
                             <option value="site_banners">site_banners</option>
                             <option value="notifications">notifications</option>
@@ -716,7 +682,6 @@
                             <option value="community_post_reports">community_post_reports</option>
                             <option value="playtime">playtime</option>
                             <option value="users">users</option>
-                            <option value="news_comments">news_comments</option>
                             <option value="system">system</option>
                             <option value="site_config">site_config</option>
                         </select>

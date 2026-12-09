@@ -215,8 +215,8 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 /admin-panel                            /subdomains/pages/admin/admin-panel.html   200
 /admin-status.html                      /subdomains/pages/admin/admin-status.html   200
 /admin-status                           /subdomains/pages/admin/admin-status.html   200
-/admin-verify-writer.html               /subdomains/pages/admin/admin-verify-writer.html   200
-/admin-verify-writer                    /subdomains/pages/admin/admin-verify-writer.html   200
+/admin-verify-writer.html               https://admin.glitchrealm.ca/   301
+/admin-verify-writer                    https://admin.glitchrealm.ca/   301
 /moderation.html                        /subdomains/pages/admin/moderation.html   200
 /moderation                             /subdomains/pages/admin/moderation.html   200
 /admin-console                          /subdomains/admin/index.html   200
