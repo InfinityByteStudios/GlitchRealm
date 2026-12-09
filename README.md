@@ -13,7 +13,7 @@
 **Discover, play, and track HTML5 games — all in one place.**
 **PLEASE NOT ALL SIGN IN BUTTONS DO NOT WORK DUE TO ISSUES MOST HAVE BEEN REMOVED AND ALL FEATURES NEEDING TO BE SIGNED IN SUCH AS COMMUNITY AND REVIEWS DO NOT WORK**
 
-[Explore Games](https://glitchrealm.ca/games.html) · [Submit Your Game](https://glitchrealm.ca/submit-game.html) · [Join the Community](https://glitchrealm.ca/community.html) · [Report a Bug](https://github.com/InfinityByteStudios/GlitchRealm/issues)
+[Explore Games](https://glitchrealm.ca/games.html) · [Submit Your Game](https://submit-game.forms.glitchrealm.ca/) · [Join the Community](https://glitchrealm.ca/community.html) · [Report a Bug](https://github.com/InfinityByteStudios/GlitchRealm/issues)
 
 </div>
 
