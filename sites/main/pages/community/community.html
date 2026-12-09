@@ -56,6 +56,11 @@
                 .nav-container { padding-top: 1rem; padding-bottom: 1rem; }
             }
 
+            /* Baked posts and feed errors (see scripts/lib/community.mjs) */
+            .community-snapshot-note { grid-column: 1 / -1; margin: 0 0 0.5rem; font-size: 0.85rem; opacity: .75; }
+            .community-feed-error { max-width: 560px; margin: 1.5rem auto; padding: 1rem 1.25rem; text-align: center; border: 1px solid rgba(255,0,128,.45); border-radius: 10px; background: rgba(255,0,128,.07); }
+            .community-feed-error[hidden] { display: none; }
+
             /* Community post card polish */
             .community-card { border-radius: 12px; content-visibility: auto; contain-intrinsic-size: 360px 560px; }
             .community-card .card-title { margin-bottom: 6px; font-size: 1.1rem; }
@@ -253,7 +258,7 @@
         <section class="contact-content">
             <div class="container">
                 <div class="community-intro" style="max-width: 860px; margin: 0 auto 28px;">
-                    <p>The GlitchRealm community feed is where players and developers talk about the games on the platform. Announcements, update notes, bug reports, feature requests and general discussion all live here. You do not need an account to read it; you need one to post, vote or reply.</p>
+                    <p>The GlitchRealm community feed is where players and developers talk about the games on the platform. Announcements, update notes, bug reports, feature requests and general discussion all live here. Anyone can read it. Posting, voting and replying use the guest session your browser creates automatically; see <a href="/support/accounts-and-guest-sessions">Accounts and guest sessions</a>.</p>
                     <p>It is deliberately small and low-traffic compared with social media. That is the point: posts are about specific games and specific problems, not about growing a following. A useful post here is one that another player or the developer can act on.</p>
 
                     <h2>What belongs here</h2>
@@ -269,8 +274,8 @@
                     <p>No spam, referral links, pirated assets, harassment or posts that exist only to advertise an unrelated product. Fan art and clips are welcome when they relate to a game on the platform. Do not post personal information about yourself or anyone else; the feed is public and indexed by search engines.</p>
 
                     <h2>How posting works</h2>
-                    <p>Sign in, choose <em>Create post</em>, add a title, write the body and pick a tag. Tags make posts findable: <code>#announcement</code> and <code>#update</code> for official news, <code>#bug</code> and <code>#issues</code> for problems, <code>#feature</code> for requests, and game-specific tags such as <code>#bytesurge</code> for discussion tied to one title. Upvotes move a post up the <em>Top</em> sort; the <em>Newest</em> sort is the default.</p>
-                    <p>Posts are moderated. A post can be hidden if it breaks the rules above, and repeat offences can lead to posting restrictions. If you think a post was hidden by mistake, use the contact form rather than reposting it.</p>
+                    <p>Choose <em>Create post</em> (it appears once your guest session is active), add a title, write the body and pick a tag. Tags make posts findable: <code>#announcement</code> and <code>#update</code> for official news, <code>#bug</code> and <code>#issues</code> for problems, <code>#feature</code> for requests, and game-specific tags such as <code>#bytesurge</code> for discussion tied to one title. Upvotes move a post up the <em>Top</em> sort; the <em>Newest</em> sort is the default.</p>
+                    <p>Posts are moderated. A post can be hidden if it breaks the rules above, and repeat offences can lead to posting restrictions. If you think a post was hidden by mistake, use the contact form rather than reposting it. To report a post, see <a href="/support/reporting-content">Reporting content</a>; if a post is missing, see <a href="/support/community-posts-not-appearing">Community posts not appearing</a>.</p>
 
                     <h2>Getting a useful answer faster</h2>
                     <p>For a bug report, include the game, the browser version, your device and the steps that reproduce the problem. For a gameplay question, mention the mode and what you have already tried. Screenshots help, but describe the problem in text as well so the thread still makes sense if the image is removed.</p>
@@ -315,11 +320,18 @@
                     </div>
                 </div>
 
-                <div id="posts-list" class="game-cards" aria-live="polite" aria-busy="true"></div>
-
-                <div id="posts-empty" style="display:none; opacity:0.85; text-align:center; margin:24px 0;">
-                    No posts yet. Be the first to share something!
+                <div id="posts-list" class="game-cards" aria-live="polite" aria-busy="true">
+<!-- COMMUNITY-POSTS -->
                 </div>
+
+                <div id="posts-error" class="community-feed-error" role="alert" hidden>
+                    <p><strong>The live feed could not be loaded.</strong> This is a loading problem, not an empty community. Any posts shown above were saved when the site was last updated.</p>
+                    <button type="button" id="posts-retry" class="neural-button secondary"><span class="button-text">Try again</span></button>
+                </div>
+
+                <!-- Empty-state text is added by js/community.js only after a successful query
+                     that returned zero posts, so it can never be read as page content. -->
+                <div id="posts-empty" hidden style="opacity:0.85; text-align:center; margin:24px 0;"></div>
 
                 <div style="display:flex; justify-content:center; margin:16px 0; gap:8px;">
                     <button id="load-more" class="neural-button secondary" style="display:none;">

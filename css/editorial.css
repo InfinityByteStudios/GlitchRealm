@@ -524,3 +524,8 @@
         transition: none;
     }
 }
+
+/* -- community post pages (scripts/lib/community.mjs) ---------------------- */
+
+.community-more { line-height: 1.8; }
+.community-post-body p { overflow-wrap: anywhere; }

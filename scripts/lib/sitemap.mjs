@@ -7,12 +7,13 @@
  * itself, which writes dist/sitemap.xml — so the two can never disagree.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 import { ORIGIN, PUBLIC_PAGES, LEGAL_PAGES, absoluteUrl } from './site.mjs';
 import { loadGames } from './games.mjs';
 import { loadEditorial, editorialSitemapPages } from './editorial.mjs';
+import { loadCommunity, communitySitemapPages } from './community.mjs';
+import { supportSitemapPages, SUPPORT_REVIEWED } from './support.mjs';
 
 function escapeXml(text) {
   return String(text || '')
@@ -23,11 +24,23 @@ function escapeXml(text) {
     .replace(/'/g, '&apos;');
 }
 
+/**
+ * Last-modified date of a source page: the date of the last commit that touched
+ * it. A file's mtime is the checkout time on a CI clone, so it is never used,
+ * and a shallow clone (whose history says nothing about a single file) yields
+ * no date at all. A missing lastmod is better than a wrong one.
+ */
+let shallow;
 function fileDate(root, source) {
   try {
-    const stat = fs.statSync(path.join(root, source));
-    return stat.mtime.toISOString().split('T')[0];
+    if (shallow === undefined) {
+      shallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() !== 'false';
+    }
+    if (shallow) return null;
+    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', source], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : null;
   } catch {
+    shallow = true;
     return null;
   }
 }
@@ -61,7 +74,9 @@ export function buildSitemapXml(root) {
   };
 
   for (const page of PUBLIC_PAGES) {
-    push(absoluteUrl(page), fileDate(root, page.source), page.changefreq, page.priority);
+    // The Support Center is generated from data, so its date is its review date.
+    const lastmod = page.path === '/support' ? SUPPORT_REVIEWED : fileDate(root, page.source);
+    push(absoluteUrl(page), lastmod, page.changefreq, page.priority);
   }
 
   for (const page of LEGAL_PAGES) {
@@ -78,6 +93,14 @@ export function buildSitemapXml(root) {
   // Editorial: guides, articles, reviews, collections, policies and authors.
   // Entries with `index: false` and drafts never reach this list.
   for (const page of editorialSitemapPages(loadEditorial(root, games))) {
+    push(page.url, page.lastmod, page.changefreq, page.priority);
+  }
+
+  // Support articles (static content, reviewed with the site).
+  for (const page of supportSitemapPages()) push(page.url, page.lastmod, page.changefreq, page.priority);
+
+  // Public community posts with enough substance to index (see community.mjs).
+  for (const page of communitySitemapPages(loadCommunity(root))) {
     push(page.url, page.lastmod, page.changefreq, page.priority);
   }
 

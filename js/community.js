@@ -210,11 +210,32 @@
     return String(s).replace(HTML_ESCAPE_REGEX, c => HTML_ESCAPE_MAP[c]);
   }
 
+  // The three outcomes of a feed request are kept apart on purpose:
+  //   loading -> nothing is claimed about the community
+  //   failed  -> an error with a retry button; baked posts stay visible
+  //   empty   -> only after a request SUCCEEDED and returned zero posts
+  function setEmpty(show){
+    if (!emptyEl) return;
+    if (show) {
+      emptyEl.textContent = filterTag && filterTag.value ? 'No posts with this tag yet.' : 'No posts yet. Be the first to share something!';
+      emptyEl.hidden = false;
+      emptyEl.style.display = 'block';
+    } else {
+      emptyEl.hidden = true;
+      emptyEl.style.display = 'none';
+    }
+  }
+  function setLoadError(show){
+    const el = document.getElementById('posts-error');
+    if (el) el.hidden = !show;
+  }
+
   async function loadPosts(reset){
     postsList.setAttribute('aria-busy','true');
+    setLoadError(false);
     const tag = filterTag.value.trim();
-    const f = await ensureModFirestore();
     try {
+      const f = await ensureModFirestore();
       const base = f.collection(f.db, 'community_posts');
       let q = f.query(base, f.where('status','==','published'));
       if (tag) q = f.query(q, f.where('tags','array-contains', tag));
@@ -242,11 +263,7 @@
       clearCardListeners();
       clearNewPostsListener();
     }
-  if (snap.empty && (reset || postsList.children.length === 0)) {
-      emptyEl.style.display = 'block';
-    } else {
-      emptyEl.style.display = 'none';
-    }
+  setEmpty(snap.empty && (reset || postsList.children.length === 0));
   // Build array, filter hidden posts, and sort pinned first (stable)
   let docs = snap.docs.slice();
   docs = docs.filter(d => !hiddenPosts.has(d.id));
@@ -325,11 +342,7 @@
       const pageDocs = docs.slice(0, pageSize);
 
       if (reset) postsList.innerHTML = '';
-      if (pageDocs.length === 0 && (reset || postsList.children.length === 0)) {
-        emptyEl.style.display = 'block';
-      } else {
-        emptyEl.style.display = 'none';
-      }
+      setEmpty(pageDocs.length === 0 && (reset || postsList.children.length === 0));
   const html = pageDocs.map(x => postCard(x.ref)).join('');
       postsList.insertAdjacentHTML('beforeend', html);
 
@@ -362,8 +375,10 @@
       }
     } catch (e) {
       logger.error('Fallback load failed:', e);
-      if (reset) postsList.innerHTML = '';
-      emptyEl.style.display = 'block';
+      // A failed request is not an empty community: keep whatever is already
+      // on the page (including the posts baked in at build time) and say so.
+      setEmpty(false);
+      setLoadError(true);
       loadMoreBtn.style.display = 'none';
     }
   }
@@ -706,6 +721,7 @@
     filterTag && filterTag.addEventListener('change', ()=>loadPosts(true));
     sortOrder && sortOrder.addEventListener('change', ()=>loadPosts(true));
     loadMoreBtn && loadMoreBtn.addEventListener('click', ()=>loadPosts(false));
+    document.getElementById('posts-retry')?.addEventListener('click', ()=>{ lastCursor = null; loadPosts(true); });
   // Hidden posts manager wiring
   const manageHiddenBtn = document.getElementById('manage-hidden-btn');
     const hiddenActions = document.getElementById('hidden-actions');

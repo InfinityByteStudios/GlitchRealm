@@ -13,3 +13,5 @@ backend/firebase/functions/node_modules/
 dist/
 # Per-game snapshots baked from Firestore on each deploy
 assets/game-data/
+# Per-post community snapshots baked from Firestore on each deploy
+assets/community-data/

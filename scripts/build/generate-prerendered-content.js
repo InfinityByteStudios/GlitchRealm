@@ -187,6 +187,9 @@ function toSnapshot(game) {
   for (const field of GAME_DATA_FIELDS) {
     if (game[field] !== undefined) data[field] = game[field];
   }
+  // Some submissions store the submitter's e-mail as the username. The snapshot
+  // directory is served publicly, so an address must not be copied into it.
+  if (/\S+@\S+\.\S+/.test(String(data.ownerUsername || ''))) delete data.ownerUsername;
   data.coverThumbUrl = coverSrc(game, 'w960');
   return data;
 }

@@ -120,9 +120,9 @@ export const PUBLIC_PAGES = [
   {
     path: '/support',
     source: 'sites/main/pages/info/support.html',
-    title: 'Support & Help Center - GlitchRealm',
+    title: 'Support Center - GlitchRealm Help & Troubleshooting',
     description:
-      'GlitchRealm help center: account support, game and platform troubleshooting, developer resources and frequently asked questions.',
+      'Help for playing GlitchRealm games, fixing loading problems, submitting a game, using the community, accounts, donations and privacy.',
     changefreq: 'monthly',
     priority: '0.6',
   },
@@ -235,6 +235,9 @@ export const NOINDEX_PATHS = [
   '/google45e7c06578ec8df3',
   '/dist',
 ];
+
+/** Functional pages that must not carry advertising. */
+export const NO_ADS_PATHS = ['/support', '/contact'];
 
 export const NOINDEX_PREFIXES = ['/admin', '/auth-bridge', '/subdomains/', '/sites/', '/games/'];
 

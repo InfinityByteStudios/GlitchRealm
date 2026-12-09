@@ -44,3 +44,17 @@ new URL.
 One list (`scripts/lib/sitemap.mjs`), deduplicated. `lastmod` comes from the
 record's `updatedAt`/`createdAt`, omitted if absent. Games whose page is still
 thin (`contentReady` false) are generated but `noindex` and left out.
+
+## Community posts, Support Center and public-output guards
+- `scripts/build/generate-community-snapshot.mjs` reads published `community_posts`
+  through the same public REST query, copies an allowlist of display fields only
+  (never user ids, photos or e-mail) and writes `assets/community-data/`. A failed
+  fetch keeps the previous posts (`stale`) or records `unavailable`; it never
+  becomes "no posts". Test offline with `COMMUNITY_DATA_FIXTURE`.
+- `scripts/lib/community.mjs` bakes the feed into `/community` and writes
+  `/community/post/<id>`; posts of 200+ characters are indexed and in the sitemap.
+- `scripts/lib/support.mjs` holds the Support Center articles (`/support`,
+  `/support/<slug>`); `scripts/lib/sitemap.mjs` lists them.
+- Guards: `check-ads-placement.mjs` (no ad loader on noindex, support, contact or
+  post pages), `check-public-privacy.mjs` (no personal e-mail in public output),
+  `test-community-pipeline.mjs` (fixture test).

@@ -66,6 +66,17 @@ const FEATURED_GAMES = [
 ];
 
 const GAME_DATA_DIR = path.join('assets', 'game-data');
+
+/**
+ * Creator name that is safe to print. Some submissions stored the submitter's
+ * e-mail address as `ownerUsername`; an address must never become a public
+ * byline, so those fall back to the neutral label.
+ */
+export function publicCreatorName(value) {
+  const name = String(value || '').trim();
+  if (!name || /\S+@\S+\.\S+/.test(name)) return 'Community Creator';
+  return name;
+}
 const SLUG_REGISTRY = path.join('config', 'game-slugs.json');
 const EXCLUDE_FLAGS = ['deleted', 'isDeleted', 'private', 'isPrivate', 'hidden', 'unpublished'];
 const COVER_MANIFEST = path.join('assets', 'cover-thumbs', 'manifest.json');
@@ -135,7 +146,7 @@ export function loadGames(root) {
       ...data,
       id: data.id || file.replace(/\.json$/, ''),
       tags: Array.isArray(data.tags) ? data.tags : [],
-      developer: data.ownerUsername || 'Community Creator',
+      developer: publicCreatorName(data.ownerUsername),
       cover: (thumb && (thumb.w960 || thumb.w480)) || cover || '/assets/icons/anonymous.png',
       coverSrcset: thumb && thumb.w480 && thumb.w960
         ? `${thumb.w480} 480w, ${thumb.w960} 960w`
