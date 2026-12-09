@@ -1,0 +1,87 @@
+/* ==========================================================================
+   GlitchRealm Support Center
+   Extends css/guides.css and css/editorial.css. Used by /support and
+   /support/<article>. Tokens come from css/styles.css.
+   ========================================================================== */
+
+.support-hero .page-subtitle { max-width: 640px; margin-left: auto; margin-right: auto; }
+
+/* -- search -------------------------------------------------------------- */
+
+.support-search { max-width: 560px; margin: 1.75rem auto 0; text-align: left; }
+.support-search__label { display: block; margin-bottom: 0.4rem; font-size: 0.75rem; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(0, 255, 249, 0.75); }
+.support-search__input {
+    width: 100%; box-sizing: border-box; min-height: 48px; padding: 0.75rem 1rem;
+    font: inherit; color: #fff; background: rgba(5, 5, 5, 0.75);
+    border: 1px solid rgba(0, 255, 249, 0.4); border-radius: 10px;
+}
+.support-search__input:focus-visible { outline: 2px solid var(--primary-cyan, #00fff9); outline-offset: 2px; }
+.support-search__status { min-height: 1.3em; margin: 0.5rem 0 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
+
+/* -- index layout: category rail + content -------------------------------- */
+
+.support-layout { max-width: 1120px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.support-nav { position: sticky; top: 90px; }
+.support-nav ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid rgba(0, 255, 249, 0.2); }
+.support-nav a { display: block; padding: 0.45rem 0.9rem; font-size: 0.9rem; color: rgba(255, 255, 255, 0.75); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px; }
+.support-nav a:hover, .support-nav a:focus-visible { color: var(--primary-cyan, #00fff9); border-left-color: var(--primary-cyan, #00fff9); }
+
+.support-section { margin-bottom: 2.75rem; scroll-margin-top: 90px; }
+.support-section h2 { font-family: 'Orbitron', monospace; font-size: 1.25rem; letter-spacing: 0.5px; color: var(--primary-cyan, #00fff9); margin: 0 0 0.35rem; }
+.support-section__blurb { margin: 0 0 1rem; color: rgba(255, 255, 255, 0.65); }
+
+.support-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+.support-card {
+    display: flex; flex-direction: column; gap: 0.4rem; padding: 1.1rem 1.2rem;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(0, 255, 249, 0.18);
+    border-radius: 12px; text-decoration: none; color: inherit;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.support-card:hover, .support-card:focus-visible { transform: translateY(-2px); border-color: rgba(0, 255, 249, 0.5); box-shadow: 0 0 22px rgba(0, 255, 249, 0.1); }
+.support-card[hidden], .support-section[hidden] { display: none; }
+.support-card__cat { font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(0, 255, 249, 0.65); }
+.support-card__title { font-family: 'Orbitron', monospace; font-size: 0.98rem; color: #fff; line-height: 1.35; }
+.support-card__text { font-size: 0.9rem; line-height: 1.5; color: rgba(255, 255, 255, 0.7); }
+
+.support-empty { padding: 1.25rem; text-align: center; border: 1px dashed rgba(0, 255, 249, 0.3); border-radius: 10px; }
+
+/* -- article ------------------------------------------------------------- */
+
+.support-article { max-width: 800px; }
+.support-body ul, .support-body ol { padding-left: 1.4rem; line-height: 1.7; }
+.support-body li + li { margin-top: 0.4rem; }
+.support-note {
+    padding: 0.9rem 1.1rem; border-left: 3px solid var(--primary-magenta, #ff0080);
+    background: rgba(255, 0, 128, 0.07); border-radius: 0 8px 8px 0;
+}
+.support-related { margin: 2.5rem 0; }
+.support-related h2 { font-family: 'Orbitron', monospace; font-size: 1.1rem; color: var(--primary-cyan, #00fff9); }
+
+/* -- contact block -------------------------------------------------------- */
+
+.support-contact {
+    margin: 2.5rem 0 1.5rem; padding: 1.5rem; border: 1px solid rgba(0, 255, 249, 0.3);
+    border-radius: 14px; background: linear-gradient(135deg, rgba(0, 255, 249, 0.06), rgba(255, 0, 128, 0.05));
+}
+.support-contact h2 { margin-top: 0; font-family: 'Orbitron', monospace; font-size: 1.15rem; color: #fff; }
+.support-contact__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.support-contact__small { font-size: 0.85rem; color: rgba(255, 255, 255, 0.65); }
+.support-btn {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.2rem;
+    border-radius: 8px; text-decoration: none; font-weight: 600;
+    color: #050505; background: var(--primary-cyan, #00fff9); border: 1px solid var(--primary-cyan, #00fff9);
+}
+.support-btn:hover, .support-btn:focus-visible { box-shadow: 0 0 18px rgba(0, 255, 249, 0.45); }
+.support-btn--ghost { color: var(--primary-cyan, #00fff9); background: transparent; }
+
+@media (max-width: 860px) {
+    .support-layout { grid-template-columns: 1fr; gap: 1.25rem; }
+    .support-nav { position: static; }
+    .support-nav ul { display: flex; flex-wrap: wrap; gap: 0.4rem; border-left: 0; }
+    .support-nav a { border: 1px solid rgba(0, 255, 249, 0.25); border-radius: 999px; margin: 0; padding: 0.35rem 0.8rem; font-size: 0.82rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .support-card { transition: none; }
+    .support-card:hover, .support-card:focus-visible { transform: none; }
+}

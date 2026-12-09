@@ -3,7 +3,7 @@
   # Bake live game content into the static HTML for crawlers, then publish a
   # curated sitemap.xml (static pages + published game detail pages)
   publish = "dist"
-  command = "node scripts/build/optimize-static-images.js && node scripts/build/generate-cover-thumbs.js && node scripts/build/generate-prerendered-content.js && node scripts/build/generate-sitemap.mjs && node scripts/build/build.mjs && node scripts/build/sync-redirects.mjs && node scripts/checks/check-links.mjs && node scripts/checks/check-seo.mjs && node scripts/checks/check-static-content.mjs && node scripts/checks/check-content-quality.mjs && node scripts/checks/check-crawler-files.mjs && node scripts/build/write-redirect-stubs.mjs"
+  command = "node scripts/build/optimize-static-images.js && node scripts/build/generate-cover-thumbs.js && node scripts/build/generate-prerendered-content.js && node scripts/build/generate-community-snapshot.mjs && node scripts/build/generate-sitemap.mjs && node scripts/build/build.mjs && node scripts/build/sync-redirects.mjs && node scripts/checks/check-links.mjs && node scripts/checks/check-seo.mjs && node scripts/checks/check-static-content.mjs && node scripts/checks/check-content-quality.mjs && node scripts/checks/check-crawler-files.mjs && node scripts/checks/check-ads-placement.mjs && node scripts/checks/check-public-privacy.mjs && node scripts/build/write-redirect-stubs.mjs"
 
 [build.environment]
   # The build needs devDependencies (esbuild, lightningcss, html-minifier-terser).

@@ -1,0 +1,30 @@
+[
+  { "document": { "name": "projects/test/databases/(default)/documents/community_posts/aaaaaaaaaaaaaaaaaaaa", "fields": {
+      "title": { "stringValue": "ByteSurge patch notes: steering rework" },
+      "body": { "stringValue": "We reworked steering in ByteSurge so the car holds a line at high speed.\n\nThe previous version over-corrected when two keys were pressed together. Please tell us if you still see drift on a touchpad.\n\nThanks to everyone who sent a bug report with their browser version, it made the change possible. We will keep the feed updated as more of the racing changes ship over the next updates." },
+      "status": { "stringValue": "published" },
+      "userId": { "stringValue": "SECRET-UID-123" },
+      "authorPhotoUrl": { "stringValue": "https://example.com/private.png" },
+      "email": { "stringValue": "private@example.com" },
+      "userDisplayName": { "stringValue": "Test Author" },
+      "tags": { "arrayValue": { "values": [ { "stringValue": "update" }, { "stringValue": "bytesurge" } ] } },
+      "likesCount": { "integerValue": "4" },
+      "createdAt": { "timestampValue": "2026-11-01T10:00:00Z" } } } },
+  { "document": { "name": "projects/test/databases/(default)/documents/community_posts/bbbbbbbbbbbbbbbbbbbb", "fields": {
+      "title": { "stringValue": "Short question" },
+      "body": { "stringValue": "Is there a controller guide?" },
+      "status": { "stringValue": "published" },
+      "userDisplayName": { "stringValue": "<b>Tester</b>" },
+      "createdAt": { "timestampValue": "2026-11-05T10:00:00Z" } } } },
+  { "document": { "name": "projects/test/databases/(default)/documents/community_posts/cccccccccccccccccccc", "fields": {
+      "title": { "stringValue": "Draft post" }, "body": { "stringValue": "not public" },
+      "status": { "stringValue": "draft" }, "createdAt": { "timestampValue": "2026-11-06T10:00:00Z" } } } },
+  { "document": { "name": "projects/test/databases/(default)/documents/community_posts/dddddddddddddddddddd", "fields": {
+      "title": { "stringValue": "Deleted post" }, "body": { "stringValue": "removed by moderators" },
+      "status": { "stringValue": "published" }, "deleted": { "booleanValue": true },
+      "createdAt": { "timestampValue": "2026-11-07T10:00:00Z" } } } },
+  { "document": { "name": "projects/test/databases/(default)/documents/community_posts/eeeeeeeeeeeeeeeeeeee", "fields": {
+      "title": { "stringValue": "Missing body" }, "status": { "stringValue": "published" },
+      "createdAt": { "timestampValue": "2026-11-08T10:00:00Z" } } } },
+  { "readTime": "2026-12-09T00:00:00Z" }
+]

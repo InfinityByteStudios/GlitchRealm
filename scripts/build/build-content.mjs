@@ -31,6 +31,7 @@ import {
   LEGAL_PAGES,
   LEGAL_INDEX,
   isNoindexPath,
+  NO_ADS_PATHS,
   absoluteUrl,
   organizationNode,
   websiteNode,
@@ -51,6 +52,14 @@ import {
 } from '../lib/games.mjs';
 import { buildSitemapXml } from '../lib/sitemap.mjs';
 import { loadEditorial } from '../lib/editorial.mjs';
+import { loadCommunity, communityFeedBlock, renderPostPage, communitySitemapPages } from '../lib/community.mjs';
+import {
+  validateSupport,
+  renderSupportIndex,
+  renderSupportArticle,
+  SUPPORT_ARTICLES,
+  supportSitemapPages,
+} from '../lib/support.mjs';
 import {
   writeEditorialPages,
   bakeHomeMarkers,
@@ -646,6 +655,39 @@ function generateGamePages(dist, games, editorial) {
 
 /** Injects a slug map into the dynamic game-detail fallback and redirects
  *  known ids to their static page even when the redirect rules are skipped. */
+// ---------------------------------------------------------------------------
+// Community feed + post pages
+// ---------------------------------------------------------------------------
+
+function bakeCommunity(dist, community) {
+  const feedFile = path.join(dist, 'sites', 'main', 'pages', 'community', 'community.html');
+  if (fs.existsSync(feedFile)) {
+    const html = read(feedFile);
+    const marker = '<!-- COMMUNITY-POSTS -->';
+    if (!html.includes(marker)) throw new Error('[content] community.html is missing the COMMUNITY-POSTS marker');
+    write(feedFile, html.replace(marker, communityFeedBlock(community)));
+  }
+  for (const post of community.posts) {
+    write(path.join(dist, 'community', 'post', `${post.id}.html`), renderPostPage(post, community));
+  }
+  const indexed = community.posts.filter((post) => post.indexable).length;
+  log(`community: snapshot ${community.status}, ${community.posts.length} post page(s), ${indexed} indexable`);
+}
+
+// ---------------------------------------------------------------------------
+// Support Center
+// ---------------------------------------------------------------------------
+
+function writeSupportPages(dist) {
+  validateSupport();
+  // The index is served for /support through the existing rewrite to this file.
+  write(path.join(dist, 'sites', 'main', 'pages', 'info', 'support.html'), renderSupportIndex());
+  for (const article of SUPPORT_ARTICLES) {
+    write(path.join(dist, 'support', `${article.slug}.html`), renderSupportArticle(article));
+  }
+  log(`support: index + ${SUPPORT_ARTICLES.length} article page(s)`);
+}
+
 function injectGameSlugRedirects(dist, games) {
   const file = path.join(dist, 'sites', 'main', 'pages', 'games', 'game-detail.html');
   if (!fs.existsSync(file)) return;
@@ -751,13 +793,16 @@ function applyHeadMetadata(dist, games) {
       html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(page.title)}</title>`);
       html = setMeta(html, 'name', 'description', page.description);
       html = setMeta(html, 'name', 'robots', ROBOTS_INDEX);
-      html = setMeta(html, 'name', 'google-adsense-account', 'ca-pub-7271783548299942');
+      // Support and contact pages are functional help pages, not publisher
+      // content: they carry no AdSense loader.
+      const withAds = !NO_ADS_PATHS.includes(page.path);
+      if (withAds) html = setMeta(html, 'name', 'google-adsense-account', 'ca-pub-7271783548299942');
 
       // Google Auto ads: one loader per public page. Individual ad units are
       // not hand-placed — Auto ads decides placement from the page content.
       // Consent Mode defaults to denied for advertising before the ad script
       // runs; js/cookie-consent.js updates it when the visitor chooses.
-      if (!/adsbygoogle\.js/i.test(html)) {
+      if (withAds && !/adsbygoogle\.js/i.test(html)) {
         html = html.replace(
           '</head>',
           `  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
@@ -864,6 +909,11 @@ function applyNoindex(dist) {
     if (!noindex) continue;
 
     let html = read(file);
+    // Pages kept out of search are functional or duplicate screens, never
+    // publisher content, so they must not load the ad script either.
+    html = html
+      .replace(/<script[^>]+adsbygoogle\.js[^>]*><\/script>\s*/gi, '')
+      .replace(/<meta[^>]+name=["']google-adsense-account["'][^>]*>\s*/gi, '');
     if (/<meta[^>]+name=["']robots["']/i.test(html)) {
       html = html.replace(
         /<meta[^>]+name=["']robots["'][^>]*>/gi,
@@ -944,7 +994,7 @@ function rewritePrettyLinks(dist, games) {
 // llms.txt
 // ---------------------------------------------------------------------------
 
-function writeLlmsTxt(dist, games, editorial) {
+function writeLlmsTxt(dist, games, editorial, community) {
   const lines = [];
   lines.push(`# ${SITE_NAME}`);
   lines.push('');
@@ -966,6 +1016,15 @@ function writeLlmsTxt(dist, games, editorial) {
   }
   lines.push('');
   lines.push(...llmsEditorialLines(editorial));
+  lines.push('## Support Center', '');
+  for (const page of supportSitemapPages()) lines.push(`- [${page.title}](${page.url}): ${page.description}`);
+  lines.push('');
+  const communityPages = communitySitemapPages(community);
+  if (communityPages.length) {
+    lines.push('## Community posts', '');
+    for (const page of communityPages) lines.push(`- [${page.title}](${page.url}): ${page.description}`);
+    lines.push('');
+  }
   lines.push('## Legal');
   lines.push('');
   for (const page of LEGAL_PAGES) {
@@ -1039,6 +1098,9 @@ function writeLlmsTxt(dist, games, editorial) {
     full.push('');
   }
   full.push(...llmsFullEditorialLines(editorial));
+  for (const page of [...supportSitemapPages(), ...communitySitemapPages(community)]) {
+    full.push(`## ${page.title}`, '', `URL: ${page.url}`, '', page.description, '');
+  }
   write(path.join(dist, 'llms-full.txt'), full.join('\n'));
 
   log('wrote llms.txt and llms-full.txt');
@@ -1098,6 +1160,9 @@ export async function bakeContent(dist, root) {
   bakeGamesPage(dist, games, editorial);
   generateGamePages(dist, games, editorial);
   writeEditorialPages(dist, editorial);
+  const community = loadCommunity(root);
+  bakeCommunity(dist, community);
+  writeSupportPages(dist);
   bakeGuidesIndex(dist, editorial);
   injectGameSlugRedirects(dist, games);
   writeGameRedirects(dist, games);
@@ -1105,7 +1170,7 @@ export async function bakeContent(dist, root) {
   applyHeadMetadata(dist, games);
   applyNoindex(dist);
   rewritePrettyLinks(dist, games);
-  writeLlmsTxt(dist, games, editorial);
+  writeLlmsTxt(dist, games, editorial, community);
   writeLegalHostFiles(dist);
   write(path.join(dist, 'sitemap.xml'), buildSitemapXml(root));
   log('wrote sitemap.xml');

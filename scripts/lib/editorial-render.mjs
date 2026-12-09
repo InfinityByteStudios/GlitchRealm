@@ -54,7 +54,7 @@ function adsHead() {
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>`;
 }
 
-export function documentShell({ title, description, url, image, ogType = 'website', noindex = false, nodes = [], body, articleMeta = '' }) {
+export function documentShell({ title, description, url, image, ogType = 'website', noindex = false, nodes = [], body, articleMeta = '', styles = [], scripts = [] }) {
   const robots = noindex
     ? 'noindex, follow'
     : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -86,7 +86,7 @@ export function documentShell({ title, description, url, image, ogType = 'websit
   <script type="application/ld+json">${graph.replace(/</g, '\\u003c')}</script>${adsHead()}
   <link rel="stylesheet" href="/css/styles.css">
   <link rel="stylesheet" href="/css/guides.css">
-  <link rel="stylesheet" href="/css/editorial.css">
+  <link rel="stylesheet" href="/css/editorial.css">${styles.map((href) => `\n  <link rel="stylesheet" href="${href}">`).join('')}
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/svg+xml" href="/assets/Favicon and Icons/favicon.svg">
 </head>
@@ -100,7 +100,7 @@ ${body}
   <div id="footer-placeholder"></div>
 
   <script type="module" src="/js/script.js"></script>
-  <script src="/js/editorial.js" defer></script>
+  <script src="/js/editorial.js" defer></script>${scripts.map((src) => `\n  <script src="${src}" defer></script>`).join('')}
 </body>
 </html>
 `;
