@@ -49,14 +49,13 @@ auth/
 ### Redirects
 Main site (`glitchrealm.ca`) redirects:
 - `auth.glitchrealm.ca` → `https://auth.glitchrealm.ca`
-- `/signin` → `https://auth.glitchrealm.ca`
-- `/login` → `https://auth.glitchrealm.ca`
+- `/signin`, `/login`, `/forgot-password` and `/reset-password` → `/support.html` (the main site no longer links visitors here; this site is retained as a backup)
 
 ### Resource Loading
 All assets (CSS, JS, images) are loaded from the main domain using absolute paths:
 - `/styles.css` → loads from glitchrealm.ca
 - `/firebase-core.js` → loads from glitchrealm.ca
-- `/signin.js` → loads from glitchrealm.ca
+- `./signin.js` → served from this site (`subdomains/auth/signin.js`)
 
 ## Testing
 
