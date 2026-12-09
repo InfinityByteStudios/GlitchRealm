@@ -3,7 +3,7 @@
   # Bake live game content into the static HTML for crawlers, then publish a
   # curated sitemap.xml (static pages + published game detail pages)
   publish = "dist"
-  command = "node scripts/optimize-static-images.js && node scripts/generate-cover-thumbs.js && node scripts/generate-prerendered-content.js && node scripts/generate-sitemap.mjs && node scripts/build.mjs && node scripts/sync-redirects.mjs && node scripts/check-links.mjs && node scripts/check-seo.mjs && node scripts/check-static-content.mjs && node scripts/check-content-quality.mjs && node scripts/check-crawler-files.mjs && node scripts/write-redirect-stubs.mjs"
+  command = "node scripts/build/optimize-static-images.js && node scripts/build/generate-cover-thumbs.js && node scripts/build/generate-prerendered-content.js && node scripts/build/generate-sitemap.mjs && node scripts/build/build.mjs && node scripts/build/sync-redirects.mjs && node scripts/checks/check-links.mjs && node scripts/checks/check-seo.mjs && node scripts/checks/check-static-content.mjs && node scripts/checks/check-content-quality.mjs && node scripts/checks/check-crawler-files.mjs && node scripts/build/write-redirect-stubs.mjs"
 
 [build.environment]
   # The build needs devDependencies (esbuild, lightningcss, html-minifier-terser).
@@ -84,7 +84,7 @@
     Cross-Origin-Embedder-Policy = "require-corp"
     Content-Security-Policy = "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: https://*.firebaseio.com https://*.googleapis.com; frame-src 'self'"
 
-# Fingerprinted by scripts/build.mjs (?v=<build id>) — safe to cache forever
+# Fingerprinted by scripts/build/build.mjs (?v=<build id>) — safe to cache forever
 [[headers]]
   for = "/css/*"
   [headers.values]
@@ -195,7 +195,7 @@
   status = 200
   force = true
 
-# Note: edu/ content is in subdomains/edu/ for branch deploys
+# Note: edu/ content is in sites/edu/ for branch deploys
 
 # NOTE: there is deliberately no catch-all `/* -> /404.html` rule here.
 # Netlify already serves 404.html for unmatched paths, and a catch-all in

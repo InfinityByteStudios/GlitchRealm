@@ -1,3 +1,5 @@
+> Scripts are grouped into `build/` (site build pipeline), `checks/` (validation) and `maintenance/` (manual tools, including the image scripts below); shared libraries are in `lib/`.
+
 # Image Optimization Pipeline
 
 This directory contains the automated image optimization pipeline for GlitchRealm, designed to achieve significant performance improvements by optimizing images for modern web standards.

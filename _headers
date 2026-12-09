@@ -172,6 +172,9 @@
 /subdomains/*
   X-Robots-Tag: noindex, nofollow
 
+/sites/*
+  X-Robots-Tag: noindex, nofollow
+
 /game-detail.html
   X-Robots-Tag: noindex, nofollow
 

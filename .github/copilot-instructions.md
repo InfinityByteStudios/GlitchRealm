@@ -156,7 +156,7 @@ netlify.toml              # Deployment config
 
 ## Testing & Debugging
 - **Playtime**: Use `playtime-test.html` for tracker debugging
-- **Auth flow**: Check `portal-auth.js` (the main-site `js/signin.js` was retired; the auth backup site has its own in `subdomains/auth/`)
+- **Auth flow**: Check `portal-auth.js` (the main-site `js/signin.js` was retired; the auth backup site has its own in `sites/auth/`)
 - **Firestore errors**: Check browser console for permission errors—often due to missing required fields
 - **Game cards**: Dynamic injection via `buildSubmissionCard()` in `games.html`
 

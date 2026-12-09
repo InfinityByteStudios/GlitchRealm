@@ -117,39 +117,39 @@ https://legal.glitchrealm.ca/sitemap.xml /legal-sitemap.xml       200
 /v2/legal            https://legal.glitchrealm.ca/                    301
 
 # Portal subdomain rewrite - serve the User Portal for portal.glitchrealm.ca
-https://portal.glitchrealm.ca/*  /subdomains/pages/account/user-portal.html  200
+https://portal.glitchrealm.ca/*  /sites/main/pages/account/user-portal.html  200
 
 # Admin subdomain - serve the Admin Control Panel
-https://admin.glitchrealm.ca/*   /subdomains/admin/:splat  200
+https://admin.glitchrealm.ca/*   /sites/admin/:splat  200
 
 # Legal subdomain - serve the Legal Hub
-https://legal.glitchrealm.ca       /subdomains/legal/index.html  200
-https://legal.glitchrealm.ca/      /subdomains/legal/index.html  200
+https://legal.glitchrealm.ca       /sites/legal/index.html  200
+https://legal.glitchrealm.ca/      /sites/legal/index.html  200
 
 # Legal subdomain - serve each legal document from its canonical source
-https://legal.glitchrealm.ca/terms-of-service          /subdomains/pages/legal/terms-of-service.html          200
-https://legal.glitchrealm.ca/privacy-policy            /subdomains/pages/legal/privacy-policy.html            200
-https://legal.glitchrealm.ca/eula                      /subdomains/pages/legal/eula.html                      200
-https://legal.glitchrealm.ca/cookie-policy             /subdomains/pages/legal/cookie-policy.html             200
-https://legal.glitchrealm.ca/dpa                       /subdomains/pages/legal/dpa.html                       200
-https://legal.glitchrealm.ca/coppa                     /subdomains/pages/legal/coppa.html                     200
-https://legal.glitchrealm.ca/accessibility-statement   /subdomains/pages/legal/accessibility-statement.html   200
-https://legal.glitchrealm.ca/developer-agreement       /subdomains/pages/legal/developer-agreement.html       200
-https://legal.glitchrealm.ca/submission-policy         /subdomains/pages/legal/submission-policy.html         200
-https://legal.glitchrealm.ca/moderation-policy         /subdomains/pages/legal/moderation-policy.html         200
-https://legal.glitchrealm.ca/copyright-dmca            /subdomains/pages/legal/copyright-dmca.html            200
-https://legal.glitchrealm.ca/ip-notice                 /subdomains/pages/legal/ip-notice.html                 200
-https://legal.glitchrealm.ca/brand-protection          /subdomains/pages/legal/brand-protection.html          200
-https://legal.glitchrealm.ca/refund-policy             /subdomains/pages/legal/refund-policy.html             200
-https://legal.glitchrealm.ca/donation-policy           /subdomains/pages/legal/donation-policy.html           200
-https://legal.glitchrealm.ca/code-of-conduct           /subdomains/pages/legal/code-of-conduct.html           200
-https://legal.glitchrealm.ca/external-platforms        /subdomains/pages/legal/external-platforms.html        200
-https://legal.glitchrealm.ca/legal-definitions         /subdomains/pages/legal/legal-definitions.html         200
-https://legal.glitchrealm.ca/legal-contact             /subdomains/pages/legal/legal-contact.html             200
-https://legal.glitchrealm.ca/legal-information         /subdomains/pages/legal/legal-information.html         200
+https://legal.glitchrealm.ca/terms-of-service          /sites/legal/documents/terms-of-service.html          200
+https://legal.glitchrealm.ca/privacy-policy            /sites/legal/documents/privacy-policy.html            200
+https://legal.glitchrealm.ca/eula                      /sites/legal/documents/eula.html                      200
+https://legal.glitchrealm.ca/cookie-policy             /sites/legal/documents/cookie-policy.html             200
+https://legal.glitchrealm.ca/dpa                       /sites/legal/documents/dpa.html                       200
+https://legal.glitchrealm.ca/coppa                     /sites/legal/documents/coppa.html                     200
+https://legal.glitchrealm.ca/accessibility-statement   /sites/legal/documents/accessibility-statement.html   200
+https://legal.glitchrealm.ca/developer-agreement       /sites/legal/documents/developer-agreement.html       200
+https://legal.glitchrealm.ca/submission-policy         /sites/legal/documents/submission-policy.html         200
+https://legal.glitchrealm.ca/moderation-policy         /sites/legal/documents/moderation-policy.html         200
+https://legal.glitchrealm.ca/copyright-dmca            /sites/legal/documents/copyright-dmca.html            200
+https://legal.glitchrealm.ca/ip-notice                 /sites/legal/documents/ip-notice.html                 200
+https://legal.glitchrealm.ca/brand-protection          /sites/legal/documents/brand-protection.html          200
+https://legal.glitchrealm.ca/refund-policy             /sites/legal/documents/refund-policy.html             200
+https://legal.glitchrealm.ca/donation-policy           /sites/legal/documents/donation-policy.html           200
+https://legal.glitchrealm.ca/code-of-conduct           /sites/legal/documents/code-of-conduct.html           200
+https://legal.glitchrealm.ca/external-platforms        /sites/legal/documents/external-platforms.html        200
+https://legal.glitchrealm.ca/legal-definitions         /sites/legal/documents/legal-definitions.html         200
+https://legal.glitchrealm.ca/legal-contact             /sites/legal/documents/legal-contact.html             200
+https://legal.glitchrealm.ca/legal-information         /sites/legal/documents/legal-information.html         200
 
 # Legal subdomain - wildcard fallback for hub pages (core.html, privacy.html, etc.)
-https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
+https://legal.glitchrealm.ca/*     /sites/legal/:splat      200
 
 # Retire legacy Community Games page -> send to main Games
 /community-games        /games.html   301
@@ -163,73 +163,73 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 # =============================================================================
 # URL-preserving rewrites - pages/legal/
 # =============================================================================
-/accessibility-statement.html           /subdomains/pages/legal/accessibility-statement.html   200
-/accessibility-statement                /subdomains/pages/legal/accessibility-statement.html   200
-/brand-protection.html                  /subdomains/pages/legal/brand-protection.html   200
-/brand-protection                       /subdomains/pages/legal/brand-protection.html   200
-/code-of-conduct.html                   /subdomains/pages/legal/code-of-conduct.html   200
-/code-of-conduct                        /subdomains/pages/legal/code-of-conduct.html   200
-/cookie-policy.html                     /subdomains/pages/legal/cookie-policy.html   200
-/cookie-policy                          /subdomains/pages/legal/cookie-policy.html   200
-/coppa.html                             /subdomains/pages/legal/coppa.html   200
-/coppa                                  /subdomains/pages/legal/coppa.html   200
-/copyright-dmca.html                    /subdomains/pages/legal/copyright-dmca.html   200
-/copyright-dmca                         /subdomains/pages/legal/copyright-dmca.html   200
-/developer-agreement.html               /subdomains/pages/legal/developer-agreement.html   200
-/developer-agreement                    /subdomains/pages/legal/developer-agreement.html   200
-/donation-policy.html                   /subdomains/pages/legal/donation-policy.html   200
-/donation-policy                        /subdomains/pages/legal/donation-policy.html   200
-/dpa.html                               /subdomains/pages/legal/dpa.html   200
-/dpa                                    /subdomains/pages/legal/dpa.html   200
-/eula.html                              /subdomains/pages/legal/eula.html   200
-/eula                                   /subdomains/pages/legal/eula.html   200
-/external-platforms.html                /subdomains/pages/legal/external-platforms.html   200
-/external-platforms                     /subdomains/pages/legal/external-platforms.html   200
-/ip-notice.html                         /subdomains/pages/legal/ip-notice.html   200
-/ip-notice                              /subdomains/pages/legal/ip-notice.html   200
+/accessibility-statement.html           /sites/legal/documents/accessibility-statement.html   200
+/accessibility-statement                /sites/legal/documents/accessibility-statement.html   200
+/brand-protection.html                  /sites/legal/documents/brand-protection.html   200
+/brand-protection                       /sites/legal/documents/brand-protection.html   200
+/code-of-conduct.html                   /sites/legal/documents/code-of-conduct.html   200
+/code-of-conduct                        /sites/legal/documents/code-of-conduct.html   200
+/cookie-policy.html                     /sites/legal/documents/cookie-policy.html   200
+/cookie-policy                          /sites/legal/documents/cookie-policy.html   200
+/coppa.html                             /sites/legal/documents/coppa.html   200
+/coppa                                  /sites/legal/documents/coppa.html   200
+/copyright-dmca.html                    /sites/legal/documents/copyright-dmca.html   200
+/copyright-dmca                         /sites/legal/documents/copyright-dmca.html   200
+/developer-agreement.html               /sites/legal/documents/developer-agreement.html   200
+/developer-agreement                    /sites/legal/documents/developer-agreement.html   200
+/donation-policy.html                   /sites/legal/documents/donation-policy.html   200
+/donation-policy                        /sites/legal/documents/donation-policy.html   200
+/dpa.html                               /sites/legal/documents/dpa.html   200
+/dpa                                    /sites/legal/documents/dpa.html   200
+/eula.html                              /sites/legal/documents/eula.html   200
+/eula                                   /sites/legal/documents/eula.html   200
+/external-platforms.html                /sites/legal/documents/external-platforms.html   200
+/external-platforms                     /sites/legal/documents/external-platforms.html   200
+/ip-notice.html                         /sites/legal/documents/ip-notice.html   200
+/ip-notice                              /sites/legal/documents/ip-notice.html   200
 /legal.html                             https://legal.glitchrealm.ca   301
 /legal                                  https://legal.glitchrealm.ca   301
-/legal-contact.html                     /subdomains/pages/legal/legal-contact.html   200
-/legal-contact                          /subdomains/pages/legal/legal-contact.html   200
-/legal-definitions.html                 /subdomains/pages/legal/legal-definitions.html   200
-/legal-definitions                      /subdomains/pages/legal/legal-definitions.html   200
-/legal-information.html                 /subdomains/pages/legal/legal-information.html   200
-/legal-information                      /subdomains/pages/legal/legal-information.html   200
-/moderation-policy.html                 /subdomains/pages/legal/moderation-policy.html   200
-/moderation-policy                      /subdomains/pages/legal/moderation-policy.html   200
-/privacy-policy.html                    /subdomains/pages/legal/privacy-policy.html   200
-/privacy-policy                         /subdomains/pages/legal/privacy-policy.html   200
-/refund-policy.html                     /subdomains/pages/legal/refund-policy.html   200
-/refund-policy                          /subdomains/pages/legal/refund-policy.html   200
-/submission-policy.html                 /subdomains/pages/legal/submission-policy.html   200
-/submission-policy                      /subdomains/pages/legal/submission-policy.html   200
-/terms-of-service.html                  /subdomains/pages/legal/terms-of-service.html   200
-/terms-of-service                       /subdomains/pages/legal/terms-of-service.html   200
+/legal-contact.html                     /sites/legal/documents/legal-contact.html   200
+/legal-contact                          /sites/legal/documents/legal-contact.html   200
+/legal-definitions.html                 /sites/legal/documents/legal-definitions.html   200
+/legal-definitions                      /sites/legal/documents/legal-definitions.html   200
+/legal-information.html                 /sites/legal/documents/legal-information.html   200
+/legal-information                      /sites/legal/documents/legal-information.html   200
+/moderation-policy.html                 /sites/legal/documents/moderation-policy.html   200
+/moderation-policy                      /sites/legal/documents/moderation-policy.html   200
+/privacy-policy.html                    /sites/legal/documents/privacy-policy.html   200
+/privacy-policy                         /sites/legal/documents/privacy-policy.html   200
+/refund-policy.html                     /sites/legal/documents/refund-policy.html   200
+/refund-policy                          /sites/legal/documents/refund-policy.html   200
+/submission-policy.html                 /sites/legal/documents/submission-policy.html   200
+/submission-policy                      /sites/legal/documents/submission-policy.html   200
+/terms-of-service.html                  /sites/legal/documents/terms-of-service.html   200
+/terms-of-service                       /sites/legal/documents/terms-of-service.html   200
 
 # =============================================================================
 # URL-preserving rewrites - pages/admin/
 # =============================================================================
 /admin.html                             https://admin.glitchrealm.ca/   301
 /admin                                  https://admin.glitchrealm.ca/   301
-/admin-panel.html                       /subdomains/pages/admin/admin-panel.html   200
-/admin-panel                            /subdomains/pages/admin/admin-panel.html   200
-/admin-status.html                      /subdomains/pages/admin/admin-status.html   200
-/admin-status                           /subdomains/pages/admin/admin-status.html   200
+/admin-panel.html                       /sites/admin/pages/admin-panel.html   200
+/admin-panel                            /sites/admin/pages/admin-panel.html   200
+/admin-status.html                      /sites/admin/pages/admin-status.html   200
+/admin-status                           /sites/admin/pages/admin-status.html   200
 /admin-verify-writer.html               https://admin.glitchrealm.ca/   301
 /admin-verify-writer                    https://admin.glitchrealm.ca/   301
-/moderation.html                        /subdomains/pages/admin/moderation.html   200
-/moderation                             /subdomains/pages/admin/moderation.html   200
-/admin-console                          /subdomains/admin/index.html   200
+/moderation.html                        /sites/admin/pages/moderation.html   200
+/moderation                             /sites/admin/pages/moderation.html   200
+/admin-console                          /sites/admin/index.html   200
 
 # =============================================================================
 # Traditional sign-in / registration UI has been removed from the main site.
 # The underlying authentication implementation is retained on auth.glitchrealm.ca
 # and the auth-bridge infrastructure below is untouched.
 # =============================================================================
-/auth-bridge.html                       /subdomains/pages/auth/auth-bridge.html   200
-/auth-bridge                            /subdomains/pages/auth/auth-bridge.html   200
-/auth-bridge-template.html              /subdomains/pages/auth/auth-bridge-template.html   200
-/auth-bridge-template                   /subdomains/pages/auth/auth-bridge-template.html   200
+/auth-bridge.html                       /sites/auth/pages/auth-bridge.html   200
+/auth-bridge                            /sites/auth/pages/auth-bridge.html   200
+/auth-bridge-template.html              /sites/auth/pages/auth-bridge-template.html   200
+/auth-bridge-template                   /sites/auth/pages/auth-bridge-template.html   200
 
 # Retired public sign-in pages - send visitors to Support (auth.glitchrealm.ca is retained as a backup)
 /signin                                 /support.html   301
@@ -245,12 +245,12 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 # =============================================================================
 # URL-preserving rewrites - pages/games/
 # =============================================================================
-/game-detail.html                       /subdomains/pages/games/game-detail.html   200
-/game-detail                            /subdomains/pages/games/game-detail.html   200
-/games.html                             /subdomains/pages/games/games.html   200
-/games                                  /subdomains/pages/games/games.html   200
-/leaderboards.html                      /subdomains/pages/games/leaderboards.html   200
-/leaderboards                           /subdomains/pages/games/leaderboards.html   200
+/game-detail.html                       /sites/main/pages/games/game-detail.html   200
+/game-detail                            /sites/main/pages/games/game-detail.html   200
+/games.html                             /sites/main/pages/games/games.html   200
+/games                                  /sites/main/pages/games/games.html   200
+/leaderboards.html                      /sites/main/pages/games/leaderboards.html   200
+/leaderboards                           /sites/main/pages/games/leaderboards.html   200
 # The on-site submission form is retired - the official submission website is
 # the only public way to submit a game.
 /submit-game.html                       https://submit-game.forms.glitchrealm.ca/   301
@@ -259,12 +259,12 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 # =============================================================================
 # URL-preserving rewrites - pages/account/
 # =============================================================================
-/developer-dashboard.html               /subdomains/pages/account/developer-dashboard.html   200
-/developer-dashboard                    /subdomains/pages/account/developer-dashboard.html   200
-/settings.html                          /subdomains/pages/account/settings.html   200
-/settings                               /subdomains/pages/account/settings.html   200
-/user-portal.html                       /subdomains/pages/account/user-portal.html   200
-/user-portal                            /subdomains/pages/account/user-portal.html   200
+/developer-dashboard.html               /sites/main/pages/account/developer-dashboard.html   200
+/developer-dashboard                    /sites/main/pages/account/developer-dashboard.html   200
+/settings.html                          /sites/main/pages/account/settings.html   200
+/settings                               /sites/main/pages/account/settings.html   200
+/user-portal.html                       /sites/main/pages/account/user-portal.html   200
+/user-portal                            /sites/main/pages/account/user-portal.html   200
 
 # The writer-verification flow existed only to publish News articles.
 /request-verification.html              /support.html   301
@@ -273,22 +273,22 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 # =============================================================================
 # URL-preserving rewrites - pages/community/
 # =============================================================================
-/community.html                         /subdomains/pages/community/community.html   200
-/community                              /subdomains/pages/community/community.html   200
+/community.html                         /sites/main/pages/community/community.html   200
+/community                              /sites/main/pages/community/community.html   200
 
 # =============================================================================
 # URL-preserving rewrites - pages/guides/
 # =============================================================================
-/guides.html                             /subdomains/pages/guides/index.html   200
-/guides                                  /subdomains/pages/guides/index.html   200
-/guides/how-to-play-browser-games.html   /subdomains/pages/guides/how-to-play-browser-games.html   200
-/guides/how-to-play-browser-games        /subdomains/pages/guides/how-to-play-browser-games.html   200
-/guides/controller-keyboard-setup.html   /subdomains/pages/guides/controller-keyboard-setup.html   200
-/guides/controller-keyboard-setup        /subdomains/pages/guides/controller-keyboard-setup.html   200
-/guides/low-end-performance.html         /subdomains/pages/guides/low-end-performance.html   200
-/guides/low-end-performance              /subdomains/pages/guides/low-end-performance.html   200
-/guides/submit-a-game.html               /subdomains/pages/guides/submit-a-game.html   200
-/guides/submit-a-game                    /subdomains/pages/guides/submit-a-game.html   200
+/guides.html                             /sites/main/pages/guides/index.html   200
+/guides                                  /sites/main/pages/guides/index.html   200
+/guides/how-to-play-browser-games.html   /sites/main/pages/guides/how-to-play-browser-games.html   200
+/guides/how-to-play-browser-games        /sites/main/pages/guides/how-to-play-browser-games.html   200
+/guides/controller-keyboard-setup.html   /sites/main/pages/guides/controller-keyboard-setup.html   200
+/guides/controller-keyboard-setup        /sites/main/pages/guides/controller-keyboard-setup.html   200
+/guides/low-end-performance.html         /sites/main/pages/guides/low-end-performance.html   200
+/guides/low-end-performance              /sites/main/pages/guides/low-end-performance.html   200
+/guides/submit-a-game.html               /sites/main/pages/guides/submit-a-game.html   200
+/guides/submit-a-game                    /sites/main/pages/guides/submit-a-game.html   200
 
 # News has been discontinued - retired News URLs point at the games directory
 /news.html                              /games.html   301
@@ -296,22 +296,22 @@ https://legal.glitchrealm.ca/*     /subdomains/legal/:splat      200
 # =============================================================================
 # URL-preserving rewrites - pages/info/
 # =============================================================================
-/about.html                             /subdomains/pages/info/about.html   200
-/about                                  /subdomains/pages/info/about.html   200
-/ads.html                               /subdomains/pages/info/ads.html   200
-/ads                                    /subdomains/pages/info/ads.html   200
-/contact.html                           /subdomains/pages/info/contact.html   200
-/contact                                /subdomains/pages/info/contact.html   200
-/credits.html                           /subdomains/pages/info/credits.html   200
-/credits                                /subdomains/pages/info/credits.html   200
-/donate.html                            /subdomains/pages/info/donate.html   200
-/donate                                 /subdomains/pages/info/donate.html   200
-/our-goal.html                          /subdomains/pages/info/our-goal.html   200
-/our-goal                               /subdomains/pages/info/our-goal.html   200
-/support.html                           /subdomains/pages/info/support.html   200
-/support                                /subdomains/pages/info/support.html   200
-/thank-you.html                         /subdomains/pages/info/thank-you.html   200
-/thank-you                              /subdomains/pages/info/thank-you.html   200
-/theme-scheduler.html                   /subdomains/pages/info/theme-scheduler.html   200
-/theme-scheduler                        /subdomains/pages/info/theme-scheduler.html   200
+/about.html                             /sites/main/pages/info/about.html   200
+/about                                  /sites/main/pages/info/about.html   200
+/ads.html                               /sites/main/pages/info/ads.html   200
+/ads                                    /sites/main/pages/info/ads.html   200
+/contact.html                           /sites/main/pages/info/contact.html   200
+/contact                                /sites/main/pages/info/contact.html   200
+/credits.html                           /sites/main/pages/info/credits.html   200
+/credits                                /sites/main/pages/info/credits.html   200
+/donate.html                            /sites/main/pages/info/donate.html   200
+/donate                                 /sites/main/pages/info/donate.html   200
+/our-goal.html                          /sites/main/pages/info/our-goal.html   200
+/our-goal                               /sites/main/pages/info/our-goal.html   200
+/support.html                           /sites/main/pages/info/support.html   200
+/support                                /sites/main/pages/info/support.html   200
+/thank-you.html                         /sites/main/pages/info/thank-you.html   200
+/thank-you                              /sites/main/pages/info/thank-you.html   200
+/theme-scheduler.html                   /sites/main/pages/info/theme-scheduler.html   200
+/theme-scheduler                        /sites/main/pages/info/theme-scheduler.html   200
 

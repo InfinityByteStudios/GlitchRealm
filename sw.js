@@ -220,7 +220,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Prerendered per-game snapshots are regenerated on every deploy, so they
-  // must never be served from a cache (see scripts/generate-prerendered-content.js).
+  // must never be served from a cache (see scripts/build/generate-prerendered-content.js).
   if (url.pathname.startsWith('/assets/game-data/')) {
     event.respondWith(
       fetch(request, { cache: 'no-cache' }).catch(() => new Response('', { status: 504 }))
@@ -232,7 +232,7 @@ self.addEventListener('fetch', (event) => {
   //
   // Images used to be proxied through `/.netlify/images` for on-the-fly
   // resizing, but the build now emits correctly sized WebP variants
-  // (assets/cover-thumbs + scripts/optimize-static-images.js). Re-encoding
+  // (assets/cover-thumbs + scripts/build/optimize-static-images.js). Re-encoding
   // them server-side was both a wasted hop and a wasted re-compression, and it
   // made local/CI renders diverge from production (no Image CDN available).
   if (request.destination === 'image' || url.pathname.startsWith('/assets/')) {

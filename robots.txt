@@ -29,6 +29,7 @@ Disallow: /404
 Disallow: /functions/
 Disallow: /.well-known/
 Disallow: /subdomains/
+Disallow: /sites/
 Disallow: /node_modules/
 Disallow: /utilities/
 Disallow: /components/
@@ -46,6 +47,7 @@ User-agent: GPTBot
 Allow: /
 Disallow: /admin
 Disallow: /subdomains/
+Disallow: /sites/
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -57,6 +59,7 @@ User-agent: ClaudeBot
 Allow: /
 Disallow: /admin
 Disallow: /subdomains/
+Disallow: /sites/
 
 User-agent: Claude-User
 Allow: /

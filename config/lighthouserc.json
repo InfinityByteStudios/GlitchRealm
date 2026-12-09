@@ -8,7 +8,7 @@
         "http://localhost:5000/about.html",
         "http://localhost:5000/game-detail.html?id=bChDdII0w7PEgCLkBzEM"
       ],
-      "startServerCommand": "node scripts/serve-preview.mjs 5000",
+      "startServerCommand": "node scripts/maintenance/serve-preview.mjs 5000",
       "startServerReadyPattern": "Preview serving",
       "startServerReadyTimeout": 20000,
       "numberOfRuns": 3,
