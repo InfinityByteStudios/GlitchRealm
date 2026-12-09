@@ -344,7 +344,7 @@ export function loadEditorial(root, games = []) {
     (() => {
       try {
         return fs
-          .readdirSync(path.join(root, 'subdomains', 'pages', 'guides'))
+          .readdirSync(path.join(root, 'sites', 'main', 'pages', 'guides'))
           .filter((file) => file.endsWith('.html'))
           .map((file) => file.replace(/\.html$/, ''));
       } catch {

@@ -1,0 +1,294 @@
+{
+ "generatedAt": "2026-12-09T03:55:36.703Z",
+ "games": [
+  {
+   "id": "gRYDA3jNsTOEASUxSHJx",
+   "title": "No Map Home",
+   "description": "No Map Home is a free cooperative fantasy RPG that runs in a web browser. Adventurers vanished beneath the world, and their families are still waiting. Cross a shared wilderness drawn in ink and watercolour, descend twenty-five dungeon depths alone or in a party of up to eight, and bring the missing home.",
+   "extendedDescription": "No Map Home is a free cooperative fantasy RPG played in a web browser, with no download or account needed to begin. Groups of adventurers followed the Hollow Star underground and never came home; at Lantern's Rest, Mara keeps a light burning for each of them. Players choose one of eight classes, rekindle the Nine Watchlights, explore twenty-one wilderness regions and the realms beyond them, and descend through twenty-five dungeon depths, alone or in a party of up to eight. The world runs in real time: basic attacks land on a shared two-second heartbeat while players time abilities, defenses and movement. One day passes over the whole world, and at night a covered lantern hides a hero while an open one draws hunters. Heroes share a home with every character on their account, grow crops and build in a private wilderness, and can hire a mercenary from the guild. Defeat returns a hero to a checkpoint with their progress intact.\n\n## Features\n\n- Free in the browser. Start as a guest; from level 2 the guest is kept, and registering during play keeps the hero for good.\n\n- Eight classes, each with a branching ability tree and its own defense.\n\n- Real-time combat on a shared two-second heartbeat. Ready your next ability while the current one prepares.\n\n- A world drawn in ink and watercolour and revealed as you travel: twenty-one wilderness regions, twenty-five dungeon depths, Gloamwood, the Sunscour desert and Hell.\n\n- One shared day over the whole world. Kindle your lantern for a short blessing, or cover it to slip past enemies in the dark.\n\n- Parties of up to eight, join links, and sites that open only for a party. Hire a support, ranger or defender mercenary from the guild.\n\n- A home for all your heroes: rooms, a vault and a trophy gallery, plus a private wilderness with crops, buildings and visiting traders.\n\n- No permadeath. Defeat returns you to a checkpoint with your levels, abilities and items.\n\n## Playing in the frame\n\nThe game is self-hosted at https://www.nomaphome.com/ and may be embedded in an iframe; it sends no X-Frame-Options or frame-ancestors restriction. It is an online game: the page connects over a secure WebSocket to its own authoritative server, which keeps the shared world, combat and saves. The frame needs scripts, same-origin storage/cookies (guest progress is kept with a cookie), forms and fullscreen. No SDK, ads or payments are built in.\n\nNo account is needed to play: players start as a guest. Registering is optional, from inside the game, and keeps a hero for good.\n\nParts of the game use AI-assisted code.\n\nPress kit: https://www.nomaphome.com/press-kit",
+   "howToPlay": "Open the game, choose a class and a race, and press Play as Guest. No download or account is needed.\n\n## Controls\n\nKeyboard and mouse:\n- WASD or arrow keys: move\n- Click or T: select an enemy\n- 1-6: use an equipped ability\n- V: class defense\n- Q / R: health / energy potion\n- E or right-click: interact\n- Y: kindle the lantern; U: cover or uncover it\n- I / C / K: bag / hero / abilities\n- M / G: local map / world atlas\n- Mouse wheel: zoom\n- ?: settings and controls\n\nTouch: drag anywhere on the map to move and release to stop, tap to select, pinch to zoom. Buttons along the bottom use abilities, potions, defense, portal and Use.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/238f4370-ad42-4563-ae1c-2a52e18d47d4/No%20Map%20Home_%20Lanternbound%20Horizons.png",
+   "playUrl": "https://www.nomaphome.com/",
+   "trailerUrl": "https://youtu.be/vMUMiyTgt0A",
+   "screenshots": [
+    "https://www.nomaphome.com/media/screenshots/emberwing-dragon.png",
+    "https://www.nomaphome.com/media/screenshots/lanterns-rest.png",
+    "https://www.nomaphome.com/media/screenshots/stoneback-troll.png",
+    "https://www.nomaphome.com/media/screenshots/gloamwood.png",
+    "https://www.nomaphome.com/media/screenshots/mercenary-party.png"
+   ],
+   "tags": [
+    "RPG",
+    "Co-op",
+    "Fantasy"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "ownerUsername": "nomaphome@webgrid.com",
+   "createdAt": "2026-11-16T16:14:46.713Z",
+   "updatedAt": "2026-11-16T16:21:58.462Z",
+   "coverThumbUrl": "/assets/cover-thumbs/f3447a543400f4d0-960.webp"
+  },
+  {
+   "id": "jTCYvRT4pkti9DjzqUmv",
+   "title": "sobosuba — Squishy Merge Puzzle",
+   "description": "Launch squishy numbered blobs, merge matching values, and build the biggest stack.",
+   "extendedDescription": "sobosuba is a free, ultra-squishy merge puzzle game you play right in your browser. Launch numbered blobs into the arena; two blobs with the same value merge into a bigger one. A gentle shot places a blob exactly where you want it, and a stronger shot shoves the pile to open a path to the next match. Keep space under the two switches at the top, because if both get pressed at once the round is over. Soft-body physics, a global leaderboard, achievements and unlockable blob styles. Works on desktop and mobile, no download.",
+   "howToPlay": "Mouse or touch. Aim, then click or release to launch; pull farther for a stronger shot.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/842dda2f-8b89-4eff-b696-2df146e96a51/1794845681563_og.png",
+   "playUrl": "https://subosubaplay.com/",
+   "tags": [
+    "merge",
+    "puzzle",
+    "physics"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "ownerUsername": "lzhif548@mail.grokbot.com",
+   "createdAt": "2026-11-16T16:14:43.636Z",
+   "updatedAt": "2026-11-16T16:21:55.172Z",
+   "coverThumbUrl": "/assets/cover-thumbs/ed6061f4b3365a75-960.webp"
+  },
+  {
+   "id": "bChDdII0w7PEgCLkBzEM",
+   "title": "RoadRival",
+   "description": "Build strategic roads, place defensive towers, and protect your castle against rival opponents in this fast-paced browser strategy game.",
+   "extendedDescription": "# Welcome to RoadRival\n\nRoadRival is an exciting browser-based strategy and tower defense game where players must balance tactical road-building, defensive tower placement, and resource management to outlast rival castles. \n\n## Key Features\n* **Road Construction & Strategy:** Design and build your own paths to control the flow of battle.\n* **Tower Defense Mechanics:** Strategically place defensive towers to fend off incoming threats and enemy troops.\n* **Multiple Game Modes:** Enjoy solo campaigns, offline bot matches (Road Race and Road Clash), and competitive online multiplayer.\n* **Mobile Friendly:** Optimized for touch devices and smooth browser play.",
+   "howToPlay": "# How to Play RoadRival\n\nFollow these steps to dominate the battlefield and keep your castle standing:\n\n1. **Build Roads:** Construct pathways across the shared battlefield to navigate and maneuver your defenses.\n2. **Place Towers:** Position tactical defensive towers along key routes to intercept rival forces.\n3. **Protect Your Castle:** Keep your main castle secure while trying to break through opposing defenses.\n4. **Game Modes:** \n   * **Road Race:** Build roads, place towers, and outlast rival castles on a shared map.\n   * **Road Clash:** Send troops down single-lane roads to crush the opposing team's base.\n\n*Tip: Try out the 3-minute guided tutorial match against a friendly bot to learn the ropes quickly!*",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/238f4370-ad42-4563-ae1c-2a52e18d47d4/1794079127290_cover.webp",
+   "playUrl": "https://roadrival.io/",
+   "screenshots": [
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/roadrival/RoadRival_RoadRace_Towers.jpeg",
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/roadrival/RoadRival_RoadClash_2v2.jpeg",
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/roadrival/RoadRival_Castle_Defense.jpeg",
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/roadrival/RoadRival_Campaign.jpeg"
+   ],
+   "tags": [
+    "Strategy",
+    "Tower Defense",
+    "PvP"
+   ],
+   "badge": "beta",
+   "status": "published",
+   "ownerId": "external",
+   "ownerUsername": "Blink Online",
+   "createdAt": "2026-11-07T19:18:49.497Z",
+   "updatedAt": "2026-11-07T19:19:55.959Z",
+   "coverThumbUrl": "/assets/cover-thumbs/9826b0032984a8f9-960.webp"
+  },
+  {
+   "id": "V4uOU8qKL5lZqLEcnevV",
+   "title": "xFPS",
+   "description": "A free browser-based multiplayer FPS focused on responsive aim, tight positioning, and fast-paced matches, featuring classic modes, Zombies, Prop Hunt, and Football.",
+   "extendedDescription": "xFPS is a free-to-play, low-poly browser shooter developed by Bink Online. Designed around snappy gunplay, precise movement mechanics (including sprinting, sliding, and ledge grabs), and flexible game modes, it brings a full arcade shooter experience straight to the browser. Players can dive into quick matches as a casual guest or queue up for structured playlists.\n\n### Modes Available\n\n#### Classic Shooters\n* Team Deathmatch\n* Free-for-All\n* Domination\n* Hardpoint\n* Search & Destroy\n* Cyber Attack\n* Quickscope\n\n#### Tactical & Party Modes\n* Prop Hunt\n* Classic Hide 'n Seek\n* 2v2 Gunfight\n* Co-op Zombies Survival\n\n#### Alternative Play\n* A browser-based Football mode is also included for a change of pace.",
+   "howToPlay": "### Controls & Movement\n* **Move:** WASD or Arrow Keys\n* **Sprint:** Shift\n* **Jump / Climb:** Space\n* **Crouch / Slide:** C or Ctrl (press while sprinting to slide)\n\n### Combat & Equipment\n* **Aim / ADS:** Right Click\n* **Fire:** Left Click\n* **Reload:** R\n* **Switch Weapons:** Mouse Wheel or 1–3\n* **Frag Grenade:** G\n* **Tactical Equipment:** Q\n* **Interact:** F\n* **Melee / Finisher:** E (hold behind an enemy for a finisher)",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/238f4370-ad42-4563-ae1c-2a52e18d47d4/1794078436409_cover.webp",
+   "playUrl": "https://xfps.io/",
+   "screenshots": [
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/xfps/xfps-search-and-destroy-01.png",
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/xfps/xfps-search-and-destroy-02.png",
+    "https://bink-online-games-press.zippy-bow-2412.chatgpt.site/assets/xfps/xfps-search-and-destroy-03-scoped.png"
+   ],
+   "tags": [
+    "Shooter",
+    "Multiplayer",
+    "Action"
+   ],
+   "badge": "beta",
+   "status": "published",
+   "ownerId": "external",
+   "ownerUsername": "Bink Online",
+   "createdAt": "2026-11-07T19:07:18.530Z",
+   "updatedAt": "2026-11-07T19:07:45.871Z",
+   "coverThumbUrl": "/assets/cover-thumbs/04873a5f6ec58421-960.webp"
+  },
+  {
+   "id": "YxnZNN7g1gT0ih5Q1wqo",
+   "title": "Spire Oath",
+   "description": "Spire Oath is a free-to-play dark-fantasy browser MMORPG featuring 3D characters, unique races and classes, PvP arenas, raid and epic bosses, quests, equipment enchanting, crafting, and a persistent online world. Play in your browser or through Telegram.",
+   "extendedDescription": "Spire Oath is a persistent dark-fantasy MMORPG playable in a web browser and as a Telegram Mini App. Create a hero from five fantasy races and develop a class with unique combat skills. Fight monsters and other players, take part in PvP arenas and Olympiad battles, explore farming zones, challenge raid and epic bosses, and collect and enchant equipment. Your character progression is saved on the game server. The online alpha is playable now; the Hardcore x1 no-wipe launch is planned for November 7, 2026, at 20:00 UTC+3. An internet connection is required; no game download is needed.",
+   "howToPlay": "1. Open the game URL and create your character.\n2. Follow the tutorial: Rune Clash, Farm, Shop, Inventory and Enchant.\n3. From Home, press Fight to open the Arena menu. Start with Bot or Farm battles to learn your skills and earn rewards.\n4. Use your skills and potions during fights. Open Inventory to equip items and Enchant to improve your gear.\n5. Try PvP and Olympiad when ready. Raid Boss registration requires level 20+, and Epic Boss requires level 40+.\n6. Your progress is stored on the game server, so you can return to your character later.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1793484875117_SpireOath_Cover_512x512.png",
+   "playUrl": "https://spireoath.com/",
+   "screenshots": [
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/01_Character_Creation_Dark_Elves_Palus_Knight.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/02_Character_Creation_Dwarves_Artisan.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/03_Arena_Battle_Fight_Start.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/04_Arena_Lobby_Gothic_Castle.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/05_Enchant_Weapon_Screen.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/05_Enchant_Weapon_Screen.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/07_Arena_Duel_Cinematic.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/08_Arena_Battle_Damage_Hit.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/09_Epic_Boss_Hive_Queen_Mobile.png",
+    "https://spireoath.com/assets/img/publisher_gallery/glitchrealm_20261023/10_Rune_Clash_Match3.png"
+   ],
+   "tags": [
+    "MMORPG",
+    "Fantasy",
+    "Multiplayer"
+   ],
+   "badge": "beta",
+   "status": "published",
+   "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
+   "ownerUsername": "TGAME",
+   "createdAt": "2026-10-31T22:14:36.552Z",
+   "updatedAt": "2026-10-31T22:59:45.381Z",
+   "coverThumbUrl": "/assets/cover-thumbs/619d746b67ba25af-960.webp"
+  },
+  {
+   "id": "paKHuYU9tcV0KJ8H6M9O",
+   "title": "Poke Survivor",
+   "description": "Poke Survivor is a free browser survivor game. Pick an original creature, collect upgrades that build automatic attacks, and survive endless waves of enemies across a pixel world. Every run plays a little differently. No download or sign-up required.",
+   "extendedDescription": "Poke Survivor is a free browser survivor game. Pick an original creature, collect upgrades that build automatic attacks, and survive endless waves of enemies across a pixel world. Every run plays a little differently, so you can keep trying new builds to last longer. It runs in the browser with no download or sign-up required.\n\nPlay: https://pokesurvivor.app/",
+   "howToPlay": "Move with keyboard or touch. Attacks fire automatically; pick upgrades when you level up and survive as long as possible.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/Gemini_Generated_Image_t006e3t006e3t006.jpeg",
+   "playUrl": "https://pokesurvivor.app/",
+   "tags": [
+    "survivor",
+    "roguelite",
+    "pixel art"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "VcejbdizeidDyBmivLkr1h22QNz1",
+   "ownerUsername": "JayElDragon",
+   "createdAt": "2026-10-15T07:52:03.999Z",
+   "updatedAt": "2026-10-31T22:59:57.310Z",
+   "coverThumbUrl": "/assets/cover-thumbs/d874d4f9ab9cf216-960.webp"
+  },
+  {
+   "id": "kfiC2CjPYfpUkdqYTMOP",
+   "title": "Hood Warfare",
+   "description": "Hood Warfare is a free, independent browser FPS. Drop into Rail Block with brick-built characters, capture the center point, and fight with the Carbine, Breacher, or Marksman. Play solo vs bots, find a five-second public match, or share a room link with friends (up to eight players, bots optional). No download, no account, keyboard and mouse. Original browser project — not an official web port of the Steam game with the same name.",
+   "howToPlay": "WASD to move, mouse to aim and shoot. Capture and hold the center point on Rail Block. Play solo vs bots, quick match, or share a room link with friends.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/how-to-play-hood-warfare-1280.webp",
+   "playUrl": "https://hoodwarfare.app/",
+   "tags": [
+    "FPS",
+    "Multiplayer",
+    "Browser"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "VcejbdizeidDyBmivLkr1h22QNz1",
+   "ownerUsername": "Trapstar Games",
+   "createdAt": "2026-10-15T05:47:34.634Z",
+   "updatedAt": "2026-10-31T23:00:14.865Z",
+   "coverThumbUrl": "/assets/cover-thumbs/e7d1bd19b590a39c-960.webp"
+  },
+  {
+   "id": "fJvu9BfrdzNEryHA5bYR",
+   "title": "Sushi Catch",
+   "description": "Catch fresh sushi on your ceramic plate, dodge spoiled fish, wasabi bombs, and soy sauce spills, and rack up combos across 5 fast-paced sushi bar shifts. Earn points, trigger a Golden Frenzy, and master all 5 levels to become a Grand Itamae Master!",
+   "howToPlay": "Goal: Reach each shift's target score to advance. Lose all 3 lives and the shift is over.\n\nControls\n\nDesktop: Left/Right arrow keys or A/D to slide the plate — or click & drag it across the counter.\nMobile: Slide your finger across the screen, or tap the on-screen left/right arrow buttons.\nCatch these (fresh sushi)\n\nSalmon Nigiri — +100 pts\nTamago — +120 pts\nTuna Maki — +150 pts\nShrimp Tempura — +200 pts\nGolden Dragon Roll — +500 pts (appears during Golden Frenzy)\nAvoid these (let them fall past!)\n\nSpoiled Rotten Fish — costs 1 life\nSoy Sauce Spill — costs 1 life and slows your plate\nWasabi Bomb — costs 1 life\nSpecial items\n\nMatcha Green Tea — restores 1 lost life\nGolden Wasabi Leaf — collect 3 to trigger a 5-second Golden Frenzy where everything falls as 500-point golden dragon rolls\nTips\n\nChain consecutive catches without a drop to build a combo multiplier up to 5x.\nWatch the top of the screen — drop shadows and arrows telegraph where fast or hazardous items will emerge.\nDropping fresh sushi costs a life too, so don't dodge too eagerly!",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1791683303109_Gemini_Generated_Image_p950ynp950ynp950.jpeg",
+   "playUrl": "https://sushicatch.game.glitchrealm.ca/",
+   "trailerUrl": "https://www.youtube.com/watch?v=3AqN8R-VCnY",
+   "tags": [
+    "Arcade",
+    "Food",
+    "Reflex"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
+   "ownerUsername": "InfinityByte",
+   "createdAt": "2026-10-11T01:48:24.556Z",
+   "updatedAt": "2026-10-12T18:14:21.821Z",
+   "coverThumbUrl": "/assets/cover-thumbs/cd9d5ddcd8c05889-960.webp"
+  },
+  {
+   "id": "TdxITaZsQWAaJxXrYFks",
+   "title": "SpaceShooter Master",
+   "description": "Pilot your spacecraft through endless waves of enemies and meteor storms. Master momentum-based combat, collect powerful upgrades, and survive the cosmic onslaught. How long can you last in the depths of space?",
+   "extendedDescription": "**Space Shooter Master** is an intense HTML5 arcade shooter that puts you in command of a lone spacecraft battling against overwhelming odds in the depths of space. Built with pure JavaScript and HTML5 Canvas, this game delivers classic arcade action with modern physics-based gameplay that will test your reflexes and strategic thinking.\n\n## Gameplay Mechanics\n\nTake control of your spacecraft using intuitive **WASD** or **arrow key controls**. Your ship automatically fires laser bullets, allowing you to focus entirely on navigation and survival. The game features **realistic momentum conservation** - every movement, collision, and impact follows real physics principles. Meteors bounce off each other with calculated force, and crashing into enemies creates spectacular chain reactions.\n\n## Enemy Types\n\nFace four distinct enemy spacecraft, each with unique AI behaviors:\n\n- **Blue Fighters:** Descend to strategic positions before attempting to ram your ship\n- **Red Assault Ships:** Lightning-fast kamikaze attackers that close in quickly\n- **Green Bombers:** Fly straight down while unleashing deadly red laser barrages\n- **Black Elite Fighters:** The ultimate threat - combining speed, erratic flight patterns, and constant fire as they hunt you relentlessly\n\n## Obstacles & Scoring\n\nNavigate through fields of meteors in **three different sizes**, each with varying mass, velocity, and rotation. Destroy meteors for **10 points** each or eliminate enemy spacecraft for **20 points**. The challenge intensifies over time as spawn rates increase, pushing your skills to the limit.\n\n## Power-Up System\n\nCollect two game-changing power-ups:\n\n- **Green Bolt:** Dramatically increases your fire rate, turning your ship into a laser machine gun for devastating damage\n- **Energy Shield:** Grants 15 seconds of invincibility with a beautiful animated shield effect, protecting you from all damage\n\n## Visual & Audio Experience\n\nEnjoy polished sprite-based graphics with **dynamic damage states** - your spacecraft shows progressive battle damage as you take hits. Immersive sound effects bring every explosion, laser blast, and power-up activation to life. The game features smooth animations and particle effects that make every moment visually exciting.\n\n## Progressive Difficulty\n\nThe game employs a **dynamic difficulty system** that escalates as you survive longer. More enemies spawn, meteor fields become denser, and the chaos intensifies. Only true masters can achieve high scores and survive the ultimate cosmic gauntlet.\n\n## Technical Features\n\n- ✨ Pure HTML5 Canvas rendering for smooth performance\n- ⚡ Realistic physics engine with elastic collision resolution\n- 🎮 Responsive controls with momentum-based movement\n- 💾 Auto-save high scores\n- ⏸️ Pause/resume functionality\n- 🌐 No downloads required - play directly in your browser\n\n---\n\n**Can you master the chaos of deep space combat and prove yourself as the ultimate Space Shooter Master?**",
+   "howToPlay": "### Controls\n\n**Movement:**\n- Use **Arrow Keys** or **WASD** to control your spacecraft\n  - ⬆️ **Up Arrow** or **W** - Move up\n  - ⬇️ **Down Arrow** or **S** - Move down\n  - ⬅️ **Left Arrow** or **A** - Move left\n  - ➡️ **Right Arrow** or **D** - Move right\n\n**Combat:**\n- Your spacecraft **automatically fires** laser bullets - just focus on dodging and positioning!\n\n**Game Controls:**\n- **Click the pause icon** in the bottom-left corner to pause/resume the game\n\n### Objective\n\nSurvive as long as possible while destroying enemies and meteors to rack up points:\n- 🪨 **Meteors:** 10 points each\n- 🚀 **Enemy Spacecraft:** 20 points each\n\n### Power-Ups\n\nWatch for power-ups falling from space and collect them by flying into them:\n\n- **Green Bolt:** Increases your fire rate dramatically for rapid-fire destruction\n- **Energy Shield:** Protects you from all damage for 15 seconds\n\n### Enemies\n\n**Blue Fighters** - Basic enemies that descend and try to ram you\n\n**Red Assault Ships** - Fast kamikaze attackers\n\n**Green Bombers** - Fly straight down while shooting red lasers\n\n**Black Elite Fighters** - The deadliest enemies: fast, unpredictable, and constantly firing\n\n### Tips for Success\n\n1. **Keep moving** - Momentum-based physics means constant adjustment is key\n2. **Use the whole screen** - Don't stay in one spot; enemies will overwhelm you\n3. **Prioritize threats** - Focus on black and red enemies first\n4. **Grab power-ups** - They can turn the tide of battle\n5. **Watch for patterns** - Learn enemy behaviors to anticipate their movements\n6. **Manage your shield** - Save it for when you're surrounded or low on lives\n\n### Lives System\n\nYou start with **3 lives**. Your spacecraft shows progressive damage as you take hits:\n- 3 lives: Pristine condition\n- 2 lives: Light damage\n- 1 life: Medium damage\n- 0 lives: Heavy damage - Game Over!\n\n---\n\n**Good luck, pilot! Can you become the Space Shooter Master?**",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1769565387540_ChatGPT_Image_Jan_27__2026__06_56_10_PM.png",
+   "playUrl": "https://spaceshooter-master.netlify.app/",
+   "screenshots": [
+    "https://github.com/InfinityByteStudios/SpaceShooter-master/blob/main/img/menu3.png"
+   ],
+   "tags": [
+    "Action",
+    "Arcade",
+    "Space Shooter"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
+   "ownerUsername": "InfinityByte",
+   "createdAt": "2026-01-28T01:52:49.849Z",
+   "updatedAt": "2026-01-28T14:46:41.083Z",
+   "coverThumbUrl": "/assets/cover-thumbs/b6773c40f98cbe17-960.webp"
+  },
+  {
+   "id": "XrbgAkc9Bhw4N6bfUDCg",
+   "title": "Random Realms 3D",
+   "description": "Procedurally generated mini 3D area with a drivable car and on-foot movement, offering quick, repeatable runs in a very simple environment. Use the vehicle or walk to explore sparse terrain, collect a few pickups, and reach the exit; an AI tweak panel lets you adjust spawn settings, vehicle presence, and seed for new layouts.",
+   "extendedDescription": "Random Realms generates a compact, easy-to-read 3D world each playthrough. Each run spawns a very basic environment with sparse terrain, a drivable car, simple pickups, and light hazards like gaps or cones. Players can choose to drive the car or walk around the area. Runs are short and focused, meant for quick testing and casual play rather than deep exploration.\n\nGeneration is seed based so runs can be repeated or regenerated for a fresh layout. Integrated AI tools expose simple controls for vehicle presence, pickup density, hazard chance, and seed. The AI provides quick live adjustments to generation parameters and spawn rules. It does not perform complex behavior editing or heavy automation.",
+   "howToPlay": "Move: WASD or left stick.\nLook: Mouse or right stick.\nDrive: Enter vehicle with E. Accelerate with W or right trigger. Brake or reverse with S or left trigger. Steer with A/D or left stick.\nWalk: Move on foot with WASD or left stick.\nJump: Space or A button.\nInteract: E or Y to pick up items or use objects.\nGoal: Reach the exit beacon or collect pickups in the small random area. Runs are short and repeatable.\nAI tweaks: Open the AI menu to change seed, vehicle presence, pickup density, or hazard chance, then regenerate.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1768016689857_ChatGPT_Image_Jan_9__2026__08_33_39_PM.png",
+   "playUrl": "https://randomrealms.netlify.app/",
+   "screenshots": [
+    "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/SS/Screenshot%202026-01-09%20202831.png",
+    "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/SS/Screenshot%202026-01-09%20204126.png",
+    "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/SS/Screenshot%202026-01-09%20204226.png",
+    "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/SS/Screenshot%202026-01-09%20204226.png"
+   ],
+   "tags": [
+    "ProceduralGeneration",
+    "3D Platformer",
+    "Singleplayer"
+   ],
+   "badge": "beta",
+   "status": "published",
+   "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
+   "ownerUsername": "InfinityByte",
+   "createdAt": "2026-01-10T03:44:51.230Z",
+   "updatedAt": "2026-01-10T04:04:04.538Z",
+   "coverThumbUrl": "/assets/cover-thumbs/28c594e704ffeae0-960.webp"
+  },
+  {
+   "id": "BTaKHgmKMenK4Bacvkyr",
+   "title": "Reality Sim",
+   "description": "\"A minimalist survival game set in prehistoric times. Gather, craft, hunt, and manage your vitals as you fight to survive in the ancient grasslands. Terminal-style interface meets primitive survival.\"",
+   "extendedDescription": "Reality Sim is an immersive primitive survival simulation set in the ancient East African wilderness, where you must master the art of staying alive using only Stone Age technology and your wits. Starting with nothing but your bare hands, you'll gather resources, craft essential tools, hunt wild animals, and build shelter while managing hunger, thirst, health, and exhaustion. Navigate through dynamic day-night cycles and unpredictable weather patterns as you explore diverse biomes from riverbanks to dense forests. Plant crops using authentic ancient farming techniques, develop sustainable food sources through crop rotation and irrigation, and unlock an expansive crafting tree that spans from simple stone knives to advanced clay architecture. Every decision matters as you balance immediate survival needs against long-term sustainability in a richly simulated ecosystem.\n\nBut beneath the surface of this realistic survival experience lies a deeper mystery. Strange glitches in reality, impossible weather patterns, and unexplainable events hint that your world may not be what it seems. As you progress through the tech tree and achieve survival milestones, you'll uncover fragments of a larger truth—this primitive world is actually an advanced simulation. Discover ancient artifacts containing binary code, witness reality-bending anomalies, and piece together the secrets of who created this simulation and why. Will you master survival long enough to find a way out, or will you lose yourself in the rhythm of ancient life? Reality Sim combines hardcore survival mechanics with philosophical questions about consciousness, simulation theory, and what it means to be truly alive.",
+   "howToPlay": "Reality Sim is an immersive primitive survival simulation set in the ancient East African wilderness, where you must master the art of staying alive using only Stone Age technology and your wits. Starting with nothing but your bare hands, you'll gather resources, craft essential tools, hunt wild animals, and build shelter while managing hunger, thirst, health, and exhaustion. Navigate through dynamic day-night cycles and unpredictable weather patterns as you explore diverse biomes from riverbanks to dense forests. Plant crops using authentic ancient farming techniques, develop sustainable food sources through crop rotation and irrigation, and unlock an expansive crafting tree that spans from simple stone knives to advanced clay architecture. Every decision matters as you balance immediate survival needs against long-term sustainability in a richly simulated ecosystem.\n\nBut beneath the surface of this realistic survival experience lies a deeper mystery. Strange glitches in reality, impossible weather patterns, and unexplainable events hint that your world may not be what it seems. As you progress through the tech tree and achieve survival milestones, you'll uncover fragments of a larger truth—this primitive world is actually an advanced simulation. Discover ancient artifacts containing binary code, witness reality-bending anomalies, and piece together the secrets of who created this simulation and why. Will you master survival long enough to find a way out, or will you lose yourself in the rhythm of ancient life? Reality Sim combines hardcore survival mechanics with philosophical questions about consciousness, simulation theory, and what it means to be truly alive.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/g14MPDZzUzR9ELP7TD6IZgk3nzx2/1760033202021_1759853434124_Google_AI_Studio_2025-10-07T00_13_50.973Z.png",
+   "playUrl": "https://realitysim.netlify.app",
+   "tags": [
+    "Text-based",
+    "Incremental",
+    "Resource managment"
+   ],
+   "badge": "beta",
+   "status": "published",
+   "ownerId": "g14MPDZzUzR9ELP7TD6IZgk3nzx2",
+   "ownerUsername": "NanoShade Studios",
+   "createdAt": "2025-10-07T16:10:40.445Z",
+   "updatedAt": "2025-10-09T18:06:50.258Z",
+   "coverThumbUrl": "/assets/cover-thumbs/9a864a909368ef3a-960.webp"
+  },
+  {
+   "id": "nZbqUISajvhJgxkhXZrc",
+   "title": "QuestForge",
+   "description": "A lightweight pixel RPG: start on a harmless dummy, unlock better gear through location shops, survive auto-attacking foes, and complete kill quests for gold and upgrades.",
+   "extendedDescription": "# Extended Description\n\n**QuestForge** is a browser-based turn-based RPG that brings classic tabletop gaming mechanics to life with modern web technology. Built as a nostalgic tribute to the golden age of role-playing games, QuestForge combines strategic character development with engaging combat in a streamlined, accessible format.\n\n## 🎯 Core Experience\n\nAt its heart, QuestForge is about **meaningful character progression**. Every decision matters as you carefully allocate stat points, choose equipment, and develop your unique playstyle. The game respects your time while delivering the deep strategic gameplay that RPG enthusiasts crave.\n\n**Character Development That Matters**\nYour character grows through six core attributes: Strength, Dexterity, Constitution, Intelligence, Wisdom, and Charisma. Each stat meaningfully impacts your capabilities - Strength affects damage and carrying capacity, Constitution determines survivability, while Intelligence and Wisdom influence your magical potential. With only 3 stat points per level, every allocation is a strategic choice that shapes your character's destiny.\n\n**Tactical Turn-Based Combat**\nCombat follows classic turn-based rules where positioning, timing, and resource management are key. Face diverse enemies with unique behaviors and challenge levels. The innovative **Training Dummy** system provides a safe environment for new players to learn mechanics and experienced players to test strategies without risk - it scales with your level but never fights back, making it perfect for experimentation.\n\n## 🌟 Key Features\n\n**Dynamic Scaling System**\nEnemies adapt to provide appropriate challenges as you grow stronger. The Training Dummy exemplifies this philosophy - its health increases as you level (30 + (level-1) × 10), ensuring it remains a relevant practice partner throughout your journey.\n\n**Equipment & Inventory Management**\nDiscover and equip weapons, armor, and accessories that provide meaningful stat bonuses. Your carrying capacity is limited by Strength, making every item choice strategic. Equipment directly impacts combat effectiveness, encouraging thoughtful loadout decisions.\n\n**Location-Based Adventure**\nExplore diverse environments, each populated with unique enemies and challenges. Your current location determines available encounters, creating natural progression paths and encouraging exploration.\n\n**Real-Time Progression Tracking**\nWatch your character evolve with detailed stat displays, experience tracking, and clear level-up notifications. The transparent progression system lets you see exactly how your choices impact your character's development.\n\n## 🎮 Gameplay Philosophy\n\nQuestForge embraces the **\"Easy to Learn, Deep to Master\"** philosophy. New players can jump in using the Training Dummy to safely learn combat mechanics, while veterans can dive deep into optimization and build theorycrafting. The game provides immediate feedback and clear consequences, making learning intuitive.\n\n**Respectful Design**\n- No pay-to-win mechanics or predatory monetization\n- No forced waiting periods or energy systems  \n- Pure skill and strategy determine success\n- Save anywhere, play at your own pace\n\n**Classic RPG Values**\n- Character choices have lasting impact\n- Strategic depth over flashy graphics\n- Meaningful progression systems\n- Respect for player intelligence and time\n\n## 🔮 Vision & Future\n\nQuestForge is designed as a living game that will grow with its community. Currently featuring robust combat, character development, and equipment systems, the foundation is built for expansion into:\n\n- **Rich Quest System**: Branching storylines with meaningful choices\n- **Advanced Combat**: Special abilities, magic systems, and tactical positioning\n- **Social Features**: Guild systems and cooperative gameplay\n- **Expanded World**: New locations, diverse enemy types, and environmental storytelling\n- **Achievement System**: Recognition for creative builds and accomplishments\n\n## 🎨 Technical Excellence\n\nBuilt with modern web technologies for cross-platform compatibility, QuestForge runs smoothly in any browser without downloads or installations. The clean, functional interface prioritizes gameplay clarity over visual clutter, ensuring fast load times and responsive controls.\n\n**Accessibility First**\n- Clear visual hierarchy and readable typography\n- Keyboard navigation support\n- Mobile-friendly responsive design\n- Fast loading even on slower connections\n\n## 🏆 For Players Who Love\n\n- **Classic CRPGs** like Baldur's Gate and Fallout\n- **Tabletop RPGs** with meaningful character choices\n- **Strategy Games** that reward planning and optimization\n- **Roguelikes** with deep mechanical systems\n- **Incremental Games** with satisfying progression curves\n\nQuestForge captures the essence of what made classic RPGs special - the joy of character growth, the satisfaction of tactical victory, and the excitement of discovering new strategies. Whether you're a seasoned RPG veteran or new to the genre, QuestForge offers a pure, undiluted role-playing experience that respects both your time and intelligence.\n\n**Start your adventure today and forge your own legend.**",
+   "howToPlay": "# How to Play QuestForge\n\n## Getting Started\n\n**Character Creation**\n- Create your character by choosing a name and allocating your initial stat points\n- You start with base stats and can distribute additional points among:\n  - **Strength**: Increases physical damage and carrying capacity\n  - **Dexterity**: Improves accuracy and dodge chance\n  - **Constitution**: Boosts health and survivability\n  - **Intelligence**: Enhances magical abilities and learning\n  - **Wisdom**: Improves perception and magical resistance\n  - **Charisma**: Affects social interactions and leadership\n\n## Core Gameplay Loop\n\n**1. Combat System**\n- Enter combat by challenging enemies in your current location\n- **Turn-based combat**: You act first, then your enemy\n- **Attack**: Deal damage based on your stats and equipment\n- **Defend**: Reduce incoming damage for the turn\n- **Flee**: Attempt to escape combat (success not guaranteed)\n\n**2. Character Progression**\n- Gain **Experience Points (XP)** by defeating enemies\n- **Level Up**: Every level gained grants:\n  - 3 stat points to distribute as you choose\n  - +5 maximum health\n  - Full health restoration\n  - +5 gold\n- Use the character sheet to allocate unspent stat points\n\n**3. Equipment & Inventory**\n- Equip weapons, armor, and accessories to boost your stats\n- Manage your inventory - carry capacity is limited by Strength\n- Better equipment provides larger stat bonuses\n- Equipment directly affects your combat effectiveness\n\n## Training Dummy - Safe Practice\n\n**Perfect for Beginners**\n- The Training Dummy is a special enemy that **never attacks back**\n- Health scales with your level: 30 + (your level - 1) × 10\n- Provides safe XP gain without risk of death\n- Use this to learn combat mechanics and gain early levels\n\n## Combat Mechanics\n\n**Damage Calculation**\n- Your attack damage is influenced by Strength and equipped weapons\n- Enemy damage varies by enemy type and your defensive stats\n- Critical hits and special abilities may apply (future feature)\n\n**Health Management**\n- Monitor your health during combat\n- Healing items and rest areas will restore health (coming soon)\n- Reaching 0 health results in defeat (penalties may apply)\n\n## Locations & Exploration\n\n- Each location contains different enemies and challenges\n- Your `currentLocationId` determines which enemies you can face\n- Explore new areas to find stronger enemies and better rewards\n- Some locations may have special requirements or story elements\n\n## Economy System\n\n- Earn **Gold** through combat victories and level-ups\n- Spend gold on equipment, items, and services (shops coming soon)\n- Manage your resources wisely for optimal character development\n\n## Advanced Tips\n\n**Stat Allocation Strategy**\n- **Strength builds**: Focus on high damage output\n- **Constitution builds**: Emphasize survivability and health\n- **Balanced builds**: Distribute points evenly for versatility\n- Plan your build based on your preferred playstyle\n\n**Combat Strategy**\n- Study enemy patterns and adapt your approach\n- Use the Training Dummy to test new strategies safely\n- Consider when to fight vs. when to flee\n- Equipment choices can dramatically change combat effectiveness\n\n**Progression Planning**\n- Save stat points for strategic allocation\n- Consider your long-term character goals\n- Balance offense and defense based on the challenges you face\n\n## Current Features\n\n✅ **Character Creation & Customization**\n✅ **Turn-based Combat System**\n✅ **Experience & Leveling**\n✅ **Equipment System**\n✅ **Training Dummy for Safe Practice**\n✅ **Multiple Enemy Types**\n✅ **Location-based Gameplay**\n✅ **Real-time Character Stats**\n\n## Coming Soon\n\n🔄 **Inventory Management Improvements**\n🔄 **Shop System & Economy**\n🔄 **New Locations & Enemies**\n🔄 **Quest System**\n🔄 **Special Abilities & Skills**\n🔄 **Achievement System**\n🔄 **Save/Load Progression**\n\n## Getting Help\n\n- Check your character sheet regularly to track progress\n- The action log shows recent combat results and important events\n- Use the Training Dummy whenever you want to practice or gain safe XP\n- Pay attention to level-up notifications for stat point allocation opportunities\n\nRemember: QuestForge is designed to be a classic RPG experience with modern conveniences. Take your time to experiment with different strategies and builds - there's no single \"right\" way to play!",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1760376086697_QuestForge_Logo.png",
+   "playUrl": "https://questforge-game.netlify.app/",
+   "tags": [
+    "Pixel-RPG",
+    "Quest & Upgrade",
+    "LightWeight"
+   ],
+   "badge": "beta",
+   "status": "published",
+   "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
+   "ownerUsername": "InfinityByte",
+   "createdAt": "2025-09-17T02:09:29.789Z",
+   "updatedAt": "2025-11-13T16:39:22.193Z",
+   "coverThumbUrl": "/assets/cover-thumbs/77ddb858a78985f3-960.webp"
+  }
+ ]
+}

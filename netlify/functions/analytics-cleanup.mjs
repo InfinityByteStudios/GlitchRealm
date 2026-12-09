@@ -1,6 +1,6 @@
 // analytics-cleanup — scheduled retention job for GlitchRealm's analytics data.
 //
-// Docs for this were "TBD" (see docs/ANALYTICS_SYSTEM.md): without it the
+// Docs for this were "TBD" (see docs/architecture/ANALYTICS_SYSTEM.md): without it the
 // raw-event log and presence collections grow without bound. Netlify runs this
 // daily via `config.schedule`; no cron service or external trigger needed.
 //

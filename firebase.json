@@ -1,16 +1,16 @@
 {
   "functions": {
-    "source": "functions",
+    "source": "backend/firebase/functions",
     "runtime": "nodejs20"
   },
   "firestore": {
-    "rules": "config/firestore.rules",
-    "indexes": "config/firestore.indexes.json"
+    "rules": "backend/firebase/rules/firestore.rules",
+    "indexes": "backend/firebase/rules/firestore.indexes.json"
   },
   "storage": {
-    "rules": "config/storage.rules"
+    "rules": "backend/firebase/rules/storage.rules"
   },
   "database": {
-    "rules": "config/database.rules.json"
+    "rules": "backend/firebase/rules/database.rules.json"
   }
 }

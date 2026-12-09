@@ -38,7 +38,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/games',
-    source: 'subdomains/pages/games/games.html',
+    source: 'sites/main/pages/games/games.html',
     title: 'Games Library - Play Free Cyberpunk Browser Games | GlitchRealm',
     description:
       'Browse the full GlitchRealm games library: original cyberpunk titles and community-made HTML5 games you can play free in your browser.',
@@ -47,7 +47,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/about',
-    source: 'subdomains/pages/info/about.html',
+    source: 'sites/main/pages/info/about.html',
     title: 'About GlitchRealm - Indie Cyberpunk Game Platform',
     description:
       'Learn about GlitchRealm, a cyberpunk-themed indie gaming platform built for players and creators, and the studio behind it.',
@@ -56,7 +56,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/community',
-    source: 'subdomains/pages/community/community.html',
+    source: 'sites/main/pages/community/community.html',
     title: 'Community - GlitchRealm',
     description:
       'Join the GlitchRealm community. Share posts, discuss games and connect with fellow indie game players and creators.',
@@ -65,7 +65,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/guides',
-    source: 'subdomains/pages/guides/index.html',
+    source: 'sites/main/pages/guides/index.html',
     title: 'GlitchRealm Guides - How to Play Browser Games',
     description:
       'Practical GlitchRealm guides: how to play browser games, set up a controller, improve performance on low-end devices and submit your own game.',
@@ -74,7 +74,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/guides/how-to-play-browser-games',
-    source: 'subdomains/pages/guides/how-to-play-browser-games.html',
+    source: 'sites/main/pages/guides/how-to-play-browser-games.html',
     title: 'How to Play Browser Games - GlitchRealm',
     description:
       'A beginner guide to playing free browser games on GlitchRealm: controls, fullscreen, saves, accounts and troubleshooting.',
@@ -83,7 +83,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/guides/controller-keyboard-setup',
-    source: 'subdomains/pages/guides/controller-keyboard-setup.html',
+    source: 'sites/main/pages/guides/controller-keyboard-setup.html',
     title: 'Controller and Keyboard Setup for Browser Games - GlitchRealm',
     description:
       'How to set up a controller or keyboard for browser games, fix input problems and choose the right control scheme.',
@@ -92,7 +92,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/guides/low-end-performance',
-    source: 'subdomains/pages/guides/low-end-performance.html',
+    source: 'sites/main/pages/guides/low-end-performance.html',
     title: 'Browser Game Performance on Low-End Devices - GlitchRealm',
     description:
       'Make browser games run smoothly on older laptops and phones: browser settings, tabs, graphics options and network tips.',
@@ -101,7 +101,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/guides/submit-a-game',
-    source: 'subdomains/pages/guides/submit-a-game.html',
+    source: 'sites/main/pages/guides/submit-a-game.html',
     title: 'How to Submit a Game to GlitchRealm',
     description:
       'What GlitchRealm looks for in a submission, what to prepare, and how the review process works for indie browser games.',
@@ -110,7 +110,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/contact',
-    source: 'subdomains/pages/info/contact.html',
+    source: 'sites/main/pages/info/contact.html',
     title: 'Contact GlitchRealm',
     description:
       'Get in touch with the GlitchRealm team for support, partnerships, press inquiries or general feedback.',
@@ -119,7 +119,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/support',
-    source: 'subdomains/pages/info/support.html',
+    source: 'sites/main/pages/info/support.html',
     title: 'Support & Help Center - GlitchRealm',
     description:
       'GlitchRealm help center: account support, game and platform troubleshooting, developer resources and frequently asked questions.',
@@ -128,7 +128,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/donate',
-    source: 'subdomains/pages/info/donate.html',
+    source: 'sites/main/pages/info/donate.html',
     title: 'Support GlitchRealm - Donate',
     description:
       'Support GlitchRealm and help keep free cyberpunk browser games online for everyone.',
@@ -137,7 +137,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/credits',
-    source: 'subdomains/pages/info/credits.html',
+    source: 'sites/main/pages/info/credits.html',
     title: 'Credits - GlitchRealm',
     description:
       'Credits and attributions for GlitchRealm: the team, the artists and the open-source technologies behind the platform.',
@@ -146,7 +146,7 @@ export const PUBLIC_PAGES = [
   },
   {
     path: '/our-goal',
-    source: 'subdomains/pages/info/our-goal.html',
+    source: 'sites/main/pages/info/our-goal.html',
     title: 'Our Goal - GlitchRealm',
     description:
       'Why GlitchRealm exists: a free, creator-first home for indie browser games.',
@@ -184,7 +184,7 @@ const LEGAL_DOCS = [
 
 export const LEGAL_PAGES = LEGAL_DOCS.map(([name, title, description]) => ({
   path: `/${name}`,
-  source: `subdomains/pages/legal/${name}.html`,
+  source: `sites/legal/documents/${name}.html`,
   title: `${title} - GlitchRealm`,
   description,
   origin: 'legal',
@@ -195,7 +195,7 @@ export const LEGAL_PAGES = LEGAL_DOCS.map(([name, title, description]) => ({
 
 export const LEGAL_INDEX = {
   path: '/',
-  source: 'subdomains/legal/index.html',
+  source: 'sites/legal/index.html',
   title: 'Legal Center - GlitchRealm',
   description:
     'Every GlitchRealm policy in one place: terms, privacy, cookies, developer and moderation policies.',
@@ -236,7 +236,7 @@ export const NOINDEX_PATHS = [
   '/dist',
 ];
 
-export const NOINDEX_PREFIXES = ['/admin', '/auth-bridge', '/subdomains/', '/games/'];
+export const NOINDEX_PREFIXES = ['/admin', '/auth-bridge', '/subdomains/', '/sites/', '/games/'];
 
 export function absoluteUrl(page) {
   const base = page.origin === 'legal' ? LEGAL_ORIGIN : ORIGIN;

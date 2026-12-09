@@ -107,7 +107,7 @@ community_posts/              # Discussion threads
 game_submissions/              # Game submissions (drafts + published)
 ```
 
-Security rules enforce a three-tier update model (owner, owner-content-only, admin) with validators that check the final merged document state. See `config/firestore.rules` for details.
+Security rules enforce a three-tier update model (owner, owner-content-only, admin) with validators that check the final merged document state. See `backend/firebase/rules/firestore.rules` for details.
 
 ---
 
@@ -157,14 +157,16 @@ The site will be available at `http://localhost:8888`.
 ```
 ├── assets/                    # Static assets (images, icons, fonts)
 ├── components/                # Reusable HTML partials (header, footer)
-├── config/                    # Firebase rules, Lighthouse budgets
+├── backend/firebase/          # Firebase Cloud Functions (Node.js 20) + rules/indexes
+├── config/                    # Lighthouse budgets, game slug registry
 ├── css/                       # Stylesheets
 │   └── styles.css             #   Global cyberpunk theme & CSS variables
 ├── docs/                      # Internal documentation
-├── functions/                 # Firebase Cloud Functions (Node.js 20)
 ├── js/                        # Page-specific JavaScript modules
 ├── netlify/                   # Netlify serverless functions
-├── subdomains/                # Subdomain content (developers, legal, etc.)
+├── scripts/                   # build/, checks/, maintenance/, lib/
+├── sites/                     # Site sources: main/pages, admin, auth, legal, help, edu
+├── subdomains/School/         # Coursework projects (untouched)
 ├── supabase/                  # Supabase SQL migration scripts
 ├── utilities/                 # Shared utility scripts
 ├── firebase-core.js           # Centralized Firebase initialization
@@ -178,7 +180,7 @@ The site will be available at `http://localhost:8888`.
 | File | Description |
 |------|-------------|
 | `firebase-core.js` | Initializes Firebase and exposes services globally |
-| `config/firestore.rules` | Firestore security rules |
+| `backend/firebase/rules/firestore.rules` | Firestore security rules |
 | `js/game-launcher.js` | Game window management and playtime events |
 | `js/analytics/index.js` | First-party analytics + playtime tracking (consent-gated) |
 | `js/analytics/playtime.js` | Play-session timing, heartbeats, and Firestore write-back |
@@ -249,7 +251,7 @@ firebase deploy --only functions
 
 ## Contributing
 
-Contributions are welcome. Please read the [Code of Conduct](docs/CODE_OF_CONDUCT.md) before participating.
+Contributions are welcome. Please read the [Code of Conduct](docs/development/CODE_OF_CONDUCT.md) before participating.
 
 1. **Fork** the repository
 2. **Create a branch:** `git checkout -b feature/your-feature`

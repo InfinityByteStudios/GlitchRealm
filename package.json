@@ -1,14 +1,14 @@
 {
-	"name": "glitchrealm-functions",
-	"description": "Firebase Cloud Functions for GlitchRealm",
+	"name": "glitchrealm-site",
+	"description": "GlitchRealm site build, validation and tooling",
 	"engines": {
 		"node": "20.x"
 	},
 	"main": "index.js",
 	"scripts": {
-		"build": "node scripts/optimize-static-images.js && node scripts/generate-cover-thumbs.js && node scripts/generate-prerendered-content.js && node scripts/generate-sitemap.mjs && node scripts/build.mjs && node scripts/sync-redirects.mjs && node scripts/check-links.mjs && node scripts/check-seo.mjs && node scripts/check-static-content.mjs && node scripts/check-content-quality.mjs && node scripts/check-crawler-files.mjs && node scripts/write-redirect-stubs.mjs",
+		"build": "node scripts/build/optimize-static-images.js && node scripts/build/generate-cover-thumbs.js && node scripts/build/generate-prerendered-content.js && node scripts/build/generate-sitemap.mjs && node scripts/build/build.mjs && node scripts/build/sync-redirects.mjs && node scripts/checks/check-links.mjs && node scripts/checks/check-seo.mjs && node scripts/checks/check-static-content.mjs && node scripts/checks/check-content-quality.mjs && node scripts/checks/check-crawler-files.mjs && node scripts/build/write-redirect-stubs.mjs",
 		"serve": "firebase emulators:start --only functions",
-		"serve:preview": "node scripts/serve-preview.mjs",
+		"serve:preview": "node scripts/maintenance/serve-preview.mjs",
 		"deploy": "firebase deploy --only functions",
 		"lint": "eslint .",
 		"lint:html": "eslint . --ext .js,.html --config config/.eslintrc.json",
@@ -18,13 +18,13 @@
 		"perf:budget": "lighthouse http://localhost:5000 --budget-path=config/lighthouse-budget.json --output=json --output-path=budget-report.json",
 		"serve:static": "serve -s . -l 5000",
 		"test:performance": "npm run serve:static & sleep 10 && npm run perf:budget && pkill -f serve",
-		"optimize:images": "node scripts/optimize-images.js",
-		"slugs:sync": "node scripts/update-slug-registry.mjs",
-		"covers:thumbs": "node scripts/generate-cover-thumbs.js",
-		"images:static": "node scripts/optimize-static-images.js",
+		"optimize:images": "node scripts/maintenance/optimize-images.js",
+		"slugs:sync": "node scripts/maintenance/update-slug-registry.mjs",
+		"covers:thumbs": "node scripts/build/generate-cover-thumbs.js",
+		"images:static": "node scripts/build/optimize-static-images.js",
 		"build:assets": "npm run images:static && npm run covers:thumbs",
-		"update:html": "node scripts/update-html-images.js",
-		"add:preloads": "node scripts/add-critical-preloads.js",
+		"update:html": "node scripts/maintenance/update-html-images.js",
+		"add:preloads": "node scripts/maintenance/add-critical-preloads.js",
 		"build:images": "npm run optimize:images && npm run update:html && npm run add:preloads"
 	},
 	"dependencies": {
