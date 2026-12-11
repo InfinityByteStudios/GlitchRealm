@@ -1,6 +1,27 @@
 {
- "generatedAt": "2026-12-09T05:45:51.172Z",
+ "generatedAt": "2026-12-11T04:39:13.429Z",
  "games": [
+  {
+   "id": "CmuFeoqBAp4L0VoIYlwz",
+   "title": "BRIDGE STRESS TEST",
+   "description": "Free original 3D bridge-building physics puzzle by Ant Games. Design road and railway bridges across 60 handcrafted levels on 5 lines, watch live tension & compression heatmaps under heavy vehicles, and optimize structural efficiency within budget. Instant WebGL2 browser play, zero download, zero pay-to-win.",
+   "extendedDescription": "**BRIDGE STRESS TEST** is a free, original 3D bridge-building physics puzzle game by [Ant Games](https://antgames.ai/).\n\n### Core Features\n- **60 Levels Across 5 Lines:** Engineer crossings across **60 levels on 5 distinct lines**, scaling from simple spans to multi-deck canyons and heavy freight loads.\n- **Real-Time 3D Stress Simulation:** Watch live beam tension and compression heatmaps flex in real time as trucks and trains roll across your structure.\n- **Pure Structural Engineering:** Combine wood, steel trusses, cables, hydraulics, and anchor points to clear each stage under budget with zero pay-to-win.\n- **Instant Browser Play & Engineering Guide:** Play free at [https://antgames.ai/play/bridge-stress-test/](https://antgames.ai/play/bridge-stress-test/) and read structural tips in the [BRIDGE STRESS TEST Guide](https://antgames.ai/guide/bridge-stress-test/).\n\n### More Free 3D Browser & Android Games by Ant Games\n\nAll five Ant Games titles run free in desktop and mobile browsers via Three.js / WebGL2 with zero downloads, zero sign-up, and zero pay-to-win (site & strategy guides in 10 languages; in-game UI in English and Simplified Chinese):\n\n- **WARSHIP WORKSHOP** (3D spaceship builder & space auto-battler): [Play Free](https://antgames.ai/play/warship-workshop/#play) | [Player Guide](https://antgames.ai/guide/warship-workshop/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop)\n- **APOGEE KEEP** (vertical 3D tower defense): [Play Free](https://antgames.ai/play/apogee-keep/) | [Player Guide](https://antgames.ai/guide/apogee-keep/)\n- **BRIDGE STRESS TEST** (3D bridge-building physics puzzle): [Play Free](https://antgames.ai/play/bridge-stress-test/) | [Player Guide](https://antgames.ai/guide/bridge-stress-test/)\n- **SCARECROW SMASHER** (3D deckbuilding arena action roguelite): [Play Free](https://antgames.ai/play/scarecrow-smasher/) | [Player Guide](https://antgames.ai/guide/scarecrow-smasher/)\n- **STAR AGAINST THE DARK** (3D space shooter roguelite): [Play Free](https://antgames.ai/play/star-against-the-dark/) | [Player Guide](https://antgames.ai/guide/star-against-the-dark/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark)",
+   "howToPlay": "1. Place road or rail deck segments between anchor points, then triangulate trusses and suspension cables above or below the span.\n2. Press **Simulate** to run live 3D physics load testing and inspect color-coded stress heatmaps on every beam.\n3. Reinforce red high-stress joints or trim redundant members to stay under budget across all **60 levels on 5 lines**.\n4. Full engineering & truss guide: [https://antgames.ai/guide/bridge-stress-test/](https://antgames.ai/guide/bridge-stress-test/)",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg",
+   "playUrl": "https://antgames.ai/play/bridge-stress-test/",
+   "trailerUrl": "https://youtu.be/zS5S8DIAf80",
+   "tags": [
+    "Physics Puzzle",
+    "Bridge Builder",
+    "3D Engineering"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-10T22:54:41.385Z",
+   "updatedAt": "2026-12-10T22:56:04.203Z",
+   "coverThumbUrl": "/assets/cover-thumbs/b2b81c1a06c1685a-960.webp"
+  },
   {
    "id": "gRYDA3jNsTOEASUxSHJx",
    "title": "No Map Home",

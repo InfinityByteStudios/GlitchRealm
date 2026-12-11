@@ -58,3 +58,26 @@ thin (`contentReady` false) are generated but `noindex` and left out.
 - Guards: `check-ads-placement.mjs` (no ad loader on noindex, support, contact or
   post pages), `check-public-privacy.mjs` (no personal e-mail in public output),
   `test-community-pipeline.mjs` (fixture test).
+
+## Between deploys (edge)
+The baked HTML only changes on a deploy, so two edge functions (declared in
+`netlify.toml`, which makes them run before edge functions added by extensions)
+keep what crawlers read current and reliable:
+
+- `netlify/edge-functions/live-catalog.ts` (`/`, `/games`): reads the same
+  public Firestore query as the build (cached for 60 s per edge isolate). It
+  swaps the homepage "Newest Game" card when a newer game is live, adds games
+  published since the deploy to the `/games` grid (after the in-house titles,
+  newest first) and drops cards whose game is no longer published. Cards come
+  from `scripts/lib/game-cards.mjs`, the same code the build uses, so the
+  markup is identical. New games link to `/game-detail?id=<id>` until the next
+  deploy gives them a static page. Browsers never wait for Firestore; crawlers
+  wait at most 2.5 s. Any failure serves the baked page unchanged.
+- `netlify/edge-functions/crawler-static.ts` (every other page, only for
+  requests whose `netlify-agent-category` is not `browser`): serves the
+  deployed static file directly instead of a headless-browser prerender, which
+  intermittently answered crawlers with HTTP 500. `/game-detail` is left to
+  the prerender extension because it renders client-side.
+
+Both set `x-glitchrealm-render: static` or `static+live` on the response, so
+`curl -s -A Googlebot -D - -o /dev/null https://glitchrealm.ca/games` shows which path served it.

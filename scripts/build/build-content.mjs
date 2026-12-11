@@ -50,6 +50,7 @@ import {
   gameFaqJsonLd,
   usableScreenshot,
 } from '../lib/games.mjs';
+import { NEWEST_GAME_EXCLUDED_IDS } from '../lib/game-cards.mjs';
 import { buildSitemapXml } from '../lib/sitemap.mjs';
 import { loadEditorial } from '../lib/editorial.mjs';
 import { loadCommunity, communityFeedBlock, renderPostPage, communitySitemapPages } from '../lib/community.mjs';
@@ -100,8 +101,6 @@ function stripDataAttribute(attribute) {
 // ---------------------------------------------------------------------------
 // Homepage
 // ---------------------------------------------------------------------------
-
-const NEWEST_GAME_EXCLUDED_IDS = new Set(['YxnZNN7g1gT0ih5Q1wqo']);
 
 function bakeHomepage(dist, games, editorial) {
   const file = path.join(dist, 'index.html');
