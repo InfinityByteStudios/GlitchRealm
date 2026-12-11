@@ -183,16 +183,30 @@ function inlinePartials(htmlFile, header, footer) {
 }
 
 /**
+ * Key for one local asset URL. Relative and root-relative spellings of the
+ * same file (`js/x.js` on /index.html and the partial's `/js/x.js`) resolve to
+ * the same key, resolved against the page's own directory in dist/. External
+ * URLs are compared as written.
+ */
+function assetKey(url, file) {
+  const clean = url.split(/[?#]/)[0];
+  if (/^(?:[a-z]+:)?\/\//i.test(clean) || !file) return clean;
+  if (clean.startsWith('/')) return path.posix.normalize(clean);
+  const dir = path.relative(DIST, path.dirname(file)).split(path.sep).join('/');
+  return path.posix.normalize(`/${dir}/${clean}`);
+}
+
+/**
  * Inlining the same partial on every page can duplicate <script src> or
  * stylesheet links that a page already loaded itself. Keep the first
  * occurrence only.
  */
-function dedupeTags(html) {
+function dedupeTags(html, file) {
   const seen = new Set();
   let removed = 0;
 
   html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, (tag, src) => {
-    const key = 'js:' + src.split('?')[0];
+    const key = 'js:' + assetKey(src, file);
     if (seen.has(key)) {
       removed += 1;
       return '';
@@ -205,7 +219,7 @@ function dedupeTags(html) {
   html = html.replace(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi, (tag) => {
     const match = tag.match(/\bhref=["']([^"']+)["']/i);
     if (!match) return tag;
-    const key = 'css:' + match[1].split('?')[0];
+    const key = 'css:' + assetKey(match[1], file);
     if (seenCss.has(key)) {
       removed += 1;
       return '';
@@ -480,7 +494,7 @@ async function main() {
   for (const file of htmlFiles) {
     const inlined = inlinePartials(file, header, footer);
     const html = inlined ?? readText(file);
-    const cleaned = stripStaleHints(dedupeTags(html));
+    const cleaned = stripStaleHints(dedupeTags(html, file));
     writeText(file, addVersion(cleaned, buildId));
     scriptErrors.push(...(await validateInlineScripts(file, html)));
   }

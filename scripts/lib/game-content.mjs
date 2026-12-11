@@ -249,6 +249,29 @@ export const GAME_CONTENT = {
     ],
   },
 
+  'bridge-stress-test': {
+    controls: [
+      { action: 'Build the deck', keys: 'Place road or rail segments between anchor points' },
+      { action: 'Add supports', keys: 'Triangulated trusses and suspension cables, above or below the span' },
+      { action: 'Run the load test', keys: 'Simulate button' },
+      { action: 'Read the results', keys: 'Colour-coded stress heatmap on every beam' },
+    ],
+    tips: [
+      'Triangulate: triangles of trusses spread a load far better than long unsupported beams.',
+      'Run Simulate early and often — the heatmap shows exactly which joints fail first.',
+      'Reinforce the red, high-stress members; trim members that stay unstressed to save budget.',
+      'Heavier freight levels need more support, so plan the structure before the first test.',
+      'The official engineering and truss guide at antgames.ai covers structural tips in depth.',
+    ],
+    faq: [
+      { q: 'Is BRIDGE STRESS TEST free?', a: 'Yes. It is free to play in the browser with no pay-to-win.' },
+      { q: 'Do I need to download anything?', a: 'No. It runs instantly in desktop and mobile browsers using WebGL2.' },
+      { q: 'How many levels are there?', a: 'There are 60 handcrafted levels across 5 lines.' },
+      { q: 'What materials can I build with?', a: 'Wood, steel trusses, cables, hydraulics and anchor points.' },
+      { q: 'Who developed BRIDGE STRESS TEST?', a: 'BRIDGE STRESS TEST was developed by Ant Games.' },
+    ],
+  },
+
   'sobosuba-squishy-merge-puzzle': {
     controls: [
       { action: 'Aim', keys: 'Mouse or touch' },
@@ -351,6 +374,14 @@ export function computeContentReady(game) {
   const hasHowTo = wordCount(game.howToPlay) >= 25;
   const hasDescription = String(game.description || '').trim().length >= 80;
 
+  // Every indexed game page must also pass scripts/checks/check-content-quality.mjs,
+  // which requires About, Controls, Tips and FAQ sections plus FAQPage JSON-LD.
+  // A game published without them (e.g. between content updates) is generated
+  // but kept noindex and out of the sitemap instead of failing the build.
+  const hasAbout = String(game.extendedDescription || '').trim().length > 0;
+  const hasTips = Array.isArray(game.tips) && game.tips.length > 0;
+  const hasGateSections = hasAbout && hasControls && hasTips && hasFaq;
+
   return Boolean(
     game.title
       && game.playUrl
@@ -358,5 +389,6 @@ export function computeContentReady(game) {
       && hasDescription
       && (hasLongCopy || (hasFaq && hasControls))
       && (hasHowTo || hasControls)
+      && hasGateSections
   );
 }

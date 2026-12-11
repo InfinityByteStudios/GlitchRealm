@@ -184,6 +184,29 @@
     # build time) and the noindex rules in _headers decide indexability; a
     # global header here used to force private pages to be indexed.
 
+############################################
+# Edge functions (netlify/edge-functions/)
+# Declared here, not inline, so they run before edge functions added by
+# extensions such as Netlify Prerender.
+
+# Homepage "Newest Game" card and /games grid: games published or unpublished
+# since the last deploy are applied to the baked HTML (same card markup).
+[[edge_functions]]
+  function = "live-catalog"
+  path = "/"
+
+[[edge_functions]]
+  function = "live-catalog"
+  path = "/games"
+
+# Crawlers and AI agents get the baked static HTML for every page instead of a
+# headless-browser prerender (which intermittently returned HTTP 500).
+[[edge_functions]]
+  function = "crawler-static"
+  path = "/*"
+  excludedPath = ["/", "/games", "/game-detail", "/game-detail.html", "/edu/*", "/.netlify/*", "/assets/*", "/css/*", "/js/*", "/Games/*", "/*.xml", "/*.txt", "/*.json", "/*.js", "/*.css", "/*.ico", "/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.svg", "/*.woff2", "/*.webmanifest"]
+  header = { "netlify-agent-category" = "^(crawler|ai-agent|page-preview|tooling|other|none)" }
+
 # NOTE: auth.glitchrealm.ca is a Netlify domain alias, not a path. A redirect
 # whose `from` is a hostname made this block invalid and was removed; host-level
 # redirects belong in the Netlify UI or DNS. Paths such as /signin are handled in

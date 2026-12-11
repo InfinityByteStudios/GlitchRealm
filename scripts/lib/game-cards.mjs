@@ -1,0 +1,157 @@
+/**
+ * GlitchRealm — game card markup shared by the build and the edge.
+ *
+ * Used by scripts/lib/games.mjs at build time and by the live-catalog edge
+ * function (netlify/edge-functions/live-catalog.ts) at request time, so a game
+ * published after the last deploy is rendered with exactly the same markup as
+ * the baked cards. Keep this file free of Node built-ins: it is bundled for
+ * the Deno edge runtime.
+ */
+
+/** Community games never shown in the homepage "Newest Game" slot. */
+export const NEWEST_GAME_EXCLUDED_IDS = new Set(['YxnZNN7g1gT0ih5Q1wqo']);
+
+/** Ids of the in-house titles authored in scripts/lib/games.mjs (not in Firestore). */
+export const FEATURED_GAME_IDS = new Set(['coderunner', 'bytesurge', 'neurocore']);
+
+/**
+ * Creator name that is safe to print. Some submissions stored the submitter's
+ * e-mail address as `ownerUsername`; an address must never become a public
+ * byline, so those fall back to the neutral label.
+ */
+export function publicCreatorName(value) {
+  const name = String(value || '').trim();
+  if (!name || /\S+@\S+\.\S+/.test(name)) return 'Community Creator';
+  return name;
+}
+
+export function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function escapeAttr(value) {
+  return escapeHtml(value).replace(/`/g, '&#96;');
+}
+
+/** Plain text version of a Markdown block, for meta descriptions. */
+export function markdownToText(markdown, maxLength = 0) {
+  let text = String(markdown || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_#>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (maxLength && text.length > maxLength) {
+    text = `${text.slice(0, maxLength - 1).replace(/\s+\S*$/, '')}…`;
+  }
+  return text;
+}
+
+// ---------------------------------------------------------------------------
+// Catalog cards
+// ---------------------------------------------------------------------------
+
+export function buildNewestGameCard(game) {
+  const cover = escapeAttr(game.cover || '');
+  const coverStyle = cover
+    ? `style="background-image:url('${cover}');background-size:cover;background-position:center;"`
+    : '';
+  const title = escapeHtml(game.title);
+  const description = escapeHtml(game.description || 'No description available.');
+  const developer = escapeHtml(game.developer || 'Community Creator');
+  const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
+  const coverImg = cover
+    ? `<img src="${cover}" alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async">`
+    : '';
+
+  return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
+                    <div class="featured-image" id="newest-game-image" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" ${coverStyle}>
+                        <a class="featured-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;position:absolute;inset:0;z-index:1;">
+                            ${coverImg}
+                            <div class="game-badge new">NEW</div>
+                        </a>
+                    </div>
+                    <div class="featured-info" id="newest-game-info">
+                        <h3><a href="${escapeAttr(game.detailPath)}">${title}</a></h3>
+                        <p class="featured-description"><a href="${escapeAttr(game.detailPath)}" style="color:inherit;text-decoration:none;">${description}</a></p>
+                        <p class="featured-developer">Made by <strong>${developer}</strong></p>
+                        <p><a href="${escapeAttr(game.detailPath)}" class="featured-details-link">Game details</a></p>
+                        <a href="${playUrl || escapeAttr(game.detailPath)}" class="play-btn featured-play-btn" target="_blank" rel="noopener noreferrer">
+                            <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" style="flex-shrink:0;" aria-hidden="true">
+                                <polygon points="0,0 10,6 0,12"/>
+                            </svg>
+                            <span>${playUrl ? 'Play Now' : 'View Game'}</span>
+                        </a>
+                    </div>
+                </div>`;
+}
+
+export function buildGameCard(game) {
+  const title = escapeHtml(game.title);
+  const description = escapeHtml(markdownToText(game.description || '', 180));
+  const cover = escapeAttr(game.cover || '/assets/icons/anonymous.png');
+  const srcset = game.coverSrcset ? ` srcset="${escapeAttr(game.coverSrcset)}" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 320px"` : '';
+  const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
+  const tags = game.tags.slice(0, 4)
+    .map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`)
+    .join('');
+  const developer = escapeHtml(game.developer || 'Community Creator');
+
+  const playMarkup = playUrl
+    ? `<a class="btn btn-primary card-btn play-now-btn" href="${playUrl}" target="_blank" rel="noopener noreferrer" data-play-url="${playUrl}" data-play-game="${escapeAttr(game.id)}" data-play-name="${escapeAttr(game.title)}">Play Now</a>`
+    : '<span class="btn btn-disabled card-btn" aria-disabled="true">Play link pending</span>';
+
+  const filterTags = escapeAttr(game.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).join('|'));
+
+  return `<div class="game-card is-submission" data-prerendered="1" data-game="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" data-title="${escapeAttr(game.title)}" data-tags="${filterTags}" data-developer="${escapeAttr(game.developer || '')}">
+                        <div class="card-image">
+                            <a class="card-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;width:100%;height:100%;position:relative;">
+                                <img src="${cover}"${srcset} alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180">
+                                <div class="card-overlay"></div>
+                            </a>
+                            <div class="game-badge new" style="display:${game.badge === 'new' ? 'block' : 'none'};">NEW</div>
+                        </div>
+                        <div class="card-content">
+                            <h3 class="card-title"><a href="${escapeAttr(game.detailPath)}">${title}</a></h3>
+                            <p class="card-description"><a href="${escapeAttr(game.detailPath)}" style="color:inherit;text-decoration:none;">${description || 'No description provided.'}</a></p>
+                            <p class="card-developer">Made by <strong>${developer}</strong></p>
+                            <div class="card-tags">${tags}</div>
+                            <a class="card-details-link" href="${escapeAttr(game.detailPath)}">View game details →</a>
+                            ${playMarkup}
+                        </div>
+                    </div>`;
+}
+
+/**
+ * Index just past the element whose opening tag starts at `start`, matching
+ * nested tags of the same name. Returns -1 when the element is not closed.
+ */
+export function elementEnd(html, start, tagName = 'div') {
+  const openPattern = new RegExp(`<${tagName}\\b`, 'gi');
+  const closePattern = new RegExp(`</${tagName}\\s*>`, 'gi');
+  let depth = 0;
+  let index = start;
+  while (index < html.length) {
+    openPattern.lastIndex = index;
+    closePattern.lastIndex = index;
+    const nextOpen = openPattern.exec(html);
+    const nextClose = closePattern.exec(html);
+    if (!nextClose) return -1;
+    if (nextOpen && nextOpen.index < nextClose.index) {
+      depth += 1;
+      index = nextOpen.index + nextOpen[0].length;
+      continue;
+    }
+    depth -= 1;
+    index = nextClose.index + nextClose[0].length;
+    if (depth === 0) return index;
+  }
+  return -1;
+}

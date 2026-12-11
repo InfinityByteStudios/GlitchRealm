@@ -82,5 +82,12 @@
     "width": 480,
     "height": 480,
     "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/Gemini_Generated_Image_t006e3t006e3t006.jpeg"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg": {
+    "w480": "/assets/cover-thumbs/b2b81c1a06c1685a-480.webp",
+    "w960": "/assets/cover-thumbs/b2b81c1a06c1685a-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg"
   }
 }

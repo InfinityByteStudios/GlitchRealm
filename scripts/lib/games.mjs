@@ -12,6 +12,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { GAME_CONTENT, computeContentReady } from './game-content.mjs';
+import {
+  escapeHtml,
+  escapeAttr,
+  markdownToText,
+  publicCreatorName,
+  buildNewestGameCard,
+  buildGameCard,
+  FEATURED_GAME_IDS,
+} from './game-cards.mjs';
+
+// Card markup and text helpers live in game-cards.mjs (no Node built-ins) so
+// the live-catalog edge function renders byte-identical cards.
+export { escapeAttr, markdownToText, publicCreatorName, buildNewestGameCard, buildGameCard };
 
 /** In-house games that are authored directly in games.html. */
 const FEATURED_GAMES = [
@@ -65,18 +78,15 @@ const FEATURED_GAMES = [
   },
 ];
 
+// The edge function tells in-house cards from community cards by these ids.
+for (const game of FEATURED_GAMES) {
+  if (!FEATURED_GAME_IDS.has(game.id)) {
+    throw new Error(`[games] add "${game.id}" to FEATURED_GAME_IDS in scripts/lib/game-cards.mjs`);
+  }
+}
+
 const GAME_DATA_DIR = path.join('assets', 'game-data');
 
-/**
- * Creator name that is safe to print. Some submissions stored the submitter's
- * e-mail address as `ownerUsername`; an address must never become a public
- * byline, so those fall back to the neutral label.
- */
-export function publicCreatorName(value) {
-  const name = String(value || '').trim();
-  if (!name || /\S+@\S+\.\S+/.test(name)) return 'Community Creator';
-  return name;
-}
 const SLUG_REGISTRY = path.join('config', 'game-slugs.json');
 const EXCLUDE_FLAGS = ['deleted', 'isDeleted', 'private', 'isPrivate', 'hidden', 'unpublished'];
 const COVER_MANIFEST = path.join('assets', 'cover-thumbs', 'manifest.json');
@@ -223,19 +233,6 @@ export function loadGames(root) {
 // Markdown (a small, safe subset: headings, bold, italics, lists, links, code)
 // ---------------------------------------------------------------------------
 
-function escapeHtml(value) {
-  return String(value == null ? '' : value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-export function escapeAttr(value) {
-  return escapeHtml(value).replace(/`/g, '&#96;');
-}
-
 function renderInline(text) {
   let out = escapeHtml(text);
   out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -318,96 +315,9 @@ export function renderMarkdown(markdown) {
   return out.join('\n');
 }
 
-/** Plain text version of a Markdown block, for meta descriptions. */
-export function markdownToText(markdown, maxLength = 0) {
-  let text = String(markdown || '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/[*_#>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (maxLength && text.length > maxLength) {
-    text = `${text.slice(0, maxLength - 1).replace(/\s+\S*$/, '')}…`;
-  }
-  return text;
-}
-
 // ---------------------------------------------------------------------------
 // Catalog cards
 // ---------------------------------------------------------------------------
-
-export function buildNewestGameCard(game) {
-  const cover = escapeAttr(game.cover || '');
-  const coverStyle = cover
-    ? `style="background-image:url('${cover}');background-size:cover;background-position:center;"`
-    : '';
-  const title = escapeHtml(game.title);
-  const description = escapeHtml(game.description || 'No description available.');
-  const developer = escapeHtml(game.developer || 'Community Creator');
-  const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
-  const coverImg = cover
-    ? `<img src="${cover}" alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async">`
-    : '';
-
-  return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
-                    <div class="featured-image" id="newest-game-image" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" ${coverStyle}>
-                        <a class="featured-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;position:absolute;inset:0;z-index:1;">
-                            ${coverImg}
-                            <div class="game-badge new">NEW</div>
-                        </a>
-                    </div>
-                    <div class="featured-info" id="newest-game-info">
-                        <h3><a href="${escapeAttr(game.detailPath)}">${title}</a></h3>
-                        <p class="featured-description"><a href="${escapeAttr(game.detailPath)}" style="color:inherit;text-decoration:none;">${description}</a></p>
-                        <p class="featured-developer">Made by <strong>${developer}</strong></p>
-                        <p><a href="${escapeAttr(game.detailPath)}" class="featured-details-link">Game details</a></p>
-                        <a href="${playUrl || escapeAttr(game.detailPath)}" class="play-btn featured-play-btn" target="_blank" rel="noopener noreferrer">
-                            <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" style="flex-shrink:0;" aria-hidden="true">
-                                <polygon points="0,0 10,6 0,12"/>
-                            </svg>
-                            <span>${playUrl ? 'Play Now' : 'View Game'}</span>
-                        </a>
-                    </div>
-                </div>`;
-}
-
-export function buildGameCard(game) {
-  const title = escapeHtml(game.title);
-  const description = escapeHtml(markdownToText(game.description || '', 180));
-  const cover = escapeAttr(game.cover || '/assets/icons/anonymous.png');
-  const srcset = game.coverSrcset ? ` srcset="${escapeAttr(game.coverSrcset)}" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 320px"` : '';
-  const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
-  const tags = game.tags.slice(0, 4)
-    .map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`)
-    .join('');
-  const developer = escapeHtml(game.developer || 'Community Creator');
-
-  const playMarkup = playUrl
-    ? `<a class="btn btn-primary card-btn play-now-btn" href="${playUrl}" target="_blank" rel="noopener noreferrer" data-play-url="${playUrl}" data-play-game="${escapeAttr(game.id)}" data-play-name="${escapeAttr(game.title)}">Play Now</a>`
-    : '<span class="btn btn-disabled card-btn" aria-disabled="true">Play link pending</span>';
-
-  const filterTags = escapeAttr(game.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).join('|'));
-
-  return `<div class="game-card is-submission" data-prerendered="1" data-game="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" data-title="${escapeAttr(game.title)}" data-tags="${filterTags}" data-developer="${escapeAttr(game.developer || '')}">
-                        <div class="card-image">
-                            <a class="card-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;width:100%;height:100%;position:relative;">
-                                <img src="${cover}"${srcset} alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180">
-                                <div class="card-overlay"></div>
-                            </a>
-                            <div class="game-badge new" style="display:${game.badge === 'new' ? 'block' : 'none'};">NEW</div>
-                        </div>
-                        <div class="card-content">
-                            <h3 class="card-title"><a href="${escapeAttr(game.detailPath)}">${title}</a></h3>
-                            <p class="card-description"><a href="${escapeAttr(game.detailPath)}" style="color:inherit;text-decoration:none;">${description || 'No description provided.'}</a></p>
-                            <p class="card-developer">Made by <strong>${developer}</strong></p>
-                            <div class="card-tags">${tags}</div>
-                            <a class="card-details-link" href="${escapeAttr(game.detailPath)}">View game details →</a>
-                            ${playMarkup}
-                        </div>
-                    </div>`;
-}
 
 /** VideoGame + BreadcrumbList structured data for a static game page. */
 export function gameJsonLd(game, allGames) {
