@@ -797,7 +797,11 @@ function applyHeadMetadata(dist, games) {
       const withAds = !NO_ADS_PATHS.includes(page.path);
       if (withAds) html = setMeta(html, 'name', 'google-adsense-account', 'ca-pub-7271783548299942');
 
-      // Google Auto ads: one loader per public page. Individual ad units are
+      // Google Auto ads: one loader per public page. The loader is injected on
+      // the visitor's first interaction (scroll, tap, pointer move, key) rather
+      // than during page load: the AdSense chain was the only late main-thread
+      // layout work, and Lighthouse's lab model counted it against Speed Index.
+      // Individual ad units are
       // not hand-placed — Auto ads decides placement from the page content.
       // Consent Mode defaults to denied for advertising before the ad script
       // runs; js/cookie-consent.js updates it when the visitor chooses.
@@ -805,7 +809,7 @@ function applyHeadMetadata(dist, games) {
         html = html.replace(
           '</head>',
           `  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942" crossorigin="anonymous"></script>
+  <script data-ads-loader>(function(){var done=false;function load(){if(done)return;done=true;EV.forEach(function(e){removeEventListener(e,load,OPT)});var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942';document.head.appendChild(s)}var EV=['scroll','pointerdown','pointermove','keydown','touchstart','wheel'],OPT={passive:true};EV.forEach(function(e){addEventListener(e,load,OPT)})})();</script>
 </head>`
         );
       }
@@ -912,6 +916,7 @@ function applyNoindex(dist) {
     // publisher content, so they must not load the ad script either.
     html = html
       .replace(/<script[^>]+adsbygoogle\.js[^>]*><\/script>\s*/gi, '')
+      .replace(/<script data-ads-loader>[\s\S]*?<\/script>\s*/gi, '')
       .replace(/<meta[^>]+name=["']google-adsense-account["'][^>]*>\s*/gi, '');
     if (/<meta[^>]+name=["']robots["']/i.test(html)) {
       html = html.replace(

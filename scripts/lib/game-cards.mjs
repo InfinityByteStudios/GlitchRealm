@@ -60,15 +60,23 @@ export function markdownToText(markdown, maxLength = 0) {
 
 export function buildNewestGameCard(game) {
   const cover = escapeAttr(game.cover || '');
+  // Small first candidate of the srcset: used for the placeholder background so
+  // the browser never fetches the 960px cover just for the backdrop.
+  const smallCover = game.coverSrcset ? escapeAttr(String(game.coverSrcset).split(/\s+/)[0]) : cover;
   const coverStyle = cover
-    ? `style="background-image:url('${cover}');background-size:cover;background-position:center;"`
+    ? `style="background-image:url('${smallCover}');background-size:cover;background-position:center;"`
+    : '';
+  // The image column is ~45vw on phones and ~400px on desktop, so the 480w
+  // thumbnail is enough nearly everywhere (Lighthouse "properly size images").
+  const coverSrcset = game.coverSrcset
+    ? ` srcset="${escapeAttr(game.coverSrcset)}" sizes="(max-width: 768px) 45vw, 400px"`
     : '';
   const title = escapeHtml(game.title);
   const description = escapeHtml(game.description || 'No description available.');
   const developer = escapeHtml(game.developer || 'Community Creator');
   const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
   const coverImg = cover
-    ? `<img src="${cover}" alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async">`
+    ? `<img src="${cover}"${coverSrcset} alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async">`
     : '';
 
   return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
