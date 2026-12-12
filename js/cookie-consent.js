@@ -84,9 +84,9 @@
       'padding:14px 24px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;',
       'font-family:Rajdhani,sans-serif;font-size:.95rem;color:#ccc;',
       'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);',
-      'transform:translateY(100%);opacity:0;transition:transform .35s ease,opacity .35s ease;',
+      'transform:translateY(100%);opacity:0;transition:transform .2s ease,opacity .2s ease,visibility .2s;visibility:hidden;',
     '}',
-    '#gr-cookie-bar.visible{transform:translateY(0);opacity:1;}',
+    '#gr-cookie-bar.visible{transform:translateY(0);opacity:1;visibility:visible;}',
     '#gr-cookie-bar a{color:#00fff9;text-decoration:underline;}',
     '#gr-cookie-bar button{',
       'border:none;border-radius:6px;padding:8px 18px;cursor:pointer;font-family:inherit;font-weight:600;font-size:.9rem;transition:background .2s,box-shadow .2s;',
@@ -152,7 +152,12 @@
 
     /* responsive */
     '@media (max-width:540px){',
-      '#gr-cookie-bar{flex-direction:column;text-align:center;padding:14px 16px;}',
+      /* Compact bar on phones: one short line of text with the three buttons
+         in a single row. A tall stacked bar covered half the first screen and
+         appearing late hurt Lighthouse Speed Index on mobile. */
+      '#gr-cookie-bar{gap:6px 8px;padding:8px 10px;font-size:.8rem;line-height:1.3;text-align:center;}',
+      '#gr-cookie-bar>span{flex:1 1 100%;}',
+      '#gr-cookie-bar button{flex:1 1 0;padding:6px 4px;font-size:.78rem;}',
       '.gr-cc-actions{flex-direction:column;}',
     '}'
   ].join('');

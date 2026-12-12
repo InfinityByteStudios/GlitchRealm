@@ -44,7 +44,7 @@
         
         <div class="footer-bottom">
             <p class="footer-legal">By using this site, you agree to our <a href="https://legal.glitchrealm.ca/terms-of-service">Terms of Service</a> and <a href="https://legal.glitchrealm.ca/privacy-policy">Privacy Policy</a>.</p>
-            <p class="footer-copyright">&copy; 2026 GlitchRealm. All rights reserved. | <a href="/settings">Settings</a> | <a href="#" onclick="window.openConsentManager && window.openConsentManager(); return false;">Manage Consent</a> | <a href="https://status.glitchrealm.ca/" target="_blank" rel="noopener noreferrer" aria-label="GlitchRealm system status" title="View the GlitchRealm status page"><img src="/.netlify/functions/status-feed?format=badge" alt="System status" height="18" decoding="async" style="vertical-align: middle; height: 18px; width: auto; border: 0;"></a></p>
+            <p class="footer-copyright">&copy; 2026 GlitchRealm. All rights reserved. | <a href="/settings">Settings</a> | <a href="#" onclick="window.openConsentManager && window.openConsentManager(); return false;">Manage Consent</a> | <a href="https://status.glitchrealm.ca/" target="_blank" rel="noopener noreferrer" aria-label="GlitchRealm system status" title="View the GlitchRealm status page"><img src="/.netlify/functions/status-feed?format=badge" alt="System status" width="193" height="18" loading="lazy" decoding="async" style="vertical-align: middle; height: 18px; width: auto; border: 0;"></a></p>
             <div class="netlify-branding">
                 <span>Powered by</span>
                 <a href="https://join.netlify.com/glitchrealm" target="_blank" rel="noopener noreferrer" class="netlify-link">
@@ -85,8 +85,11 @@
             s.setAttribute('data-x_margin',cfg.x); s.setAttribute('data-y_margin',cfg.y);
             document.body.appendChild(s);
         }
-        if(window.requestIdleCallback) requestIdleCallback(inject,{timeout:2500});
-        else window.addEventListener('load',()=>setTimeout(inject,600));
+        // Load on first interaction, or well after the page has settled. Its
+        // pop-up tooltip used to animate over the first screen during load,
+        // which hurt Lighthouse Speed Index on mobile.
+        const late=()=>setTimeout(()=>{ if(window.requestIdleCallback) requestIdleCallback(inject,{timeout:3000}); else inject(); },8000);
+        if(document.readyState==='complete') late(); else window.addEventListener('load',late,{once:true});
         ['pointerdown','keydown','scroll'].forEach(evt=>window.addEventListener(evt,inject,{once:true,passive:true}));
     })();
 </script>

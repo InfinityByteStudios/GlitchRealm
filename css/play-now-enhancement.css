@@ -30,7 +30,9 @@
         inset 0 0 20px rgba(255, 255, 255, 0.1);
     position: relative;
     z-index: 1;
-    animation: pulseGlow 2s ease-in-out infinite, gradientShift 4s ease infinite;
+    /* No idle box-shadow / background-position loops: those repaint the button
+       on the main thread every frame. The idle motion comes from the
+       compositor-only shine sweep below; the glow pulse runs on hover/focus. */
 }
 
 /* Animated gradient background */
@@ -78,7 +80,6 @@
     border-radius: inherit;
     z-index: -1;
     opacity: 0;
-    animation: energyBorder 3s linear infinite;
     transition: opacity 0.3s ease;
 }
 
@@ -93,6 +94,7 @@
 
 .hero-buttons .btn-primary.glitch-btn:hover::before {
     opacity: 0.7;
+    animation: energyBorder 3s linear infinite;
 }
 
 /* Hover state - Enhanced with scale and glow */
@@ -234,19 +236,24 @@
         rgba(255, 255, 255, 0.3) 50%, 
         transparent 100%
     );
-    transform: skewX(-20deg);
+    transform: translateX(0) skewX(-20deg);
+    /* Animate transform (not `left`) so the sweep runs on the compositor
+       without layout/paint work. 600% of the shine's own width = 300% of the
+       button, i.e. the old left:-100% -> left:200% travel. */
     animation: shine 3s ease-in-out infinite;
+    will-change: transform;
+    pointer-events: none;
 }
 
 @keyframes shine {
     0% {
-        left: -100%;
+        transform: translateX(0) skewX(-20deg);
     }
     20% {
-        left: 200%;
+        transform: translateX(600%) skewX(-20deg);
     }
     100% {
-        left: 200%;
+        transform: translateX(600%) skewX(-20deg);
     }
 }
 
@@ -254,9 +261,6 @@
 
 /* Reduce animations on mobile for performance */
 @media (max-width: 768px) {
-    .hero-buttons .btn-primary.glitch-btn {
-        animation: pulseGlow 3s ease-in-out infinite;
-    }
     
     .hero-buttons .btn-primary.glitch-btn:hover {
         transform: translateY(-2px) scale(1.02);
