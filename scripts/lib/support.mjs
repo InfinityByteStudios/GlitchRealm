@@ -534,20 +534,21 @@ const contactBlock = `<section class="support-contact" aria-labelledby="support-
         <p class="support-contact__small">Not sure who to write to? Read <a href="/support/contact-the-right-team">Contacting the right team</a>. Service problems are published on the <a href="${STATUS}" rel="noopener">status page</a>.</p>
       </section>`;
 
-// Staff status panel. The page is generated, so the panel ships hidden and
-// js/support-status.js reveals it only when the staff-controlled document
-// system/status holds a valid status. Values are filled with textContent.
-const STAFF_STATUS_PANEL = `<section class="support-status" aria-labelledby="support-status-title" data-staff-status hidden>
+// Staff status panel. Always shown. js/support-status.js fills it from the
+// staff-controlled document system/status; until that loads, or when no valid
+// status has been posted, it shows a neutral grey state rather than "operational".
+// Values are filled with textContent.
+const STAFF_STATUS_PANEL = `<section class="support-status" aria-labelledby="support-status-title" data-staff-status data-state="unknown">
           <h2 class="support-status__title" id="support-status-title">Service status</h2>
           <div class="support-status__row">
             <span class="support-status__dot" data-status-dot aria-hidden="true"></span>
-            <p class="support-status__line"><span class="support-status__label">Staff update</span> <strong data-status-message></strong></p>
+            <p class="support-status__line"><span class="support-status__label">Staff update</span> <strong data-status-message>Checking service status…</strong></p>
           </div>
           <details class="support-status__details" data-status-details hidden>
             <summary>More details</summary>
             <p data-status-description></p>
           </details>
-          <p class="support-status__meta">Updated <time data-status-updated></time>. Automated uptime is published on the <a href="${STATUS}" rel="noopener">status page</a>.</p>
+          <p class="support-status__meta"><span data-status-updated-wrap hidden>Updated <time data-status-updated></time>. </span>Automated uptime is published on the <a href="${STATUS}" rel="noopener">status page</a>.</p>
         </section>`;
 
 export function renderSupportIndex() {

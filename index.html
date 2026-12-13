@@ -114,7 +114,7 @@
         </section>
         <section class="featured-game">
             <div class="container">
-                <h2 class="section-title">Newest Game</h2>                
+                <h2 class="section-title" id="newest-game-title">Newest Game</h2>
                 <div class="featured-card" id="newest-game-card" data-prerendered="1">
                     <div class="featured-image" id="newest-game-image" data-baked-id="gRYDA3jNsTOEASUxSHJx" data-cover-url="https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/238f4370-ad42-4563-ae1c-2a52e18d47d4/No%20Map%20Home_%20Lanternbound%20Horizons.png" style="background-image:url('/assets/cover-thumbs/f3447a543400f4d0-960.webp');background-size:cover;background-position:center;">
                         <div class="game-badge new">NEW</div>
@@ -231,6 +231,9 @@
         }
 
         function renderNewestGame(game, coverUrl) {
+            // "Featured Game" when a featured game holds the slot, otherwise "Newest Game".
+            const heading = document.getElementById('newest-game-title');
+            if (heading) heading.textContent = game.featured === true ? 'Featured Game' : 'Newest Game';
             const imageDiv = document.getElementById('newest-game-image');
             const infoDiv = document.getElementById('newest-game-info');
             const cardDiv = document.getElementById('newest-game-card');
@@ -362,8 +365,25 @@
                     return;
                 }
                 
+                // A featured game takes the slot ahead of the newest game. Uses the
+                // status + featured + featuredAt index; if that lookup fails, the
+                // newest game is shown as before.
+                let featuredDoc = null;
+                try {
+                    const featuredSnapshot = await getDocs(query(
+                        collection(db, 'game_submissions'),
+                        where('status', '==', 'published'),
+                        where('featured', '==', true),
+                        orderBy('featuredAt', 'desc'),
+                        limit(5)
+                    ));
+                    featuredDoc = featuredSnapshot.docs.find(d => !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
+                } catch (featuredErr) {
+                    console.warn('Featured game lookup failed; showing the newest game:', featuredErr);
+                }
+
                 // Skip games excluded from the "Newest Game" slot
-                const gameDoc = snapshot.docs
+                const gameDoc = featuredDoc || snapshot.docs
                     .slice()
                     .sort((a, b) => {
                         const at = a.data()?.createdAt?.toMillis?.() || 0;
@@ -383,7 +403,8 @@
                     description: data.description || '',
                     ownerUsername: data.ownerUsername || '',
                     coverImageUrl: data.coverImageUrl || '',
-                    coverThumbUrl: data.coverThumbUrl || ''
+                    coverThumbUrl: data.coverThumbUrl || '',
+                    featured: featuredDoc !== null && gameDoc.id === featuredDoc.id
                 };
 
                 const thumbs = await coverThumbsPromise;

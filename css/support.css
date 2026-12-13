@@ -94,10 +94,12 @@
     background: linear-gradient(135deg, rgba(11, 24, 34, 0.9), rgba(7, 16, 23, 0.95));
     border: 1px solid rgba(0, 255, 249, 0.2); border-radius: 12px;
 }
-.support-status[hidden], .support-status__details[hidden] { display: none; }
+.support-status[hidden], .support-status__details[hidden], .support-status__meta [hidden] { display: none; }
 .support-status__title { font-family: 'Orbitron', monospace; font-size: 0.8rem; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(0, 255, 249, 0.75); margin: 0 0 0.6rem; }
 .support-status__row { display: flex; align-items: center; gap: 0.75rem; }
-.support-status__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #00ff00; box-shadow: 0 0 10px #00ff00; }
+/* Grey until a status is posted; green only for "operational". */
+.support-status__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #7a8a93; box-shadow: none; }
+.support-status[data-state="operational"] .support-status__dot { background: #00ff00; box-shadow: 0 0 10px #00ff00; }
 .support-status[data-state="degraded"] .support-status__dot { background: #ffaa00; box-shadow: 0 0 10px #ffaa00; }
 .support-status[data-state="down"] .support-status__dot { background: #ff3b3b; box-shadow: 0 0 10px #ff3b3b; }
 .support-status__line { margin: 0; color: #d7e5e8; }

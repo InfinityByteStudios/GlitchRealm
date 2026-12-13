@@ -50,7 +50,11 @@ import {
   gameFaqJsonLd,
   usableScreenshot,
 } from '../lib/games.mjs';
-import { NEWEST_GAME_EXCLUDED_IDS } from '../lib/game-cards.mjs';
+import {
+  NEWEST_HEADING_PATTERN,
+  newestSlotHeading,
+  pickHomeSlotGame,
+} from '../lib/game-cards.mjs';
 import { buildSitemapXml } from '../lib/sitemap.mjs';
 import { loadEditorial } from '../lib/editorial.mjs';
 import { loadCommunity, communityFeedBlock, renderPostPage, communitySitemapPages } from '../lib/community.mjs';
@@ -105,13 +109,12 @@ function stripDataAttribute(attribute) {
 function bakeHomepage(dist, games, editorial) {
   const file = path.join(dist, 'index.html');
   if (!fs.existsSync(file)) return;
-  const newest = games.find(
-    (game) => !NEWEST_GAME_EXCLUDED_IDS.has(game.id) && game.source === 'community'
-  ) || games[0];
+  const newest = pickHomeSlotGame(games.filter((game) => game.source === 'community')) || games[0];
 
   // Discovery sections (originals, recent, genres, collections, editorial) are
   // real HTML from the catalog and editorial content — never client-rendered.
   let html = bakeHomeMarkers(read(file), games, editorial, newest ? newest.id : '');
+  html = html.replace(NEWEST_HEADING_PATTERN, newestSlotHeading(newest?.featured === true));
   write(file, html);
   if (!newest) return;
   const card = buildNewestGameCard(newest);
