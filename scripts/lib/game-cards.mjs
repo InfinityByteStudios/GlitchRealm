@@ -11,6 +11,27 @@
 /** Community games never shown in the homepage "Newest Game" slot. */
 export const NEWEST_GAME_EXCLUDED_IDS = new Set(['YxnZNN7g1gT0ih5Q1wqo']);
 
+/** Matches the homepage slot heading so the build and the edge can rewrite it. */
+export const NEWEST_HEADING_PATTERN = /<h2 class="section-title" id="newest-game-title">[^<]*<\/h2>/;
+
+/** Heading for the homepage slot: "Featured Game" when the slot shows a featured game. */
+export function newestSlotHeading(featured) {
+  return `<h2 class="section-title" id="newest-game-title">${featured ? 'Featured Game' : 'Newest Game'}</h2>`;
+}
+
+/**
+ * The game for the homepage slot: the featured game with the newest featuredAt,
+ * otherwise the newest game. `communityGames` must be newest first.
+ */
+export function pickHomeSlotGame(communityGames) {
+  const eligible = communityGames.filter((game) => !NEWEST_GAME_EXCLUDED_IDS.has(game.id));
+  const featuredTime = (game) => Date.parse(game.featuredAt || '') || 0;
+  const featured = eligible
+    .filter((game) => game.featured === true)
+    .sort((a, b) => featuredTime(b) - featuredTime(a))[0];
+  return featured || eligible[0] || null;
+}
+
 /** Ids of the in-house titles authored in scripts/lib/games.mjs (not in Firestore). */
 export const FEATURED_GAME_IDS = new Set(['coderunner', 'bytesurge', 'neurocore']);
 
@@ -97,7 +118,7 @@ export function buildNewestGameCard(game) {
     ? `<img src="${cover}"${coverSrcset} alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async" data-fallback-src="${PLACEHOLDER_ARTWORK}">`
     : '';
 
-  return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
+  return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-slot="${game.featured === true ? 'featured' : 'newest'}" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
                     <div class="featured-image" id="newest-game-image" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" ${coverStyle}>
                         <a class="featured-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;position:absolute;inset:0;z-index:1;">
                             ${coverImg}

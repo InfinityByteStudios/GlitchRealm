@@ -1538,11 +1538,6 @@
 
         <section class="games-grid">
             <div class="container">
-                <!-- Featured row: published games with featured === true, newest featuredAt first. Filled by the catalog script. -->
-                <section class="featured-row" id="featuredRow" aria-labelledby="featuredRowTitle" hidden>
-                    <h2 class="featured-row-title" id="featuredRowTitle">Featured</h2>
-                    <ul class="featured-row-list" id="featuredRowList"></ul>
-                </section>
                 <!-- GAMES-FILTER -->
                 <div class="catalog-filters">
                     <label>Tag
@@ -3788,36 +3783,6 @@
             }
         }
 
-        async function loadFeaturedRow(db) {
-            const row = document.getElementById('featuredRow');
-            const list = document.getElementById('featuredRowList');
-            if (!row || !list) return;
-            try {
-                const q = window.firestoreQuery(
-                    window.firestoreCollection(db, 'game_submissions'),
-                    window.firestoreWhere('status', '==', 'published'),
-                    window.firestoreWhere('featured', '==', true),
-                    window.firestoreOrderBy('featuredAt', 'desc'),
-                    window.firestoreLimit(6)
-                );
-                const snapshot = await window.firestoreGetDocs(q);
-                const items = [];
-                snapshot.forEach(d => {
-                    const data = d.data() || {};
-                    if (data.status === 'published' && data.featured === true) items.push({ id: d.id, ...data });
-                });
-                items.sort((a, b) => (b.featuredAt?.toMillis?.() || 0) - (a.featuredAt?.toMillis?.() || 0));
-                list.innerHTML = items.map(game => {
-                    const art = normaliseArtwork(game.thumbnailUrl) || normaliseArtwork(game.coverImageUrl) || PLACEHOLDER_ARTWORK;
-                    return `<li><a href="/game-detail?id=${encodeURIComponent(game.id)}"><img src="${escapeHtml(art)}" data-fallback-src="${PLACEHOLDER_ARTWORK}" alt="" loading="lazy" decoding="async" width="320" height="180"><span>${escapeHtml(game.title || 'Untitled')}</span></a></li>`;
-                }).join('');
-                row.hidden = items.length === 0;
-            } catch (err) {
-                console.warn('[games] featured row unavailable:', err);
-                row.hidden = true;
-            }
-        }
-
         function setupCatalogFilters() {
             const tagSelect = document.getElementById('catalogTagFilter');
             const ratingSelect = document.getElementById('catalogRatingFilter');
@@ -3869,7 +3834,6 @@
                     setupCatalogFilters();
                     applyStaticCardFilters();
                     refreshTagOptions();
-                    loadFeaturedRow(window.firebaseFirestore);
 
                     // Initial load, then poll every 30 seconds with the active filters
                     await loadCatalogSubmissions();
