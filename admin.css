@@ -113,6 +113,13 @@ small { font-size: 0.85em; color: var(--text-3); font-weight: 400; text-transfor
     flex-shrink: 0;
 }
 
+/* The logo is the favicon image, so it fills the mark's square. */
+img.brand-mark {
+    display: block;
+    object-fit: cover;
+    background: none;
+}
+
 /* ================================================================
    LOGIN
    ================================================================ */
