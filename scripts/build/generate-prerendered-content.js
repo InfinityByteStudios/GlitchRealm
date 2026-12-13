@@ -58,7 +58,9 @@ function coverSrc(game, preferred = 'w960') {
   return thumb[preferred] || thumb.w480 || thumb.w960 || original;
 }
 
-const PUBLISHED_STATUSES = ['published', 'Published'];
+// Only the exact lowercase status is public. Drafts, delisted games and any
+// other or legacy-capitalised value are left out of the catalog.
+const PUBLISHED_STATUS = 'published';
 // Soft-delete / visibility flags. Hard deletes simply do not come back.
 const EXCLUDE_FLAGS = ['deleted', 'isDeleted', 'private', 'isPrivate', 'hidden', 'unpublished'];
 
@@ -67,6 +69,7 @@ function parseFirestoreFields(fields) {
   for (const field of [
     'title', 'description', 'extendedDescription', 'howToPlay', 'coverImageUrl',
     'playUrl', 'badge', 'ownerUsername', 'ownerId', 'trailerUrl', 'status', 'visibility',
+    'ageRating', 'thumbnailUrl', 'bannerUrl',
   ]) {
     if (fields[field]?.stringValue !== undefined) game[field] = fields[field].stringValue;
   }
@@ -76,6 +79,8 @@ function parseFirestoreFields(fields) {
     }
   }
   if (fields.featured?.booleanValue !== undefined) game.featured = fields.featured.booleanValue;
+  if (fields.featuredAt?.timestampValue) game.featuredAt = fields.featuredAt.timestampValue;
+  if (fields.featuredAt?.nullValue !== undefined) game.featuredAt = null;
   for (const flag of EXCLUDE_FLAGS) {
     if (fields[flag]?.booleanValue !== undefined) game[flag] = fields[flag].booleanValue;
   }
@@ -93,8 +98,8 @@ async function runQueryPage(offset) {
       where: {
         fieldFilter: {
           field: { fieldPath: 'status' },
-          op: 'IN',
-          value: { arrayValue: { values: PUBLISHED_STATUSES.map((status) => ({ stringValue: status })) } },
+          op: 'EQUAL',
+          value: { stringValue: PUBLISHED_STATUS },
         },
       },
       orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
@@ -159,7 +164,7 @@ function normalise(row) {
   game.id = row.document.name.split('/').pop();
 
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(game.id)) return { id: game.id, reason: 'invalid id' };
-  if (!/^published$/i.test(game.status || '')) return { id: game.id, reason: `status "${game.status}"` };
+  if (game.status !== PUBLISHED_STATUS) return { id: game.id, reason: `status "${game.status}"` };
   for (const flag of EXCLUDE_FLAGS) {
     if (game[flag] === true) return { id: game.id, reason: `flag ${flag}` };
   }
@@ -180,6 +185,7 @@ const GAME_DATA_FIELDS = [
   'title', 'description', 'extendedDescription', 'howToPlay',
   'coverImageUrl', 'playUrl', 'trailerUrl', 'screenshots',
   'tags', 'badge', 'status', 'ownerId', 'ownerUsername', 'createdAt', 'updatedAt',
+  'ageRating', 'featured', 'featuredAt', 'thumbnailUrl', 'bannerUrl',
 ];
 
 function toSnapshot(game) {

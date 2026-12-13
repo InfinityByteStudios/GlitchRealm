@@ -23,7 +23,8 @@ const FIREBASE_PROJECT_ID = 'shared-sign-in';
 const FIRESTORE_RUN_QUERY =
   `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents:runQuery`;
 
-const PUBLISHED_STATUSES = ['published', 'Published'];
+// Only the exact lowercase status is public (see generate-prerendered-content.js).
+const PUBLISHED_STATUS = 'published';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const OUT_DIR = path.join(ROOT, 'assets', 'cover-thumbs');
@@ -60,8 +61,8 @@ async function fetchPublishedCoverUrls(limit = 200) {
       where: {
         fieldFilter: {
           field: { fieldPath: 'status' },
-          op: 'IN',
-          value: { arrayValue: { values: PUBLISHED_STATUSES.map((s) => ({ stringValue: s })) } },
+          op: 'EQUAL',
+          value: { stringValue: PUBLISHED_STATUS },
         },
       },
       limit: { value: limit },

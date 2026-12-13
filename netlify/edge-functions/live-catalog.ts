@@ -29,6 +29,13 @@ import {
   publicCreatorName,
 } from "../../scripts/lib/game-cards.mjs";
 import {
+  isPublished,
+  normaliseAgeRating,
+  normaliseArtworkUrl,
+  normaliseTags,
+  PLACEHOLDER_ARTWORK,
+} from "../../scripts/lib/game-catalog.mjs";
+import {
   fetchStaticHtml,
   isAgentRequest,
   isHtmlResponse,
@@ -53,6 +60,7 @@ interface LiveGame {
   title: string;
   description: string;
   tags: string[];
+  ageRating: string;
   developer: string;
   cover: string;
   coverSrcset: string;
@@ -84,7 +92,7 @@ function toLiveGame(row: Fields): LiveGame | null {
   const fields: Fields = document.fields;
   const id = String(document.name).split("/").pop() || "";
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null;
-  if (!/^published$/i.test(str(fields, "status"))) return null;
+  if (!isPublished(str(fields, "status"))) return null;
   if (EXCLUDE_FLAGS.some((flag) => fields[flag]?.booleanValue === true)) return null;
   const visibility = str(fields, "visibility");
   if (visibility && !/^public$/i.test(visibility)) return null;
@@ -95,19 +103,22 @@ function toLiveGame(row: Fields): LiveGame | null {
   if (!/^https:\/\/[^\s]+$/i.test(playUrl)) return null;
 
   const createdAt = fields.createdAt?.timestampValue || "";
-  const tags = Array.isArray(fields.tags?.arrayValue?.values)
-    ? fields.tags.arrayValue.values
-        .map((value: Fields) => String(value?.stringValue || "").trim())
-        .filter(Boolean)
-    : [];
+  const tags = normaliseTags(
+    Array.isArray(fields.tags?.arrayValue?.values)
+      ? fields.tags.arrayValue.values.map((value: Fields) => value?.stringValue)
+      : [],
+  );
+  // thumbnailUrl (when valid) replaces the cover; the card falls back to the placeholder.
+  const thumbnailUrl = normaliseArtworkUrl(str(fields, "thumbnailUrl"));
 
   return {
     id,
     title,
     description: str(fields, "description").trim(),
     tags,
+    ageRating: normaliseAgeRating(str(fields, "ageRating")),
     developer: publicCreatorName(str(fields, "ownerUsername")),
-    cover: str(fields, "coverImageUrl") || "/assets/icons/anonymous.png",
+    cover: thumbnailUrl || str(fields, "coverImageUrl") || PLACEHOLDER_ARTWORK,
     coverSrcset: "",
     playUrl,
     badge: str(fields, "badge") || null,
@@ -125,8 +136,8 @@ async function fetchCatalog(): Promise<LiveCatalog | null> {
       where: {
         fieldFilter: {
           field: { fieldPath: "status" },
-          op: "IN",
-          value: { arrayValue: { values: [{ stringValue: "published" }, { stringValue: "Published" }] } },
+          op: "EQUAL",
+          value: { stringValue: "published" },
         },
       },
       orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],

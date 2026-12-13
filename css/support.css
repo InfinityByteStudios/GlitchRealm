@@ -85,3 +85,26 @@
     .support-card { transition: none; }
     .support-card:hover, .support-card:focus-visible { transform: none; }
 }
+
+/* -- staff status panel (scripts/lib/support.mjs, js/support-status.js) --- */
+
+.support-status-row { padding-top: 0; padding-bottom: 0; }
+.support-status {
+    max-width: 760px; margin: 1.5rem auto 0; padding: 1rem 1.2rem;
+    background: linear-gradient(135deg, rgba(11, 24, 34, 0.9), rgba(7, 16, 23, 0.95));
+    border: 1px solid rgba(0, 255, 249, 0.2); border-radius: 12px;
+}
+.support-status[hidden], .support-status__details[hidden] { display: none; }
+.support-status__title { font-family: 'Orbitron', monospace; font-size: 0.8rem; letter-spacing: 1.6px; text-transform: uppercase; color: rgba(0, 255, 249, 0.75); margin: 0 0 0.6rem; }
+.support-status__row { display: flex; align-items: center; gap: 0.75rem; }
+.support-status__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #00ff00; box-shadow: 0 0 10px #00ff00; }
+.support-status[data-state="degraded"] .support-status__dot { background: #ffaa00; box-shadow: 0 0 10px #ffaa00; }
+.support-status[data-state="down"] .support-status__dot { background: #ff3b3b; box-shadow: 0 0 10px #ff3b3b; }
+.support-status__line { margin: 0; color: #d7e5e8; }
+.support-status__label { font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; color: #7edcf0; margin-right: 0.4rem; }
+.support-status__line strong { color: #fff; }
+.support-status__details { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid rgba(0, 255, 249, 0.15); }
+.support-status__details summary { cursor: pointer; color: var(--primary-cyan, #00fff9); font-size: 0.9rem; }
+.support-status__details p { margin: 0.5rem 0 0; color: #c3d2d6; line-height: 1.6; white-space: pre-line; }
+.support-status__meta { margin: 0.6rem 0 0; font-size: 0.78rem; color: rgba(255, 255, 255, 0.6); }
+.support-status__meta a { color: var(--primary-cyan, #00fff9); }

@@ -170,6 +170,27 @@ async function restWrite(fields) {
   return docId;
 }
 
+// Catalog rules (mirrors scripts/lib/game-catalog.mjs and the Firestore rules).
+const TAG_PATTERN = /^[a-z0-9 +-]{2,24}$/;
+const TAG_MAX_COUNT = 10;
+const AGE_RATINGS = ['E', 'E10+', 'T', 'M', 'AO', 'unrated'];
+
+/** Lowercases and de-duplicates tags. Invalid tags are reported, not stored. */
+function parseTags(input, errors) {
+  const tags = [];
+  for (const raw of Array.isArray(input) ? input : []) {
+    const tag = String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!tag) continue;
+    if (!TAG_PATTERN.test(tag)) {
+      errors.push('each tag must be 2-24 characters of a-z, 0-9, space, + or -');
+      continue;
+    }
+    if (!tags.includes(tag)) tags.push(tag);
+  }
+  if (tags.length > TAG_MAX_COUNT) errors.push(`tags allows at most ${TAG_MAX_COUNT} entries`);
+  return tags;
+}
+
 module.exports.handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') {
@@ -201,7 +222,7 @@ module.exports.handler = async (event) => {
   const howToPlay = String(payload.howToPlay || '').trim();
   const trailerUrl = String(payload.trailerUrl || '').trim();
   const badge = String(payload.badge || '').trim();
-  const tags = Array.isArray(payload.tags) ? payload.tags.map(t => String(t).trim()).filter(Boolean) : [];
+  const ageRating = String(payload.ageRating || '').trim() || 'unrated';
   const screenshots = Array.isArray(payload.screenshots) ? payload.screenshots.map(s => String(s).trim()).filter(s => /^https?:\/\//i.test(s)) : [];
 
   const e1 = validateString(title, 'title', 120);
@@ -214,7 +235,8 @@ module.exports.handler = async (event) => {
   if (extendedDescription && extendedDescription.length > 10000) errors.push('extendedDescription exceeds 10000 characters');
   if (howToPlay && howToPlay.length > 5000) errors.push('howToPlay exceeds 5000 characters');
   if (trailerUrl && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)/i.test(trailerUrl)) errors.push('trailerUrl must be a youtube.com, youtu.be or vimeo.com URL');
-  if (tags.length > 3) errors.push('tags allows at most 3 entries');
+  const tags = parseTags(payload.tags, errors);
+  if (!AGE_RATINGS.includes(ageRating)) errors.push(`ageRating must be one of: ${AGE_RATINGS.join(', ')}`);
   if (screenshots.length > 10) errors.push('screenshots allows at most 10 entries');
   if (badge && !['new', 'updated', 'beta'].includes(badge)) errors.push('badge must be one of: new, updated, beta');
   if (errors.length > 0) return json(400, { error: 'Validation failed', details: errors }, origin);
@@ -251,7 +273,8 @@ module.exports.handler = async (event) => {
     if (extendedDescription) doc.extendedDescription = extendedDescription;
     if (howToPlay) doc.howToPlay = howToPlay;
     if (trailerUrl) doc.trailerUrl = trailerUrl;
-    if (tags.length > 0) doc.tags = tags;
+    doc.tags = tags;
+    doc.ageRating = ageRating;
     if (screenshots.length > 0) doc.screenshots = screenshots;
     if (badge) doc.badge = badge;
 

@@ -77,6 +77,7 @@
     <!-- Accessibility & Performance Enhancements -->
     <link rel="stylesheet" href="css/accessibility-performance.css">
     <link rel="stylesheet" href="css/editorial.css">
+    <link rel="stylesheet" href="css/game-catalog.css">
     <link rel="stylesheet" href="css/play-now-enhancement.css">
     <!-- Auth toast styles are only needed after interaction; load without blocking render -->
     <link rel="stylesheet" href="css/auth-message.css" media="print" onload="this.media='all'">
@@ -343,13 +344,13 @@
                 }
                 const db = window.firebaseFirestore || getFirestore(window.firebaseApp);
                 
-                // Query for the newest published games. Status matching is done
-                // in memory (and without a server-side orderBy) so the read works
-                // with either "published" or "Published" and without relying on a
-                // composite Firestore index.
+                // Only the exact "published" status is public; drafts, delisted
+                // games and unknown values never match (the Firestore rules
+                // enforce the same filter). Newest-first ordering is done in
+                // memory, so no composite index is needed here.
                 const gamesQuery = query(
                     collection(db, 'game_submissions'),
-                    where('status', 'in', ['published', 'Published']),
+                    where('status', '==', 'published'),
                     limit(30)
                 );
                 
