@@ -248,12 +248,14 @@ function handleLogin(e) {
             console.error('Login error:', err);
             const code = err && err.code;
             if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') {
-                // A stale remembered email would keep failing silently, so drop it.
-                forgetEmail(uidInput);
-                syncEmailField();
+                // Firebase reports a wrong password and a wrong email with the same code, so the
+                // remembered email may still be right. Keep it (only a successful sign-in changes it)
+                // and show the field prefilled so it can be corrected without retyping it.
                 errorEl.textContent = 'Email or password is incorrect. Check the email below and try again.';
                 const field = document.getElementById('login-email-field');
                 if (field) field.style.display = 'flex';
+                const emailInput = document.getElementById('login-email');
+                if (emailInput && !emailInput.value) emailInput.value = getRememberedEmail(uidInput);
             } else {
                 errorEl.textContent = err && err.message ? err.message : 'Authentication failed.';
             }
