@@ -534,6 +534,22 @@ const contactBlock = `<section class="support-contact" aria-labelledby="support-
         <p class="support-contact__small">Not sure who to write to? Read <a href="/support/contact-the-right-team">Contacting the right team</a>. Service problems are published on the <a href="${STATUS}" rel="noopener">status page</a>.</p>
       </section>`;
 
+// Staff status panel. The page is generated, so the panel ships hidden and
+// js/support-status.js reveals it only when the staff-controlled document
+// system/status holds a valid status. Values are filled with textContent.
+const STAFF_STATUS_PANEL = `<section class="support-status" aria-labelledby="support-status-title" data-staff-status hidden>
+          <h2 class="support-status__title" id="support-status-title">Service status</h2>
+          <div class="support-status__row">
+            <span class="support-status__dot" data-status-dot aria-hidden="true"></span>
+            <p class="support-status__line"><span class="support-status__label">Staff update</span> <strong data-status-message></strong></p>
+          </div>
+          <details class="support-status__details" data-status-details hidden>
+            <summary>More details</summary>
+            <p data-status-description></p>
+          </details>
+          <p class="support-status__meta">Updated <time data-status-updated></time>. Automated uptime is published on the <a href="${STATUS}" rel="noopener">status page</a>.</p>
+        </section>`;
+
 export function renderSupportIndex() {
   const url = `${ORIGIN}/support`;
   const featured = SUPPORT_ARTICLES.filter((a) => a.featured);
@@ -563,6 +579,10 @@ export function renderSupportIndex() {
         </form>
       </div>
     </section>
+
+    <div class="policy-container support-status-row">
+      ${STAFF_STATUS_PANEL}
+    </div>
 
     <div class="policy-container support-layout">
       <nav class="support-nav" aria-label="Support categories"><ul>${nav}</ul></nav>
@@ -603,7 +623,7 @@ export function renderSupportIndex() {
     nodes,
     body,
     styles: STYLES,
-    scripts: SCRIPTS,
+    scripts: [...SCRIPTS, '/js/support-status.js'],
   });
 }
 

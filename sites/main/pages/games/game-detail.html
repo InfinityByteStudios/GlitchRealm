@@ -19,6 +19,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/Favicon and Icons/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/Favicon and Icons/apple-touch-icon.png" />
   <link rel="preload" as="style" href="css/styles.css" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="stylesheet" href="/css/game-catalog.css">
   <noscript><link rel="stylesheet" href="css/styles.css"></noscript>
   
   
@@ -736,9 +737,9 @@
       <h2>Loading game details...</h2>
     </div>
     
-    <div id="notFoundState" class="not-found" style="display:none;">
-      <h2>Game Not Found</h2>
-      <p>The game you are looking for does not exist or has been removed.</p>
+    <div id="notFoundState" class="not-found game-unavailable" style="display:none;">
+      <h2>This game is no longer available</h2>
+      <p>The game you are looking for is not available right now.</p>
       <a href="/games.html" class="play-btn" style="margin-top:20px;">Return to Games</a>
     </div>
     
@@ -750,6 +751,10 @@
         </div>
       </div>
       
+      <div class="game-hero-banner" id="gameBanner" hidden>
+        <img id="gameBannerImg" alt="" width="1280" height="545" loading="eager" decoding="async">
+      </div>
+
       <div class="detail-header">
         <!-- Left: Cover image -->
         <div class="detail-cover">
@@ -824,6 +829,7 @@
   
   <div id="footer-placeholder"></div>
   <script src="/js/game-play-notices.js" defer></script>
+  <script src="/js/game-media-fallback.js" defer></script>
   <script src="js/script.js" defer></script>
   <script type="module">
     // Build-time cover thumbnails (see scripts/generate-cover-thumbs.js). Supabase
@@ -868,6 +874,78 @@
       console.warn('[game-detail] auth unavailable:', error);
     });
 
+    // ---- Catalog helpers (browser copies of scripts/lib/game-catalog.mjs) ----
+    const AGE_RATING_LABELS = { E: 'Everyone', 'E10+': 'Everyone 10+', T: 'Teen', M: 'Mature 17+', AO: 'Adults only', unrated: 'Not rated' };
+    const TAG_PATTERN = /^[a-z0-9 +-]{2,24}$/;
+    const PLACEHOLDER_ARTWORK = '/assets/icons/anonymous.png';
+
+    /** Only the exact "published" status is shown. Drafts, delisted games and unknown values are not. */
+    function isGameAvailable(game) {
+      return Boolean(game) && game.status === 'published';
+    }
+
+    function normaliseAgeRating(value) {
+      return Object.prototype.hasOwnProperty.call(AGE_RATING_LABELS, value) ? value : 'unrated';
+    }
+
+    function normaliseCatalogTags(value) {
+      if (!Array.isArray(value)) return [];
+      const out = [];
+      for (const raw of value.slice(0, 50)) {
+        const tag = String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!TAG_PATTERN.test(tag) || out.includes(tag)) continue;
+        out.push(tag);
+        if (out.length === 10) break;
+      }
+      return out;
+    }
+
+    /** https:// URL or a site path starting with a single "/"; anything else is null. */
+    function normaliseArtwork(value) {
+      if (typeof value !== 'string') return null;
+      const url = value.trim();
+      if (!url || url.length > 2000) return null;
+      if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
+      if (/^\/(?!\/)[^\s"'<>\\]*$/.test(url)) return url;
+      return null;
+    }
+
+    function showGameUnavailable() {
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('gameContent').style.display = 'none';
+      document.getElementById('notFoundState').style.display = 'block';
+      document.title = 'Game unavailable - GlitchRealm';
+    }
+
+    /** Rating badge and hero banner. Missing or unknown values fall back safely. */
+    function applyCatalogExtras(game) {
+      const meta = document.querySelector('#gameContent .detail-meta');
+      if (meta && !meta.querySelector('.age-rating-badge')) {
+        const rating = normaliseAgeRating(game.ageRating);
+        const badge = document.createElement('span');
+        badge.className = 'age-rating-badge';
+        badge.dataset.rating = rating;
+        badge.title = AGE_RATING_LABELS[rating];
+        badge.textContent = rating === 'unrated' ? 'Unrated' : rating;
+        meta.appendChild(badge);
+      }
+
+      const hero = document.getElementById('gameBanner');
+      const heroImg = document.getElementById('gameBannerImg');
+      if (!hero || !heroImg) return;
+      const banner = normaliseArtwork(game.bannerUrl);
+      if (banner) {
+        // A banner that fails to load hides the hero rather than showing an icon.
+        heroImg.addEventListener('error', () => { hero.hidden = true; }, { once: true });
+        heroImg.alt = `${game.title || 'Game'} banner`;
+        heroImg.src = banner;
+        hero.hidden = false;
+      } else {
+        // No banner: no hero is shown, the cover and details carry the page.
+        hero.hidden = true;
+      }
+    }
+
     /**
      * Resolve the game record without blocking first paint on Firestore.
      *
@@ -890,8 +968,14 @@
       }
 
       const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-      const snap = await getDoc(doc(getFirestore(window.firebaseApp), 'game_submissions', id));
-      return snap.exists() ? { id, ...snap.data() } : null;
+      try {
+        // Drafts and delisted games are denied to anonymous readers; that means unavailable.
+        const snap = await getDoc(doc(getFirestore(window.firebaseApp), 'game_submissions', id));
+        return snap.exists() ? { id, ...snap.data() } : null;
+      } catch (error) {
+        console.info('[game-detail] game not readable:', error && error.code);
+        return null;
+      }
     }
 
     async function loadGameDetails() {
@@ -901,8 +985,14 @@
 
       if (BAKED_GAME && !urlParams.get('id')) {
         // Content is already rendered in the document, so never fetch it again
-        // or flash the loading / not-found state.
+        // or flash the loading / not-found state. A baked page for a game that
+        // is no longer published is not shown.
+        if (!isGameAvailable(BAKED_GAME)) {
+          showGameUnavailable();
+          return;
+        }
         gameData = BAKED_GAME;
+        applyCatalogExtras(BAKED_GAME);
         checkOwnership();
         return;
       }
@@ -916,9 +1006,8 @@
       try {
         const game = await fetchGameData(gameId);
 
-        if (!game) {
-          loadingState.style.display = 'none';
-          notFoundState.style.display = 'block';
+        if (!isGameAvailable(game)) {
+          showGameUnavailable();
           return;
         }
 
@@ -963,6 +1052,7 @@
         // Set basic info
         document.getElementById('gameTitle').textContent = game.title || 'Untitled Game';
         document.getElementById('gameDescription').textContent = game.description || 'No description provided.';
+        applyCatalogExtras(game);
         
         // Set cover image
         const coverImg = document.getElementById('gameCover');
@@ -997,10 +1087,18 @@
 
         // Set tags
         const tagsContainer = document.getElementById('gameTags');
-        if (game.tags && Array.isArray(game.tags) && game.tags.length > 0) {
-          tagsContainer.innerHTML = game.tags.map(tag => 
-            `<span class="detail-tag">${tag}</span>`
-          ).join('');
+        const gameTags = normaliseCatalogTags(game.tags);
+        tagsContainer.textContent = '';
+        if (gameTags.length > 0) {
+          for (const tag of gameTags) {
+            // Each chip opens the catalog filtered to that tag.
+            const chip = document.createElement('a');
+            chip.className = 'detail-tag';
+            chip.href = `/games.html?tag=${encodeURIComponent(tag)}`;
+            chip.textContent = tag;
+            tagsContainer.appendChild(chip);
+          }
+          tagsContainer.style.display = '';
         } else {
           tagsContainer.style.display = 'none';
         }

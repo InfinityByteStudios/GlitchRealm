@@ -617,6 +617,8 @@ function renderGamePage(template, game, games, options = {}) {
     playUrl: game.playUrl || '',
     ownerId: game.ownerId || '',
     status: game.status || 'published',
+    ageRating: game.ageRating || 'unrated',
+    bannerUrl: game.bannerUrl || null,
     canonicalUrl: game.canonicalUrl,
   };
   html = html.replace(

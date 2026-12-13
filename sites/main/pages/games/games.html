@@ -45,6 +45,7 @@
     <meta name="twitter:image" content="https://glitchrealm.ca/assets/Favicon%20and%20Icons/apple-touch-icon.png">
     
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="/css/game-catalog.css">
     <!-- Async Google Fonts (non-render-blocking) -->
     
     <noscript>
@@ -64,6 +65,7 @@
         <script type="module" src="js/firebase-core.js"></script>
         <!-- Cookie consent (must run before analytics so consent is available at boot) -->
         <script src="/js/cookie-consent.js" defer></script>
+        <script src="/js/game-media-fallback.js" defer></script>
         <!-- First-party analytics (consent-gated) -->
         <script type="module" src="js/analytics/index.js"></script>
         <!-- Wishlist manager -->
@@ -1536,7 +1538,28 @@
 
         <section class="games-grid">
             <div class="container">
+                <!-- Featured row: published games with featured === true, newest featuredAt first. Filled by the catalog script. -->
+                <section class="featured-row" id="featuredRow" aria-labelledby="featuredRowTitle" hidden>
+                    <h2 class="featured-row-title" id="featuredRowTitle">Featured</h2>
+                    <ul class="featured-row-list" id="featuredRowList"></ul>
+                </section>
                 <!-- GAMES-FILTER -->
+                <div class="catalog-filters">
+                    <label>Tag
+                        <select id="catalogTagFilter"><option value="">All tags</option></select>
+                    </label>
+                    <label>Age rating
+                        <select id="catalogRatingFilter">
+                            <option value="">All ratings</option>
+                            <option value="E">E - Everyone</option>
+                            <option value="E10+">E10+ - Everyone 10+</option>
+                            <option value="T">T - Teen</option>
+                            <option value="M">M - Mature 17+</option>
+                            <option value="AO">AO - Adults only</option>
+                            <option value="unrated">Unrated</option>
+                        </select>
+                    </label>
+                </div>
                 <div class="game-cards">
                     <!-- ByteSurge Game Card -->
                     <div class="game-card" data-game="bytesurge">
@@ -3419,6 +3442,9 @@
             .catch(() => ({}));
 
         function coverFor(doc, thumbs){
+            // thumbnailUrl (when it is a safe https or site path) is the card image.
+            const artwork = normaliseArtwork(doc.thumbnailUrl);
+            if (artwork) return { src: artwork, srcset: '' };
             const original = (typeof doc.coverImageUrl === 'string' && doc.coverImageUrl) ? doc.coverImageUrl : '';
             const thumb = original ? (thumbs || {})[original] : null;
             if (thumb && thumb.w480) {
@@ -3442,7 +3468,9 @@
             const cover = coverInfo.src;
             const coverSrcset = coverInfo.srcset ? `srcset="${escapeHtml(coverInfo.srcset)}" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 320px"` : '';
             const playUrl = (typeof doc.playUrl === 'string' && /^https?:\/\//i.test(doc.playUrl)) ? doc.playUrl : null;
-            const tags = Array.isArray(doc.tags) ? doc.tags.slice(0,4) : [];
+            const allTags = normaliseCatalogTags(doc.tags);
+            const tags = allTags.slice(0,4);
+            const ageRating = normaliseAgeRating(doc.ageRating);
             const badge = (typeof doc.badge === 'string' && ['new','updated','beta'].includes(doc.badge)) ? doc.badge : null;
             const badgeLabel = badge === 'new' ? 'NEW' : (badge === 'updated' ? 'UPDATED' : (badge === 'beta' ? 'BETA' : ''));
             
@@ -3452,6 +3480,8 @@
             const card = document.createElement('div');
             card.className = 'game-card is-submission';
             card.setAttribute('data-game', id);
+            card.setAttribute('data-tags', allTags.join('|'));
+            card.setAttribute('data-rating', ageRating);
             if (doc.ownerId) { try { card.setAttribute('data-owner', String(doc.ownerId)); } catch {} }
             
             // Make card clickable to view details
@@ -3466,10 +3496,11 @@
             
             card.innerHTML = `
                 <div class="card-image">
-                    <img src="${escapeHtml(cover)}" 
+                    <img src="${escapeHtml(cover)}" data-fallback-src="${PLACEHOLDER_ARTWORK}"
                          ${coverSrcset}
                          alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180">
                     <div class="card-overlay"></div>
+                    ${ageRatingBadgeHtml(ageRating)}
                     ${badge ? `<div class="game-badge ${badge}">${badgeLabel}</div>` : `<div class=\"game-badge new\" style=\"display:${doc.featured ? 'block' : 'none'};\">NEW</div>`}
                     <!-- Wishlist button (bottom-left so it doesn't cover the top-left badges) -->
                     <button class="wishlist-btn" data-game-id="${escapeHtml(id)}" data-game-title="${escapeHtml(doc.title || '')}" data-cover-url="${escapeHtml(originalCover)}" data-play-url="${playUrl ? escapeHtml(playUrl) : ''}" title="Add to wishlist">♡</button>
@@ -3595,6 +3626,223 @@
             return card;
         }
 
+        // ---- Catalog helpers (browser copies of scripts/lib/game-catalog.mjs) ----
+        const AGE_RATING_LABELS = { E: 'Everyone', 'E10+': 'Everyone 10+', T: 'Teen', M: 'Mature 17+', AO: 'Adults only', unrated: 'Not rated' };
+        const PLACEHOLDER_ARTWORK = '/assets/icons/anonymous.png';
+        const TAG_PATTERN = /^[a-z0-9 +-]{2,24}$/;
+
+        function normaliseAgeRating(value) {
+            return Object.prototype.hasOwnProperty.call(AGE_RATING_LABELS, value) ? value : 'unrated';
+        }
+
+        function normaliseCatalogTags(value) {
+            if (!Array.isArray(value)) return [];
+            const out = [];
+            for (const raw of value.slice(0, 50)) {
+                const tag = String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+                if (!TAG_PATTERN.test(tag) || out.includes(tag)) continue;
+                out.push(tag);
+                if (out.length === 10) break;
+            }
+            return out;
+        }
+
+        /** https:// URL or a site path starting with a single "/"; anything else is null. */
+        function normaliseArtwork(value) {
+            if (typeof value !== 'string') return null;
+            const url = value.trim();
+            if (!url || url.length > 2000) return null;
+            if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
+            if (/^\/(?!\/)[^\s"'<>\\]*$/.test(url)) return url;
+            return null;
+        }
+
+        function ageRatingBadgeHtml(value) {
+            const rating = normaliseAgeRating(value);
+            const label = rating === 'unrated' ? 'Unrated' : rating;
+            return `<span class="age-rating-badge" data-rating="${escapeHtml(rating)}" title="${escapeHtml(AGE_RATING_LABELS[rating])}">${escapeHtml(label)}</span>`;
+        }
+
+        function cardTags(card) {
+            const attr = card.getAttribute('data-tags');
+            if (attr !== null) return attr.split('|').map(t => t.trim()).filter(Boolean);
+            return Array.from(card.querySelectorAll('.card-tags .tag')).map(el => el.textContent.trim().toLowerCase()).filter(Boolean);
+        }
+
+        function cardRating(card) {
+            const attr = card.getAttribute('data-rating') || (card.querySelector('.age-rating-badge') || {}).dataset?.rating;
+            return normaliseAgeRating(attr || 'unrated');
+        }
+
+        // ---- Catalog loader: published games only, tag and rating filters, featured row ----
+        const catalogFilter = { tag: '', rating: '' };
+        const catalogTagsSeen = new Set();
+        let catalogLastList = [];
+        let catalogRequestSeq = 0;
+
+        function catalogContainer() {
+            return document.querySelector('.game-cards');
+        }
+
+        /** Hides in-house and baked cards that do not match the active filters. */
+        function applyStaticCardFilters() {
+            const container = catalogContainer();
+            if (!container) return;
+            container.querySelectorAll('.game-card:not(.is-submission)').forEach(card => {
+                const tagOk = !catalogFilter.tag || cardTags(card).includes(catalogFilter.tag);
+                const ratingOk = !catalogFilter.rating || cardRating(card) === catalogFilter.rating;
+                card.style.display = tagOk && ratingOk ? '' : 'none';
+            });
+        }
+
+        function ensureStaticRatingBadges() {
+            const container = catalogContainer();
+            if (!container) return;
+            container.querySelectorAll('.game-card:not(.is-submission) .card-image').forEach(image => {
+                if (!image.querySelector('.age-rating-badge')) image.insertAdjacentHTML('beforeend', ageRatingBadgeHtml('unrated'));
+            });
+        }
+
+        function refreshTagOptions() {
+            const select = document.getElementById('catalogTagFilter');
+            const container = catalogContainer();
+            if (!select || !container) return;
+            if (!catalogFilter.tag) {
+                container.querySelectorAll('.game-card').forEach(card => cardTags(card).forEach(t => catalogTagsSeen.add(t)));
+            }
+            const current = select.value || catalogFilter.tag;
+            const tags = new Set(catalogTagsSeen);
+            if (current) tags.add(current);
+            const options = Array.from(tags).sort().map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+            select.innerHTML = '<option value="">All tags</option>' + options;
+            select.value = current || '';
+        }
+
+        async function renderCatalogList() {
+            const container = catalogContainer();
+            if (!container) return;
+            const list = catalogLastList.filter(game => !catalogFilter.rating || normaliseAgeRating(game.ageRating) === catalogFilter.rating);
+            const filtered = Boolean(catalogFilter.tag || catalogFilter.rating);
+
+            // Never wipe rendered/baked cards without replacement data: crawler and
+            // headless renders can receive an empty Firestore result. Filtered views
+            // are allowed to become empty.
+            if (!list.length && !filtered && container.querySelector('.game-card.is-submission')) return;
+
+            container.querySelectorAll('.game-card.is-submission, .catalog-empty').forEach(el => el.remove());
+
+            const thumbs = await coverThumbManifest;
+            const frag = document.createDocumentFragment();
+            for (const game of list) frag.appendChild(buildSubmissionCard(game, thumbs));
+            const comingSoon = container.querySelector('.game-card.coming-soon');
+            if (comingSoon && comingSoon.parentNode === container) {
+                container.insertBefore(frag, comingSoon);
+            } else {
+                container.appendChild(frag);
+            }
+
+            applyStaticCardFilters();
+            refreshTagOptions();
+
+            const visibleStatic = Array.from(container.querySelectorAll('.game-card:not(.is-submission)')).filter(c => c.style.display !== 'none').length;
+            if (!list.length && !visibleStatic) {
+                const empty = document.createElement('p');
+                empty.className = 'catalog-empty';
+                empty.textContent = 'No games match these filters.';
+                container.appendChild(empty);
+            }
+
+            if (typeof setupGameCardMenus === 'function') {
+                try { setupGameCardMenus(); } catch {}
+                try { setTimeout(setupGameCardMenus, 250); } catch {}
+            }
+            setTimeout(updateAllRatingDisplays, 200);
+        }
+
+        async function loadCatalogSubmissions() {
+            const requestId = ++catalogRequestSeq;
+            const tag = catalogFilter.tag;
+            try {
+                const submissionsRef = window.firestoreCollection(window.firebaseFirestore, 'game_submissions');
+                // Catalog query: status == "published" always, plus array-contains for a tag.
+                const constraints = [window.firestoreWhere('status', '==', 'published')];
+                if (tag) constraints.push(window.firestoreWhere('tags', 'array-contains', tag));
+                const snapshot = await window.firestoreGetDocs(window.firestoreQuery(submissionsRef, ...constraints));
+                if (requestId !== catalogRequestSeq) return; // a newer filter change superseded this read
+
+                const list = [];
+                snapshot.forEach(d => {
+                    const data = d.data() || {};
+                    if (data.status === 'published') list.push({ id: d.id, ...data });
+                });
+                list.sort((a, b) => {
+                    const at = (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0);
+                    const bt = (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0);
+                    return bt - at;
+                });
+                if (!tag) list.forEach(game => normaliseCatalogTags(game.tags).forEach(t => catalogTagsSeen.add(t)));
+                catalogLastList = list;
+                await renderCatalogList();
+            } catch (err) {
+                console.error('[games grid] snapshot render failed:', err);
+            }
+        }
+
+        async function loadFeaturedRow(db) {
+            const row = document.getElementById('featuredRow');
+            const list = document.getElementById('featuredRowList');
+            if (!row || !list) return;
+            try {
+                const q = window.firestoreQuery(
+                    window.firestoreCollection(db, 'game_submissions'),
+                    window.firestoreWhere('status', '==', 'published'),
+                    window.firestoreWhere('featured', '==', true),
+                    window.firestoreOrderBy('featuredAt', 'desc'),
+                    window.firestoreLimit(6)
+                );
+                const snapshot = await window.firestoreGetDocs(q);
+                const items = [];
+                snapshot.forEach(d => {
+                    const data = d.data() || {};
+                    if (data.status === 'published' && data.featured === true) items.push({ id: d.id, ...data });
+                });
+                items.sort((a, b) => (b.featuredAt?.toMillis?.() || 0) - (a.featuredAt?.toMillis?.() || 0));
+                list.innerHTML = items.map(game => {
+                    const art = normaliseArtwork(game.thumbnailUrl) || normaliseArtwork(game.coverImageUrl) || PLACEHOLDER_ARTWORK;
+                    return `<li><a href="/game-detail?id=${encodeURIComponent(game.id)}"><img src="${escapeHtml(art)}" data-fallback-src="${PLACEHOLDER_ARTWORK}" alt="" loading="lazy" decoding="async" width="320" height="180"><span>${escapeHtml(game.title || 'Untitled')}</span></a></li>`;
+                }).join('');
+                row.hidden = items.length === 0;
+            } catch (err) {
+                console.warn('[games] featured row unavailable:', err);
+                row.hidden = true;
+            }
+        }
+
+        function setupCatalogFilters() {
+            const tagSelect = document.getElementById('catalogTagFilter');
+            const ratingSelect = document.getElementById('catalogRatingFilter');
+            // Deep link from a game page tag chip: /games.html?tag=puzzle
+            const presetTag = normaliseCatalogTags([new URLSearchParams(window.location.search).get('tag') || ''])[0] || '';
+            if (presetTag) {
+                catalogFilter.tag = presetTag;
+                catalogTagsSeen.add(presetTag);
+            }
+            if (tagSelect) {
+                tagSelect.addEventListener('change', () => {
+                    catalogFilter.tag = tagSelect.value;
+                    applyStaticCardFilters();
+                    loadCatalogSubmissions();
+                });
+            }
+            if (ratingSelect) {
+                ratingSelect.addEventListener('change', () => {
+                    catalogFilter.rating = ratingSelect.value;
+                    applyStaticCardFilters();
+                    renderCatalogList().catch(err => console.error('[games grid] render failed:', err));
+                });
+            }
+        }
+
         function startRealtimePublishedIntoMainGrid(){
             (async function init(){
                 try{
@@ -3604,7 +3852,7 @@
                         logger.log('[games grid] Firestore not ready after firebaseReady – aborting');
                         return;
                     }
-                    const container = document.querySelector('.game-cards');
+                    const container = catalogContainer();
                     if(!container) return;
                     if(container.dataset.communityLoaded === '1') return; // prevent duplicate polling
                     container.dataset.communityLoaded = '1';
@@ -3617,65 +3865,15 @@
                         window.firestoreDoc = window.firestoreDoc || f.doc;
                     }
 
-                    const submissionsRef = window.firestoreCollection(window.firebaseFirestore, 'game_submissions');
-                    const q = window.firestoreQuery(
-                        submissionsRef,
-                        window.firestoreWhere('status','in',['published','Published'])
-                    );
+                    ensureStaticRatingBadges();
+                    setupCatalogFilters();
+                    applyStaticCardFilters();
+                    refreshTagOptions();
+                    loadFeaturedRow(window.firebaseFirestore);
 
-                    async function loadSubmissions() {
-                        try {
-                            const snapshot = await window.firestoreGetDocs(q);
-                            
-                            const list = [];
-                            snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
-                            // Sort by updatedAt desc then createdAt desc
-                            list.sort((a,b)=>{
-                                const at = (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0);
-                                const bt = (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0);
-                                return bt - at;
-                            });
-
-                            // Never wipe rendered/baked cards without replacement data: crawler and
-                            // headless renders (e.g. Netlify Prerender) can receive an empty or failed
-                            // Firestore result, and wiping the grid then would publish an empty games
-                            // library to search engines. Visitors with live data always get a rebuild.
-                            if (!list.length && container.querySelector('.game-card.is-submission')) {
-                                return;
-                            }
-
-                            // Remove previously rendered submission cards
-                            container.querySelectorAll('.game-card.is-submission').forEach(el => el.remove());
-
-                            // Rebuild
-                            const thumbs = await coverThumbManifest;
-                            const frag = document.createDocumentFragment();
-                            for(const d of list){
-                                frag.appendChild(buildSubmissionCard(d, thumbs));
-                            }
-                            const comingSoon = container.querySelector('.game-card.coming-soon');
-                            if (comingSoon && comingSoon.parentNode === container){
-                                container.insertBefore(frag, comingSoon);
-                            } else {
-                                container.appendChild(frag);
-                            }
-
-                            // Update menus and ratings
-                            if (typeof setupGameCardMenus === 'function') {
-                                try { setupGameCardMenus(); } catch {}
-                                try { setTimeout(setupGameCardMenus, 250); } catch {}
-                            }
-                            setTimeout(updateAllRatingDisplays, 200);
-                        } catch (err) {
-                            console.error('[games grid] snapshot render failed:', err);
-                        }
-                    }
-
-                    // Initial load
-                    await loadSubmissions();
-
-                    // Poll every 30 seconds for updates
-                    setInterval(loadSubmissions, 30000);
+                    // Initial load, then poll every 30 seconds with the active filters
+                    await loadCatalogSubmissions();
+                    setInterval(loadCatalogSubmissions, 30000);
 
                 }catch(e){
                     console.error('[games grid] Failed to load submissions:', e);

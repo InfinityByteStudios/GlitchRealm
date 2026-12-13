@@ -21,6 +21,14 @@ import {
   buildGameCard,
   FEATURED_GAME_IDS,
 } from './game-cards.mjs';
+import {
+  isPublished,
+  normaliseAgeRating,
+  normaliseArtworkUrl,
+  normaliseFeatured,
+  normaliseTags,
+  PLACEHOLDER_ARTWORK,
+} from './game-catalog.mjs';
 
 // Card markup and text helpers live in game-cards.mjs (no Node built-ins) so
 // the live-catalog edge function renders byte-identical cards.
@@ -145,19 +153,26 @@ export function loadGames(root) {
   for (const file of files) {
     const data = readJson(path.join(dataDir, file), null);
     if (!data || !data.title) continue;
-    if (data.status && !/^published$/i.test(data.status)) continue;
+    // Only the exact "published" status is public. A missing or unknown status is hidden.
+    if (!isPublished(data.status)) continue;
     // Second line of defence behind the snapshot generator.
     if (EXCLUDE_FLAGS.some((flag) => data[flag] === true)) continue;
     if (data.visibility && !/^public$/i.test(data.visibility)) continue;
 
     const cover = data.coverImageUrl || '';
-    const thumb = cover ? manifest[cover] : null;
+    // thumbnailUrl (when valid) is the card image; otherwise the cover thumbnail, then the placeholder.
+    const thumbnailUrl = normaliseArtworkUrl(data.thumbnailUrl);
+    const thumb = !thumbnailUrl && cover ? manifest[cover] : null;
     community.push({
       ...data,
       id: data.id || file.replace(/\.json$/, ''),
-      tags: Array.isArray(data.tags) ? data.tags : [],
+      tags: normaliseTags(data.tags),
+      ageRating: normaliseAgeRating(data.ageRating),
+      featured: normaliseFeatured(data.featured),
+      thumbnailUrl,
+      bannerUrl: normaliseArtworkUrl(data.bannerUrl),
       developer: publicCreatorName(data.ownerUsername),
-      cover: (thumb && (thumb.w960 || thumb.w480)) || cover || '/assets/icons/anonymous.png',
+      cover: thumbnailUrl || (thumb && (thumb.w960 || thumb.w480)) || cover || PLACEHOLDER_ARTWORK,
       coverSrcset: thumb && thumb.w480 && thumb.w960
         ? `${thumb.w480} 480w, ${thumb.w960} 960w`
         : '',

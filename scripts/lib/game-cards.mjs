@@ -58,6 +58,24 @@ export function markdownToText(markdown, maxLength = 0) {
 // Catalog cards
 // ---------------------------------------------------------------------------
 
+import { normaliseAgeRating, PLACEHOLDER_ARTWORK } from './game-catalog.mjs';
+
+const AGE_RATING_LABELS = {
+  E: 'Everyone',
+  'E10+': 'Everyone 10+',
+  T: 'Teen',
+  M: 'Mature 17+',
+  AO: 'Adults only',
+  unrated: 'Not rated',
+};
+
+/** Rating badge markup. Unknown or missing ratings show as "Unrated". */
+export function ageRatingBadge(value) {
+  const rating = normaliseAgeRating(value);
+  const label = rating === 'unrated' ? 'Unrated' : rating;
+  return `<span class="age-rating-badge" data-rating="${escapeAttr(rating)}" title="${escapeAttr(AGE_RATING_LABELS[rating])}">${escapeHtml(label)}</span>`;
+}
+
 export function buildNewestGameCard(game) {
   const cover = escapeAttr(game.cover || '');
   // Small first candidate of the srcset: used for the placeholder background so
@@ -76,7 +94,7 @@ export function buildNewestGameCard(game) {
   const developer = escapeHtml(game.developer || 'Community Creator');
   const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
   const coverImg = cover
-    ? `<img src="${cover}"${coverSrcset} alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async">`
+    ? `<img src="${cover}"${coverSrcset} alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async" data-fallback-src="${PLACEHOLDER_ARTWORK}">`
     : '';
 
   return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
@@ -85,6 +103,7 @@ export function buildNewestGameCard(game) {
                             ${coverImg}
                             <div class="game-badge new">NEW</div>
                         </a>
+                        <div class="age-rating-slot">${ageRatingBadge(game.ageRating)}</div>
                     </div>
                     <div class="featured-info" id="newest-game-info">
                         <h3><a href="${escapeAttr(game.detailPath)}">${title}</a></h3>
@@ -118,13 +137,14 @@ export function buildGameCard(game) {
 
   const filterTags = escapeAttr(game.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).join('|'));
 
-  return `<div class="game-card is-submission" data-prerendered="1" data-game="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" data-title="${escapeAttr(game.title)}" data-tags="${filterTags}" data-developer="${escapeAttr(game.developer || '')}">
+  return `<div class="game-card is-submission" data-prerendered="1" data-game="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" data-title="${escapeAttr(game.title)}" data-tags="${filterTags}" data-rating="${escapeAttr(normaliseAgeRating(game.ageRating))}" data-developer="${escapeAttr(game.developer || '')}">
                         <div class="card-image">
                             <a class="card-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;width:100%;height:100%;position:relative;">
-                                <img src="${cover}"${srcset} alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180">
+                                <img src="${cover}"${srcset} alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180" data-fallback-src="${PLACEHOLDER_ARTWORK}">
                                 <div class="card-overlay"></div>
                             </a>
                             <div class="game-badge new" style="display:${game.badge === 'new' ? 'block' : 'none'};">NEW</div>
+                            ${ageRatingBadge(game.ageRating)}
                         </div>
                         <div class="card-content">
                             <h3 class="card-title"><a href="${escapeAttr(game.detailPath)}">${title}</a></h3>
