@@ -711,8 +711,6 @@
   <script type="module" src="js/firebase-core.js"></script>
   <!-- Cookie consent (must run before analytics so consent is available at boot) -->
   <script src="/js/cookie-consent.js" defer></script>
-  <!-- First-party analytics (consent-gated) -->
-  <script type="module" src="js/analytics/index.js"></script>
     <link rel="stylesheet" href="/css/editorial.css">
 </head>
 <body>
@@ -1372,29 +1370,8 @@
         switchMode('embedded');
       });
       
-      // Record the play_click and stamp attribution params onto the game URL
       function launchUrl() {
-        let url = playUrl;
-        try {
-          const gr = window.grAnalytics;
-          const res = gr && gr.playClick && gr.playClick({
-            gameId: gameId,
-            gameName: (gameData && gameData.title) || null,
-            gameUrl: playUrl,
-            buttonEl: playButton,
-            locationOnPage: window.location.pathname
-          });
-          if (res && res.url) url = res.url;
-          if (res && gr.startPlay) {
-            gr.startPlay({
-              gameId: gameId,
-              gameName: (gameData && gameData.title) || null,
-              playId: res.playId,
-              attribution: res.snapshot
-            });
-          }
-        } catch (err) { /* analytics must never block launching */ }
-        return url;
+        return playUrl;
       }
 
       // Load the game in the embedded iframe (extracted so the notice gate can reuse it)

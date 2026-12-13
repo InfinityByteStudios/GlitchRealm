@@ -66,39 +66,12 @@ class GameLauncher {
     
     // Open the game in a new window or tab
     openGameWindow(game) {
-        // First-party analytics: build the Play attribution snapshot, stamp
-        // attribution params onto the game URL and start playtime tracking
-        let playId = null;
-        let gameUrl = `${window.location.origin}/${game.path}`;
-        try {
-            const res = window.grAnalytics && window.grAnalytics.playClick && window.grAnalytics.playClick({
-                gameId: game.id,
-                gameName: game.name,
-                gameUrl: gameUrl
-            });
-            if (res && res.url) gameUrl = res.url;
-            if (res) playId = res.playId;
-        } catch (e) { /* analytics must never block launching */ }
+        const gameUrl = `${window.location.origin}/${game.path}`;
 
         // Open the game
         const gameWindow = window.open(gameUrl, `_blank`);
 
-        // Start playtime accounting (uses the window handle to detect the end).
-        // This must run BEFORE the gameStarted event below — the analytics
-        // compat bridge also listens for that event, but skips it once a play
-        // is already active. Dispatching first used to create a duplicate
-        // play session that was immediately ended as "superseded".
-        try {
-            window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                gameId: game.id,
-                gameName: game.name,
-                playId: playId,
-                gameWindow: gameWindow
-            });
-        } catch (e) { /* ignore */ }
-
-        // Trigger game start event for other listeners (compat bridge no-ops
-        // because a play is already active)
+        // Trigger game start event for other listeners
         const gameStartEvent = new CustomEvent('gameStarted', { 
             detail: { gameId: game.id, gameName: game.name }
         });

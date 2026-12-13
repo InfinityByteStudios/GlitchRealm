@@ -64,8 +64,6 @@
         <script type="module" src="js/firebase-core.js"></script>
         <!-- Cookie consent (must run before analytics so consent is available at boot) -->
         <script src="/js/cookie-consent.js" defer></script>
-        <!-- First-party analytics (consent-gated) -->
-        <script type="module" src="js/analytics/index.js"></script>
         <!-- Wishlist manager -->
         <script type="module" src="js/wishlist-manager.js"></script>
         <!-- Enhanced auth redirect handler -->
@@ -1896,36 +1894,12 @@
     <script src="js/script.js" defer></script>
 
     <script>
-    // Static game cards: launch with attribution params stamped onto the game URL
-    // (dynamic submission cards handle this in their own Play button handlers).
+    // Static game cards (dynamic submission cards handle this in their own Play button handlers).
     (function () {
         function launchStatic(btn) {
             let url = btn.getAttribute('data-play-url');
             if (!url) return;
-            const gameId = btn.getAttribute('data-play-game') || '';
-            const gameName = btn.getAttribute('data-play-name') || gameId;
-            let playId = null, snapshot = null;
-            try {
-                const res = window.grAnalytics && window.grAnalytics.playClick && window.grAnalytics.playClick({
-                    gameId: gameId,
-                    gameName: gameName,
-                    gameUrl: url,
-                    buttonEl: btn,
-                    locationOnPage: window.location.pathname
-                });
-                if (res && res.url) url = res.url;
-                if (res) { playId = res.playId; snapshot = res.snapshot; }
-            } catch (err) { /* analytics must never block launching */ }
-            const gameWindow = window.open(url, '_blank');
-            try {
-                window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                    gameId: gameId,
-                    gameName: gameName,
-                    playId: playId,
-                    gameWindow: gameWindow,
-                    attribution: snapshot
-                });
-            } catch (err) { /* ignore */ }
+        window.open(url, '_blank');
         }
         document.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-play-game]');
@@ -2545,42 +2519,10 @@
         };
 
         window.showGameOptionsModal = function(gameId, gameName, localPath, externalUrl) {
-            // First-party tracked launch: stamps attribution params onto the
-            // game URL (gr_sid/gr_pid/...) and records playtime. Replaces the
-            // removed legacy game-analytics-tracker calls.
             function launchTracked(url, openInNewTab) {
-                let playId = null, snapshot = null;
-                try {
-                    const res = window.grAnalytics && window.grAnalytics.playClick && window.grAnalytics.playClick({
-                        gameId: gameId,
-                        gameName: gameName,
-                        gameUrl: url,
-                        locationOnPage: window.location.pathname
-                    });
-                    if (res && res.url) url = res.url;
-                    if (res) { playId = res.playId; snapshot = res.snapshot; }
-                } catch (err) { /* analytics must never block launching */ }
                 if (openInNewTab) {
-                    const gameWindow = window.open(url, '_blank');
-                    try {
-                        window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                            gameId: gameId,
-                            gameName: gameName,
-                            playId: playId,
-                            gameWindow: gameWindow,
-                            attribution: snapshot
-                        });
-                    } catch (err) { /* ignore */ }
+                    window.open(url, '_blank');
                 } else {
-                    // same-tab navigation: pagehide flushes the partial play
-                    try {
-                        window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                            gameId: gameId,
-                            gameName: gameName,
-                            playId: playId,
-                            attribution: snapshot
-                        });
-                    } catch (err) { /* ignore */ }
                     window.location.href = url;
                 }
             }
@@ -3505,28 +3447,7 @@
                     const gameName = (card.querySelector('.card-title')?.textContent || '').trim() || gameId;
                     const launch = () => {
                         let url = playBtn.dataset.playUrl;
-                        let playId = null, snapshot = null;
-                        try {
-                            const res = window.grAnalytics && window.grAnalytics.playClick && window.grAnalytics.playClick({
-                                gameId: gameId,
-                                gameName: gameName,
-                                gameUrl: url,
-                                buttonEl: playBtn,
-                                locationOnPage: window.location.pathname
-                            });
-                            if (res && res.url) url = res.url;
-                            if (res) { playId = res.playId; snapshot = res.snapshot; }
-                        } catch (err) { /* analytics must never block launching */ }
-                        const gameWindow = window.open(url, '_blank');
-                        try {
-                            window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                                gameId: gameId,
-                                gameName: gameName,
-                                playId: playId,
-                                gameWindow: gameWindow,
-                                attribution: snapshot
-                            });
-                        } catch (err) { /* ignore */ }
+                        window.open(url, '_blank');
                     };
                     if (window.GRPlayNotices && window.GRPlayNotices.hasNotice(card.getAttribute('data-game'))) {
                         e.preventDefault();

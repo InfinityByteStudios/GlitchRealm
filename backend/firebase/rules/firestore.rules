@@ -107,8 +107,8 @@ service cloud.firestore {
     }
 
     // ================================
-    // Game Analytics (aggregate counters, written server-side by
-    // netlify/functions/analytics-collect.mjs via Admin SDK — Admin SDK
+    // Game Analytics (legacy aggregate counters; no longer written
+    // by the site — Admin SDK
     // writes bypass these rules, so only reads are allowed here)
     // ================================
     match /game_analytics/{gameId} {
