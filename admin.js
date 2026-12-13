@@ -96,6 +96,10 @@ async function loadAdminUids() {
 let currentUser = null;
 let showSection = () => {};
 let cachedData = {};
+// Game titles seen in the Game Submissions and Catalog lists, so audit entries can name the game.
+const gameTitles = new Map();
+// Last known staff status, so a change can record what it replaced.
+let staffLastLoaded = null;
 
 // ================================================================
 // INIT
@@ -277,6 +281,7 @@ function completeLogin(activeUser, knownEmail) {
         setupNavigation();
         setupUserMenu();
         setupSettings();
+        setupCatalogAndAudit();
     }
     loadDashboard();
 
@@ -385,6 +390,7 @@ function setupNavigation() {
     const sectionNames = {
         dashboard: 'Dashboard',
         games: 'Game Submissions',
+        catalog: 'Live Game Catalog',
         news: 'News Articles',
         community: 'Community Posts',
         banners: 'Site Banners',
@@ -394,12 +400,14 @@ function setupNavigation() {
         maintenance: 'Maintenance',
         database: 'Database Browser',
         effects: 'Seasonal Effects',
+        audit: 'Audit Log',
         settings: 'Settings'
     };
 
     const sectionDescs = {
         dashboard: 'A quick look at what needs your attention.',
         games: 'Review, publish and manage submitted games.',
+        catalog: 'Edit live games, tags, age ratings and featured status. Delist or unpublish with a reason.',
         news: 'Publish, unpublish and edit news articles.',
         community: 'Moderate, pin and edit community posts.',
         banners: 'Announcements shown at the top of every page.',
@@ -409,6 +417,7 @@ function setupNavigation() {
         maintenance: 'Temporarily redirect visitors to a maintenance page.',
         database: 'Browse and edit raw Firestore documents.',
         effects: 'Falling particle effects shown across the site.',
+        audit: 'A read-only record of who changed what in the admin console, and when.',
         settings: 'Your account, passkeys and personal preferences.'
     };
     const sectionDesc = document.getElementById('section-desc');
@@ -529,6 +538,8 @@ function loadSection(name) {
     switch (name) {
         case 'dashboard': loadDashboard(); break;
         case 'games': loadGames(); break;
+        case 'catalog': loadCatalog(); break;
+        case 'audit': loadAudit(true); break;
         case 'news': loadNews(); break;
         case 'community': loadCommunity(); break;
         case 'banners': loadBanners(); break;
@@ -653,7 +664,9 @@ async function loadGames() {
             return;
         }
 
-        container.innerHTML = items.map(g => `
+        container.innerHTML = items.map(g => {
+            gameTitles.set(g.id, g.title || g.id);
+            return `
             <div class="item-card" data-id="${g.id}">
                 <div class="item-card-header">
                     <span class="item-card-title">${escapeHTML(g.title)}</span>
@@ -671,7 +684,8 @@ async function loadGames() {
                     <button class="btn-danger btn-sm" onclick="deleteItem('game_submissions','${g.id}','${escapeHTML(g.title)}')">Delete</button>
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
     } catch (err) {
         container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
     }
@@ -683,6 +697,11 @@ window.approveGame = async function(id) {
         await window.firestoreUpdateDoc(docRef('game_submissions', id), {
             status: 'published',
             updatedAt: window.firestoreServerTimestamp()
+        });
+        await recordAudit({
+            action: 'game.publish', targetType: 'game', targetId: id, targetLabel: gameLabel(id),
+            summary: 'Published the game submission',
+            changes: [{ field: 'status', from: 'draft', to: 'published' }]
         });
         showToast('Game published successfully', 'success');
         loadGames();
@@ -698,6 +717,11 @@ window.unpublishGame = async function(id) {
         await window.firestoreUpdateDoc(docRef('game_submissions', id), {
             status: 'draft',
             updatedAt: window.firestoreServerTimestamp()
+        });
+        await recordAudit({
+            action: 'game.unpublish', targetType: 'game', targetId: id, targetLabel: gameLabel(id),
+            summary: 'Unpublished the game submission',
+            changes: [{ field: 'status', from: 'published', to: 'draft' }]
         });
         showToast('Game unpublished', 'info');
         loadGames();
@@ -769,6 +793,10 @@ window.publishArticle = async function(id) {
             publishedAt: window.firestoreServerTimestamp(),
             updatedAt: window.firestoreServerTimestamp()
         });
+        await recordAudit({
+            action: 'news.publish', targetType: 'news_article', targetId: id,
+            summary: 'Published the article', changes: [{ field: 'draft', from: true, to: false }]
+        });
         showToast('Article published', 'success');
         loadNews();
     } catch (err) {
@@ -782,6 +810,10 @@ window.unpublishArticle = async function(id) {
         await window.firestoreUpdateDoc(docRef('news_articles', id), {
             draft: true,
             updatedAt: window.firestoreServerTimestamp()
+        });
+        await recordAudit({
+            action: 'news.unpublish', targetType: 'news_article', targetId: id,
+            summary: 'Unpublished the article', changes: [{ field: 'draft', from: false, to: true }]
         });
         showToast('Article unpublished', 'info');
         loadNews();
@@ -850,6 +882,10 @@ async function loadCommunity() {
 window.togglePin = async function(id, pinned) {
     try {
         await window.firestoreUpdateDoc(docRef('community_posts', id), { pinned });
+        await recordAudit({
+            action: pinned ? 'community.pin' : 'community.unpin', targetType: 'community_post', targetId: id,
+            summary: pinned ? 'Pinned the post' : 'Unpinned the post', changes: [{ field: 'pinned', from: !pinned, to: pinned }]
+        });
         showToast(pinned ? 'Post pinned' : 'Post unpinned', 'success');
         loadCommunity();
     } catch (err) {
@@ -944,6 +980,11 @@ async function handleBannerSubmit(e) {
     try {
         const ref = window.firestoreDoc(window.firestoreCollection(db(), 'site_banners'));
         await window.firestoreSetDoc(ref, bannerData);
+        await recordAudit({
+            action: 'banner.create', targetType: 'banner', targetId: ref.id, targetLabel: truncate(message, 120),
+            summary: `Created a ${type} banner`,
+            changes: [{ field: 'message', to: truncate(message, 300) }, { field: 'type', to: type }, { field: 'expiresAt', to: expiresVal || null }]
+        });
         showToast('Banner published to all users!', 'success');
         document.getElementById('banner-form').reset();
         loadBanners();
@@ -956,6 +997,11 @@ async function handleBannerSubmit(e) {
 window.toggleBanner = async function(id, active) {
     try {
         await window.firestoreUpdateDoc(docRef('site_banners', id), { active });
+        await recordAudit({
+            action: active ? 'banner.activate' : 'banner.deactivate', targetType: 'banner', targetId: id,
+            summary: active ? 'Activated the banner' : 'Deactivated the banner',
+            changes: [{ field: 'active', from: !active, to: active }]
+        });
         showToast(active ? 'Banner activated' : 'Banner deactivated', 'success');
         loadBanners();
         loadDashboard();
@@ -968,6 +1014,7 @@ window.deleteBanner = async function(id) {
     if (!confirm('Delete this banner permanently?')) return;
     try {
         await window.firestoreDeleteDoc(docRef('site_banners', id));
+        await recordAudit({ action: 'banner.delete', targetType: 'banner', targetId: id, summary: 'Deleted the banner' });
         showToast('Banner deleted', 'info');
         loadBanners();
         loadDashboard();
@@ -1045,6 +1092,10 @@ window.closeReport = async function(collectionName, id) {
             closedAt: window.firestoreServerTimestamp(),
             expiresAt: window.firestoreTimestamp.fromDate(expiresDate)
         });
+        await recordAudit({
+            action: 'report.close', targetType: collectionName, targetId: id, summary: 'Closed the report',
+            changes: [{ field: 'status', from: 'open', to: 'closed' }]
+        });
         showToast('Report closed', 'success');
         loadReports();
         loadDashboard();
@@ -1068,6 +1119,10 @@ window.reopenReport = async function(collectionName, id) {
         if (data.expiresAt !== undefined) updateData.expiresAt = null;
 
         await window.firestoreUpdateDoc(window.firestoreDoc(db(), collectionName, id), updateData);
+        await recordAudit({
+            action: 'report.reopen', targetType: collectionName, targetId: id, summary: 'Reopened the report',
+            changes: [{ field: 'status', from: 'closed', to: 'open' }]
+        });
         showToast('Report reopened', 'info');
         loadReports();
     } catch (err) {
@@ -1167,6 +1222,8 @@ window.editDoc = async function(collectionName, id) {
             if (val?.toDate) jsonReady[key] = { _type: 'timestamp', value: val.toDate().toISOString() };
             else jsonReady[key] = val;
         }
+        // Kept so the audit entry can show which fields a save actually changed.
+        editorState.original = jsonReady;
 
         document.getElementById('doc-editor-json').value = JSON.stringify(jsonReady, null, 2);
         document.getElementById('doc-editor-modal').style.display = 'flex';
@@ -1203,6 +1260,11 @@ async function saveDocEdit() {
 
     try {
         await window.firestoreSetDoc(docPath(editorState.collection, editorState.id), data);
+        await recordAudit({
+            action: 'doc.update', targetType: editorState.collection, targetId: editorState.id,
+            summary: 'Replaced the document from the database browser',
+            changes: auditDiff(editorState.original || {}, parsed)
+        });
         showToast('Document saved', 'success');
         closeDocEditor();
         // Refresh the current section
@@ -1217,6 +1279,10 @@ async function deleteDocFromEditor() {
     if (!confirm(`DELETE ${editorState.collection}/${editorState.id}? This cannot be undone.`)) return;
     try {
         await window.firestoreDeleteDoc(docPath(editorState.collection, editorState.id));
+        await recordAudit({
+            action: 'doc.delete', targetType: editorState.collection, targetId: editorState.id,
+            summary: 'Deleted the document from the database browser'
+        });
         showToast('Document deleted', 'info');
         closeDocEditor();
         const activeNav = document.querySelector('.nav-item.active');
@@ -1233,6 +1299,10 @@ window.deleteItem = async function(collectionName, id, name) {
     if (!confirm(`Delete "${name}" from ${collectionName}? This cannot be undone.`)) return;
     try {
         await window.firestoreDeleteDoc(window.firestoreDoc(db(), collectionName, id));
+        await recordAudit({
+            action: 'doc.delete', targetType: collectionName, targetId: id, targetLabel: name || '',
+            summary: 'Deleted the document'
+        });
         showToast(`Deleted: ${name}`, 'info');
         const activeNav = document.querySelector('.nav-item.active');
         if (activeNav) loadSection(activeNav.dataset.section);
@@ -1267,6 +1337,7 @@ async function loadStaffStatus() {
         }
         const data = snap.data();
         const status = data.status || 'operational';
+        staffLastLoaded = { status, message: data.message || '', description: data.description || '' };
         const message = data.message || 'All Systems Operational';
         const description = data.description || '';
         const colors = STAFF_STATUS_COLORS[status] || STAFF_STATUS_COLORS.operational;
@@ -1322,6 +1393,12 @@ async function saveStaffStatus() {
 
     try {
         await window.firestoreSetDoc(window.firestoreDoc(db(), 'system', 'status'), payload);
+        await recordAudit({
+            action: 'staff_status.update', targetType: 'staff_status', targetId: 'system/status',
+            summary: `Set the staff status to ${STAFF_STATUS_COLORS[statusVal]?.label || statusVal}`,
+            changes: auditDiff(staffLastLoaded || {}, { status: statusVal, message, description: description || '' })
+        });
+        staffLastLoaded = { status: statusVal, message, description: description || '' };
         showToast(`Status updated to: ${STAFF_STATUS_COLORS[statusVal]?.label || statusVal}`, 'success');
         savingEl.textContent = '';
         loadStaffStatus();
@@ -1345,6 +1422,12 @@ async function resetStaffStatus() {
 
     try {
         await window.firestoreSetDoc(window.firestoreDoc(db(), 'system', 'status'), payload);
+        await recordAudit({
+            action: 'staff_status.reset', targetType: 'staff_status', targetId: 'system/status',
+            summary: 'Reset the staff status to Operational',
+            changes: auditDiff(staffLastLoaded || {}, { status: 'operational', message: payload.message, description: '' })
+        });
+        staffLastLoaded = { status: 'operational', message: payload.message, description: '' };
         showToast('Status reset to Operational', 'success');
         loadStaffStatus();
     } catch (err) {
@@ -1476,6 +1559,16 @@ document.getElementById('maint-save-btn').addEventListener('click', async () => 
 
     try {
         await window.firestoreSetDoc(window.firestoreDoc(db(), 'site_config', 'maintenance'), payload, { merge: true });
+        await recordAudit({
+            action: 'maintenance.update', targetType: 'maintenance', targetId: 'site_config/maintenance',
+            summary: enabled ? 'Turned maintenance mode on' : 'Saved maintenance settings',
+            changes: [
+                { field: 'enabled', to: enabled },
+                { field: 'title', to: payload.title },
+                { field: 'message', to: payload.message },
+                { field: 'expiresAt', to: expiresVal || null }
+            ]
+        });
         showToast(enabled ? 'Maintenance mode ENABLED' : 'Maintenance settings saved', enabled ? 'error' : 'success');
         statusEl.textContent = '';
         loadMaintenance();
@@ -1493,6 +1586,10 @@ document.getElementById('maint-clear-btn').addEventListener('click', async () =>
             updatedAt: window.firestoreServerTimestamp(),
             updatedBy: currentUser ? currentUser.uid : null
         }, { merge: true });
+        await recordAudit({
+            action: 'maintenance.disable', targetType: 'maintenance', targetId: 'site_config/maintenance',
+            summary: 'Turned maintenance mode off', changes: [{ field: 'enabled', to: false }]
+        });
         document.getElementById('maint-enabled').checked = false;
         document.getElementById('maint-title').value = '';
         document.getElementById('maint-message').value = '';
@@ -1846,6 +1943,14 @@ document.getElementById('fx-save-btn').addEventListener('click', async () => {
 
     try {
         await window.firestoreSetDoc(window.firestoreDoc(db(), 'site_config', 'seasonal_effects'), payload);
+        await recordAudit({
+            action: 'effects.update', targetType: 'seasonal_effects', targetId: 'site_config/seasonal_effects',
+            summary: 'Saved the seasonal effects configuration',
+            changes: [
+                { field: 'presets', to: `${presets.length} preset(s)` },
+                { field: 'custom', to: `${effectsState.custom.length} custom effect(s)` }
+            ]
+        });
         showToast('Seasonal effects saved!', 'success');
         statusEl.textContent = '';
         loadEffects();
@@ -2062,6 +2167,11 @@ window.reviewSetStatus = async function(id, status) {
             moderatedAt: window.firestoreServerTimestamp(),
             moderatedBy: currentUser ? currentUser.uid : null
         });
+        await recordAudit({
+            action: 'review.moderate', targetType: 'review', targetId: id,
+            summary: `Set the review to ${status}`,
+            changes: [{ field: 'moderationStatus', from: original, to: status }]
+        });
         setNavCount('nav-count-reviews', reviewsState.reviews.filter(r => r.moderationStatus === 'pending').length);
         showToast(`Review ${status}`, 'success');
     } catch (err) {
@@ -2085,6 +2195,10 @@ window.reviewDelete = async function(id) {
 
     try {
         await window.firestoreDeleteDoc(docRef('reviews', id));
+        await recordAudit({
+            action: 'review.delete', targetType: 'review', targetId: id,
+            summary: `Deleted a review (${removed.moderationStatus || 'unknown'} status)`
+        });
         setNavCount('nav-count-reviews', reviewsState.reviews.filter(r => r.moderationStatus === 'pending').length);
         showToast('Review deleted', 'info');
     } catch (err) {
@@ -2214,6 +2328,16 @@ async function saveModerationConfig() {
 
     try {
         await window.firestoreSetDoc(window.firestoreDoc(db(), 'moderation_config', 'filters'), payload);
+        await recordAudit({
+            action: 'moderation_config.update', targetType: 'moderation_config', targetId: 'moderation_config/filters',
+            summary: 'Saved the review content filter',
+            changes: [
+                { field: 'bannedWords', from: `${(base.bannedWords || []).length} item(s)`, to: `${payload.bannedWords.length} item(s)` },
+                { field: 'suspiciousWords', from: `${(base.suspiciousWords || []).length} item(s)`, to: `${payload.suspiciousWords.length} item(s)` },
+                { field: 'bannedPatterns', from: `${(base.bannedPatterns || []).length} item(s)`, to: `${payload.bannedPatterns.length} item(s)` },
+                { field: 'aiModerationEnabled', from: base.aiModerationEnabled ?? null, to: payload.aiModerationEnabled }
+            ]
+        });
         s.bannedWords = [...payload.bannedWords];
         s.suspiciousWords = [...payload.suspiciousWords];
         s.bannedPatterns = [...payload.bannedPatterns];
@@ -2781,6 +2905,663 @@ function setupLoginPasskey() {
 const loginForm = document.getElementById('login-form');
 if (loginForm && !loginForm.hasAttribute('onsubmit')) {
     loginForm.addEventListener('submit', handleLogin);
+}
+
+// ================================================================
+// AUDIT LOG: shared helpers
+// Each admin write also records an entry on the server. The server takes the
+// actor from the verified Firebase ID token, so an entry cannot name another admin.
+// ================================================================
+const AUDIT_VALUE_MAX = 500;
+const AUDIT_PAGE_SIZE = 50;
+
+// Turns a value into something short and safe to store as "before" / "after".
+function auditValue(v) {
+    if (v === null || v === undefined) return null;
+    if (typeof v === 'boolean' || typeof v === 'number') return v;
+    const text = typeof v === 'string' ? v : JSON.stringify(v);
+    return String(text).slice(0, AUDIT_VALUE_MAX);
+}
+
+// Field-by-field comparison used for "what changed". Compares every key present on either side.
+function auditDiff(before, after) {
+    const b = before || {};
+    const a = after || {};
+    const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])];
+    const changes = [];
+    for (const key of keys) {
+        const from = b[key] === undefined ? null : b[key];
+        const to = a[key] === undefined ? null : a[key];
+        if (JSON.stringify(from) === JSON.stringify(to)) continue;
+        changes.push({ field: key, from: auditValue(from), to: auditValue(to) });
+        if (changes.length === 50) break;
+    }
+    return changes;
+}
+
+async function auditRequest(path, body) {
+    const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+    if (!user) throw new Error('Sign in again to continue.');
+    const res = await fetch('/api/admin/audit/' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+        body: JSON.stringify(body || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+    return data;
+}
+
+// Records one admin action. Called after the Firestore write has succeeded, so a failure here
+// never undoes the change; it is reported as a warning instead.
+async function recordAudit(entry) {
+    try {
+        await auditRequest('write', {
+            action: entry.action,
+            targetType: entry.targetType,
+            targetId: String(entry.targetId ?? ''),
+            targetLabel: entry.targetLabel || '',
+            summary: entry.summary || '',
+            reason: entry.reason || '',
+            changes: Array.isArray(entry.changes) ? entry.changes.slice(0, 50) : []
+        });
+        return true;
+    } catch (err) {
+        console.error('Audit log write failed:', err);
+        // The success toast for the change is shown right after this, so the warning follows it.
+        setTimeout(() => showToast('Saved, but the audit log entry failed: ' + err.message, 'error'), 400);
+        return false;
+    }
+}
+
+function gameLabel(id) {
+    return gameTitles.get(id) || id;
+}
+
+// ================================================================
+// LIVE GAME CATALOG
+// Edits published game documents directly. Delisting, unpublishing and relisting
+// need a reason. Every change is written to the audit log.
+// ================================================================
+const CATALOG_AGE_RATINGS = [
+    { value: 'E', label: 'E · Everyone' },
+    { value: 'E10+', label: 'E10+ · Everyone 10+' },
+    { value: 'T', label: 'T · Teen' },
+    { value: 'M', label: 'M · Mature 17+' },
+    { value: 'AO', label: 'AO · Adults only' },
+    { value: 'unrated', label: 'Unrated' }
+];
+const CATALOG_STATUS_LABELS = { published: 'Live', delisted: 'Delisted', draft: 'Unpublished' };
+const CATALOG_TAG_MAX = 10;
+const CATALOG_REASON_MIN = 10;
+const CATALOG_ACTIONS = {
+    delist: {
+        title: 'Delist game',
+        body: 'Delisted games are hidden from the live catalog and kept on record. You can relist them later.',
+        button: 'Delist game', cls: 'btn-danger', action: 'game.delist'
+    },
+    unpublish: {
+        title: 'Unpublish game',
+        body: 'The game is hidden from the live catalog and moved back to the submissions queue as a draft.',
+        button: 'Unpublish', cls: 'btn-warn', action: 'game.unpublish'
+    },
+    relist: {
+        title: 'Relist game',
+        body: 'The game returns to the live catalog.',
+        button: 'Relist game', cls: 'btn-success', action: 'game.relist'
+    }
+};
+const catalogState = { filter: 'published', games: [], editing: null, action: null };
+
+function catalogRatingValue(v) {
+    return CATALOG_AGE_RATINGS.some(r => r.value === v) ? v : 'unrated';
+}
+
+function parseCatalogTags(raw) {
+    const tags = [...new Set(String(raw || '').split(',').map(t => t.trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean))];
+    if (tags.length > CATALOG_TAG_MAX) return { error: `Use at most ${CATALOG_TAG_MAX} tags.` };
+    for (const tag of tags) {
+        if (!/^[a-z0-9][a-z0-9 +-]{1,23}$/.test(tag)) {
+            return { error: `The tag "${tag}" must be 2–24 characters: letters, numbers, spaces, + or -.` };
+        }
+    }
+    return { tags };
+}
+
+// Thumbnails and banners are links: an https address or a path on this site.
+function cleanCatalogImageUrl(raw, label) {
+    const v = String(raw || '').trim();
+    if (!v) return { value: null };
+    if (v.length > 2048) return { error: `${label} link is too long.` };
+    if (v.startsWith('/') && !v.startsWith('//')) return { value: v };
+    try {
+        if (new URL(v).protocol === 'https:') return { value: v };
+    } catch (e) { /* fall through to the error below */ }
+    return { error: `${label} must be an https:// link or a path starting with /.` };
+}
+
+function updateCatalogPreview(inputId, imgId) {
+    const input = document.getElementById(inputId);
+    const img = document.getElementById(imgId);
+    const url = input.value.trim();
+    if (!url) {
+        img.removeAttribute('src');
+        img.hidden = true;
+        return;
+    }
+    img.onerror = () => { img.hidden = true; };
+    img.hidden = false;
+    img.src = url;
+}
+
+// Field names that may hold a game's thumbnail URL, in priority order.
+const THUMBNAIL_FIELDS = ['coverImageUrl', 'thumbnailUrl', 'thumbnail', 'thumbnailURL', 'imageUrl', 'image', 'coverUrl', 'logoUrl', 'logo'];
+
+function usableImageUrl(v) {
+    if (typeof v !== 'string') return null;
+    const s = v.trim();
+    if (!s) return null;
+    if (s.startsWith('/') && !s.startsWith('//')) return s;
+    try { return new URL(s).protocol === 'https:' ? s : null; } catch (e) { return null; }
+}
+
+function gameThumbnailUrl(g) {
+    for (const f of THUMBNAIL_FIELDS) {
+        const url = usableImageUrl(g[f]);
+        if (url) return url;
+    }
+    return null;
+}
+
+function catalogMatches(g) {
+    const search = document.getElementById('catalog-search').value.toLowerCase().trim();
+    const tag = document.getElementById('catalog-tag').value.toLowerCase().trim();
+    const age = document.getElementById('catalog-age').value;
+    const featured = document.getElementById('catalog-featured').value;
+    if (search && !`${g.title || ''} ${g.description || ''} ${g.ownerUsername || ''} ${g.id}`.toLowerCase().includes(search)) return false;
+    if (tag && !(Array.isArray(g.tags) ? g.tags : []).some(t => String(t).includes(tag))) return false;
+    if (age !== 'all' && catalogRatingValue(g.ageRating) !== age) return false;
+    if (featured === 'featured' && g.featured !== true) return false;
+    if (featured === 'not' && g.featured === true) return false;
+    return true;
+}
+
+async function loadCatalog() {
+    const container = document.getElementById('catalog-list');
+    container.innerHTML = '<div class="loading-placeholder">Loading...</div>';
+    try {
+        const q = catalogState.filter === 'all'
+            ? window.firestoreQuery(col('game_submissions'), window.firestoreWhere('status', 'in', ['published', 'delisted']))
+            : window.firestoreQuery(col('game_submissions'), window.firestoreWhere('status', '==', catalogState.filter));
+        const snap = await window.firestoreGetDocs(q);
+        catalogState.games = [];
+        snap.forEach(d => catalogState.games.push({ id: d.id, ...d.data() }));
+        catalogState.games.forEach(g => gameTitles.set(g.id, g.title || g.id));
+        renderCatalog();
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+function renderCatalog() {
+    const container = document.getElementById('catalog-list');
+    const countEl = document.getElementById('catalog-count');
+    const items = catalogState.games
+        .filter(catalogMatches)
+        .sort((a, b) => Number(b.featured === true) - Number(a.featured === true) || (a.title || '').localeCompare(b.title || ''));
+    countEl.textContent = `${items.length} of ${catalogState.games.length} games`;
+    if (!items.length) {
+        container.innerHTML = '<div class="empty-state"><h3>No games match</h3><p>Try changing your filters</p></div>';
+        return;
+    }
+    container.innerHTML = items.map(catalogCardHTML).join('');
+}
+
+function catalogCardHTML(g) {
+    const status = g.status || 'draft';
+    const thumbUrl = gameThumbnailUrl(g);
+    const thumb = thumbUrl
+        ? `<img src="${escapeAttr(thumbUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.innerHTML='<span class=&quot;catalog-thumb-empty&quot;>Image unavailable</span>'">`
+        : '<span class="catalog-thumb-empty">No thumbnail</span>';
+    const tags = (Array.isArray(g.tags) ? g.tags : []).map(t => `<span class="catalog-tag">${escapeHTML(t)}</span>`).join('');
+    const lastChange = g.catalogUpdatedAt || g.updatedAt;
+    const delistNote = status === 'delisted' && g.delistReason
+        ? ` · Delisted: ${escapeHTML(truncate(g.delistReason, 90))}` : '';
+    const actions = status === 'delisted'
+        ? `<button class="btn-secondary btn-sm" data-cat-action="edit">Edit</button>
+           <button class="btn-success btn-sm" data-cat-action="relist">Relist</button>`
+        : `<button class="btn-secondary btn-sm" data-cat-action="edit">Edit</button>
+           <button class="btn-ghost btn-sm" data-cat-action="feature">${g.featured === true ? 'Unfeature' : 'Feature'}</button>
+           <button class="btn-warn btn-sm" data-cat-action="unpublish">Unpublish</button>
+           <button class="btn-danger btn-sm" data-cat-action="delist">Delist</button>`;
+
+    return `
+    <div class="item-card catalog-card" data-id="${escapeAttr(g.id)}">
+        <div class="catalog-thumb">${thumb}</div>
+        <div class="catalog-main">
+            <div class="item-card-header">
+                <span class="item-card-title">${escapeHTML(g.title || 'Untitled')}</span>
+                <span class="status-badge status-${escapeAttr(status)}">${escapeHTML(CATALOG_STATUS_LABELS[status] || status)}</span>
+            </div>
+            <div class="catalog-badges">
+                <span class="catalog-age">${escapeHTML(catalogRatingValue(g.ageRating))}</span>
+                ${g.featured === true ? '<span class="catalog-featured">★ Featured</span>' : ''}
+            </div>
+            <div class="catalog-tags">${tags || '<span class="subtle-text">No tags</span>'}</div>
+            <div class="item-card-meta">Last catalog change: ${lastChange ? formatDate(lastChange) : 'never'}${delistNote}</div>
+        </div>
+        <div class="item-card-actions">${actions}</div>
+    </div>`;
+}
+
+function onCatalogListClick(e) {
+    const btn = e.target.closest('[data-cat-action]');
+    if (!btn) return;
+    const card = btn.closest('.catalog-card');
+    const game = catalogState.games.find(x => x.id === (card && card.dataset.id));
+    if (!game) return showToast('Game not found. Refresh and try again.', 'error');
+    switch (btn.dataset.catAction) {
+        case 'edit': return openCatalogEditor(game.id);
+        case 'feature': return toggleCatalogFeatured(game);
+        case 'unpublish':
+        case 'delist':
+        case 'relist': return openCatalogAction(btn.dataset.catAction, game);
+    }
+}
+
+async function openCatalogEditor(id) {
+    try {
+        const snap = await window.firestoreGetDoc(docRef('game_submissions', id));
+        if (!snap.exists()) return showToast('Game not found', 'error');
+        const g = snap.data();
+        const original = {
+            title: g.title || '',
+            description: g.description || '',
+            tags: Array.isArray(g.tags) ? g.tags.map(String) : [],
+            ageRating: catalogRatingValue(g.ageRating),
+            featured: g.featured === true,
+            thumbnailUrl: gameThumbnailUrl(g),
+            bannerUrl: usableImageUrl(g.bannerUrl)
+        };
+        catalogState.editing = { id, original };
+
+        document.getElementById('catalog-edit-title').textContent = `Edit · ${original.title || id}`;
+        document.getElementById('cat-title').value = original.title;
+        document.getElementById('cat-description').value = original.description;
+        document.getElementById('cat-tags').value = original.tags.join(', ');
+        document.getElementById('cat-age').value = original.ageRating;
+        document.getElementById('cat-featured').checked = original.featured;
+        document.getElementById('cat-thumb-url').value = original.thumbnailUrl || '';
+        document.getElementById('cat-banner-url').value = original.bannerUrl || '';
+        document.getElementById('cat-note').value = '';
+        document.getElementById('cat-edit-error').textContent = '';
+        updateCatalogPreview('cat-thumb-url', 'cat-thumb-preview');
+        updateCatalogPreview('cat-banner-url', 'cat-banner-preview');
+        document.getElementById('catalog-edit-modal').style.display = 'flex';
+    } catch (err) {
+        showToast('Failed to load game: ' + err.message, 'error');
+    }
+}
+
+function closeCatalogEditor() {
+    catalogState.editing = null;
+    document.getElementById('catalog-edit-modal').style.display = 'none';
+}
+
+async function saveCatalogEdit() {
+    const ed = catalogState.editing;
+    if (!ed) return;
+    const errorEl = document.getElementById('cat-edit-error');
+    const fail = (msg) => { errorEl.textContent = msg; };
+
+    const title = document.getElementById('cat-title').value.trim();
+    const description = document.getElementById('cat-description').value.trim();
+    const tagResult = parseCatalogTags(document.getElementById('cat-tags').value);
+    const thumb = cleanCatalogImageUrl(document.getElementById('cat-thumb-url').value, 'Thumbnail');
+    const banner = cleanCatalogImageUrl(document.getElementById('cat-banner-url').value, 'Banner');
+    const note = document.getElementById('cat-note').value.trim();
+
+    if (!title) return fail('Title is required.');
+    if (title.length > 80) return fail('Title must be 80 characters or fewer.');
+    if (description.length > 1000) return fail('Description must be 1000 characters or fewer.');
+    if (tagResult.error) return fail(tagResult.error);
+    if (thumb.error) return fail(thumb.error);
+    if (banner.error) return fail(banner.error);
+    if (note.length > 500) return fail('The change note must be 500 characters or fewer.');
+
+    const next = {
+        title,
+        description,
+        tags: tagResult.tags,
+        ageRating: document.getElementById('cat-age').value,
+        featured: document.getElementById('cat-featured').checked,
+        thumbnailUrl: thumb.value,
+        bannerUrl: banner.value
+    };
+
+    // Only the fields that really changed are written and logged.
+    const o = ed.original;
+    const changes = [];
+    for (const field of ['title', 'description', 'tags', 'ageRating', 'featured', 'thumbnailUrl', 'bannerUrl']) {
+        const from = field === 'tags' ? o.tags.join(', ') : (o[field] ?? null);
+        const to = field === 'tags' ? next.tags.join(', ') : (next[field] ?? null);
+        if (from === to) continue;
+        changes.push({ field, from, to });
+    }
+    if (!changes.length) return showToast('No changes to save', 'info');
+
+    const uid = currentUser ? currentUser.uid : null;
+    const payload = {
+        updatedAt: window.firestoreServerTimestamp(),
+        catalogUpdatedAt: window.firestoreServerTimestamp(),
+        catalogUpdatedBy: uid
+    };
+    for (const c of changes) payload[c.field] = next[c.field];
+    if (changes.some(c => c.field === 'featured')) {
+        payload.featuredAt = next.featured ? window.firestoreServerTimestamp() : null;
+    }
+    // Tags are stored as a list, not the comma-separated string used in the form.
+    if (changes.some(c => c.field === 'tags')) payload.tags = next.tags;
+
+    const saveBtn = document.getElementById('cat-edit-save');
+    saveBtn.disabled = true;
+    try {
+        await window.firestoreUpdateDoc(docRef('game_submissions', ed.id), payload);
+        gameTitles.set(ed.id, next.title);
+        await recordAudit({
+            action: 'game.update', targetType: 'game', targetId: ed.id, targetLabel: next.title,
+            summary: `Edited ${changes.map(c => c.field).join(', ')}`,
+            reason: note,
+            changes
+        });
+        closeCatalogEditor();
+        showToast('Game updated', 'success');
+        loadCatalog();
+    } catch (err) {
+        fail('Save failed: ' + err.message);
+    } finally {
+        saveBtn.disabled = false;
+    }
+}
+
+async function toggleCatalogFeatured(g) {
+    const featured = g.featured !== true;
+    const uid = currentUser ? currentUser.uid : null;
+    try {
+        const now = window.firestoreServerTimestamp();
+        await window.firestoreUpdateDoc(docRef('game_submissions', g.id), {
+            featured,
+            featuredAt: featured ? now : null,
+            updatedAt: now,
+            catalogUpdatedAt: now,
+            catalogUpdatedBy: uid
+        });
+        await recordAudit({
+            action: featured ? 'game.feature' : 'game.unfeature', targetType: 'game', targetId: g.id,
+            targetLabel: g.title || g.id,
+            summary: featured ? 'Featured the game' : 'Removed the game from featured',
+            changes: [{ field: 'featured', from: !featured, to: featured }]
+        });
+        showToast(featured ? 'Game featured' : 'Game unfeatured', 'success');
+        loadCatalog();
+    } catch (err) {
+        showToast('Failed: ' + err.message, 'error');
+    }
+}
+
+function openCatalogAction(kind, g) {
+    const cfg = CATALOG_ACTIONS[kind];
+    catalogState.action = { kind, id: g.id, title: g.title || g.id, status: g.status || 'draft' };
+    document.getElementById('cat-action-title').textContent = cfg.title;
+    document.getElementById('cat-action-desc').textContent = `${g.title || g.id}. ${cfg.body}`;
+    const confirmBtn = document.getElementById('cat-action-confirm');
+    confirmBtn.textContent = cfg.button;
+    confirmBtn.className = cfg.cls;
+    document.getElementById('cat-action-reason').value = '';
+    document.getElementById('cat-action-error').textContent = '';
+    document.getElementById('catalog-action-modal').style.display = 'flex';
+    document.getElementById('cat-action-reason').focus();
+}
+
+function closeCatalogAction() {
+    catalogState.action = null;
+    document.getElementById('catalog-action-modal').style.display = 'none';
+}
+
+async function confirmCatalogAction() {
+    const act = catalogState.action;
+    if (!act) return;
+    const errorEl = document.getElementById('cat-action-error');
+    const reason = document.getElementById('cat-action-reason').value.trim();
+    if (reason.length < CATALOG_REASON_MIN) {
+        errorEl.textContent = `Enter a reason of at least ${CATALOG_REASON_MIN} characters. It is saved to the audit log.`;
+        return;
+    }
+    if (reason.length > 500) {
+        errorEl.textContent = 'The reason must be 500 characters or fewer.';
+        return;
+    }
+
+    const uid = currentUser ? currentUser.uid : null;
+    const now = window.firestoreServerTimestamp();
+    let payload;
+    let nextStatus;
+    let summary;
+    if (act.kind === 'delist') {
+        nextStatus = 'delisted';
+        summary = 'Delisted the game from the live catalog';
+        payload = { status: 'delisted', delistedAt: now, delistedBy: uid, delistReason: reason };
+    } else if (act.kind === 'unpublish') {
+        nextStatus = 'draft';
+        summary = 'Unpublished the game from the live catalog';
+        payload = { status: 'draft', unpublishedAt: now, unpublishedBy: uid, unpublishReason: reason };
+    } else {
+        nextStatus = 'published';
+        summary = 'Relisted the game in the live catalog';
+        payload = {
+            status: 'published', relistedAt: now, relistedBy: uid, relistReason: reason,
+            delistedAt: null, delistedBy: null, delistReason: null
+        };
+    }
+
+    const confirmBtn = document.getElementById('cat-action-confirm');
+    confirmBtn.disabled = true;
+    try {
+        await window.firestoreUpdateDoc(docRef('game_submissions', act.id), {
+            ...payload,
+            updatedAt: now,
+            catalogUpdatedAt: now,
+            catalogUpdatedBy: uid
+        });
+        await recordAudit({
+            action: CATALOG_ACTIONS[act.kind].action, targetType: 'game', targetId: act.id,
+            targetLabel: act.title, summary, reason,
+            changes: [{ field: 'status', from: act.status, to: nextStatus }]
+        });
+        closeCatalogAction();
+        showToast({ delist: 'Game delisted', unpublish: 'Game unpublished', relist: 'Game relisted' }[act.kind], 'info');
+        loadCatalog();
+        loadDashboard();
+    } catch (err) {
+        errorEl.textContent = 'Failed: ' + err.message;
+    } finally {
+        confirmBtn.disabled = false;
+    }
+}
+
+// ================================================================
+// AUDIT LOG VIEWER (read-only)
+// ================================================================
+const auditState = { entries: [], before: null, hasMore: false, facetsLoaded: false };
+
+function auditLabel(action) {
+    const [area = '', verb = ''] = String(action || '').split('.');
+    const human = (s) => s.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+    return `${human(area)} · ${verb.replace(/_/g, ' ')}`;
+}
+
+function formatAuditTime(iso) {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? String(iso || '') : d.toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+}
+
+function auditCell(v) {
+    if (v === undefined) return '<span class="db-null">not recorded</span>';
+    if (v === null) return '<span class="db-null">empty</span>';
+    if (typeof v === 'boolean') return `<span class="${v ? 'db-true' : 'db-false'}">${v}</span>`;
+    return `<span class="audit-value">${escapeHTML(String(v))}</span>`;
+}
+
+function auditFilterBody(before) {
+    const body = { limit: AUDIT_PAGE_SIZE };
+    const search = document.getElementById('audit-search').value.trim();
+    const action = document.getElementById('audit-action').value;
+    const actor = document.getElementById('audit-actor').value;
+    const target = document.getElementById('audit-target').value;
+    const from = document.getElementById('audit-from').value;
+    const to = document.getElementById('audit-to').value;
+    if (search) body.search = search;
+    if (action) body.action = action;
+    if (actor) body.actor = actor;
+    if (target) body.targetType = target;
+    if (from) body.from = new Date(from + 'T00:00:00').toISOString();
+    if (to) {
+        // The "to" date is inclusive, so the range ends at the start of the following day.
+        const end = new Date(to + 'T00:00:00');
+        end.setDate(end.getDate() + 1);
+        body.to = end.toISOString();
+    }
+    if (before) body.before = before;
+    return body;
+}
+
+async function loadAuditFacets() {
+    const data = await auditRequest('facets', {});
+    const fill = (id, options, emptyLabel) => {
+        const sel = document.getElementById(id);
+        const keep = sel.value;
+        sel.innerHTML = `<option value="">${emptyLabel}</option>` +
+            options.map(o => `<option value="${escapeAttr(o.value)}">${escapeHTML(o.label)}</option>`).join('');
+        sel.value = keep;
+    };
+    fill('audit-action', data.actions.map(a => ({ value: a, label: auditLabel(a) })), 'All actions');
+    fill('audit-actor', data.actors.map(a => ({ value: a.uid, label: a.email || a.uid })), 'All admins');
+    fill('audit-target', data.targetTypes.map(t => ({ value: t, label: t.replace(/_/g, ' ') })), 'All targets');
+    auditState.facetsLoaded = true;
+}
+
+async function loadAudit(reset) {
+    const list = document.getElementById('audit-list');
+    const moreBtn = document.getElementById('audit-more');
+    if (reset) {
+        auditState.entries = [];
+        auditState.before = null;
+        auditState.facetsLoaded = false;
+        list.innerHTML = '<div class="loading-placeholder">Loading...</div>';
+    }
+    moreBtn.hidden = true;
+    try {
+        if (!auditState.facetsLoaded) await loadAuditFacets();
+        const data = await auditRequest('query', auditFilterBody(auditState.before));
+        auditState.entries.push(...data.entries);
+        auditState.hasMore = data.hasMore;
+        if (data.entries.length) auditState.before = data.entries[data.entries.length - 1].id;
+        renderAudit();
+    } catch (err) {
+        list.innerHTML = `<div class="empty-state"><h3>Could not load the audit log</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+function renderAudit() {
+    const list = document.getElementById('audit-list');
+    const moreBtn = document.getElementById('audit-more');
+    const count = document.getElementById('audit-count');
+    const n = auditState.entries.length;
+    count.textContent = n ? `${n}${auditState.hasMore ? '+' : ''} entries` : '';
+    if (!n) {
+        list.innerHTML = '<div class="empty-state"><h3>No matching entries</h3><p>Admin actions appear here as they happen.</p></div>';
+        moreBtn.hidden = true;
+        return;
+    }
+    list.innerHTML = auditState.entries.map(auditEntryHTML).join('');
+    moreBtn.hidden = !auditState.hasMore;
+}
+
+function auditEntryHTML(e) {
+    const changes = Array.isArray(e.changes) ? e.changes : [];
+    const changeRows = changes.length
+        ? `<table class="db-table audit-changes">
+             <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+             <tbody>${changes.map(c => `
+               <tr><td class="mono-cell">${escapeHTML(c.field)}</td><td>${auditCell(c.from)}</td><td>${auditCell(c.to)}</td></tr>`).join('')}
+             </tbody>
+           </table>`
+        : '<p class="subtle-text">No field-level changes were recorded for this action.</p>';
+    return `
+    <details class="audit-entry">
+        <summary class="audit-row">
+            <span class="audit-time">${escapeHTML(formatAuditTime(e.createdAt))}</span>
+            <span class="audit-who">${escapeHTML(e.actorEmail || e.actorUid)}</span>
+            <span class="audit-action-label">${escapeHTML(auditLabel(e.action))}</span>
+            <span class="audit-target"><strong>${escapeHTML(e.targetLabel || e.targetId)}</strong><small>${escapeHTML(e.targetType.replace(/_/g, ' '))}</small></span>
+            <span class="audit-summary">${escapeHTML(e.summary || '')}</span>
+            <span class="audit-count-pill">${changes.length ? changes.length + ' change' + (changes.length === 1 ? '' : 's') : ''}</span>
+        </summary>
+        <div class="audit-detail">
+            ${e.reason ? `<div class="audit-reason"><span>Reason</span><p>${escapeHTML(e.reason)}</p></div>` : ''}
+            ${changeRows}
+            <dl class="audit-meta">
+                <dt>Entry</dt><dd>#${e.id}</dd>
+                <dt>Target ID</dt><dd class="mono-cell">${escapeHTML(e.targetId)}</dd>
+                <dt>Admin UID</dt><dd class="mono-cell">${escapeHTML(e.actorUid)}</dd>
+                <dt>Recorded</dt><dd>${escapeHTML(new Date(e.createdAt).toISOString())}</dd>
+            </dl>
+        </div>
+    </details>`;
+}
+
+function clearAuditFilters() {
+    ['audit-search', 'audit-from', 'audit-to'].forEach(id => { document.getElementById(id).value = ''; });
+    ['audit-action', 'audit-actor', 'audit-target'].forEach(id => { document.getElementById(id).value = ''; });
+    loadAudit(true);
+}
+
+// ================================================================
+// WIRING for the Catalog Manager and Audit Log
+// ================================================================
+function bindModal(overlayId, closeIds, closeFn) {
+    const overlay = document.getElementById(overlayId);
+    closeIds.forEach(id => document.getElementById(id).addEventListener('click', closeFn));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeFn(); });
+}
+
+function setupCatalogAndAudit() {
+    const on = (id, evt, fn) => document.getElementById(id).addEventListener(evt, fn);
+
+    catalogState.filter = document.getElementById('catalog-filter').value;
+    on('catalog-filter', 'change', () => {
+        catalogState.filter = document.getElementById('catalog-filter').value;
+        loadCatalog();
+    });
+    on('catalog-search', 'input', debounce(() => renderCatalog(), 200));
+    on('catalog-tag', 'input', debounce(() => renderCatalog(), 200));
+    on('catalog-age', 'change', () => renderCatalog());
+    on('catalog-featured', 'change', () => renderCatalog());
+    on('catalog-list', 'click', onCatalogListClick);
+
+    on('cat-thumb-url', 'input', () => updateCatalogPreview('cat-thumb-url', 'cat-thumb-preview'));
+    on('cat-banner-url', 'input', () => updateCatalogPreview('cat-banner-url', 'cat-banner-preview'));
+    on('cat-edit-save', 'click', saveCatalogEdit);
+    on('cat-action-confirm', 'click', confirmCatalogAction);
+    bindModal('catalog-edit-modal', ['cat-edit-close', 'cat-edit-cancel'], closeCatalogEditor);
+    bindModal('catalog-action-modal', ['cat-action-close', 'cat-action-cancel'], closeCatalogAction);
+
+    on('audit-search', 'input', debounce(() => loadAudit(true), 300));
+    ['audit-action', 'audit-actor', 'audit-target', 'audit-from', 'audit-to'].forEach(id => on(id, 'change', () => loadAudit(true)));
+    on('audit-clear', 'click', clearAuditFilters);
+    on('audit-more', 'click', () => loadAudit(false));
 }
 
 init();

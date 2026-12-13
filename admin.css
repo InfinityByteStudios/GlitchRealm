@@ -1926,3 +1926,208 @@ button:disabled,
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ================================================================
+   Live Game Catalog Manager + Audit Log
+   ================================================================ */
+
+.modal-content.modal-wide { max-width: 900px; }
+
+.form-field-inline { justify-content: flex-end; }
+.check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: var(--text);
+    cursor: pointer;
+    min-height: 40px;
+}
+.check-label input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.form-error {
+    min-height: 1.2em;
+    font-size: 0.84rem;
+    color: var(--error);
+}
+.form-error:empty { display: none; }
+
+.mono-cell {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+}
+
+/* Catalog cards: thumbnail | details | actions */
+.catalog-count-line { margin: -6px 0 14px; }
+.catalog-card {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    column-gap: 20px;
+}
+.catalog-card > .catalog-thumb { grid-column: 1; grid-row: 1; }
+.catalog-card > .catalog-main { grid-column: 2; grid-row: 1; min-width: 0; }
+.catalog-card > .item-card-actions { grid-column: 3; grid-row: 1; max-width: 300px; }
+.catalog-thumb {
+    width: 96px;
+    height: 54px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.catalog-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.catalog-thumb-empty {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+    text-align: center;
+    padding: 4px;
+}
+.catalog-badges { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+.catalog-age {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--surface-3);
+    color: var(--text-2);
+    border: 1px solid var(--line-strong);
+}
+.catalog-featured {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(154, 91, 0, 0.1);
+    color: var(--warning);
+}
+.catalog-tags { display: flex; gap: 5px; flex-wrap: wrap; min-height: 4px; }
+.catalog-tag {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+.status-delisted { background: rgba(192, 38, 26, 0.1); color: var(--error); }
+
+.catalog-preview {
+    margin-top: 8px;
+    width: 100%;
+    max-height: 120px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+}
+.catalog-preview-banner { max-height: 90px; }
+
+/* Audit log */
+.audit-controls { flex-wrap: wrap; }
+.audit-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: -6px 0 12px;
+}
+.audit-list {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.audit-entry { border-top: 1px solid var(--line); }
+.audit-entry:first-child { border-top: none; }
+.audit-entry[open] { background: var(--surface-2); }
+.audit-row {
+    display: grid;
+    grid-template-columns: 170px 170px 170px minmax(140px, 1fr) minmax(0, 2fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 18px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.84rem;
+}
+.audit-row::-webkit-details-marker { display: none; }
+.audit-row:hover { background: var(--surface-2); }
+.audit-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audit-time { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-3); }
+.audit-who { color: var(--text); font-weight: 600; }
+.audit-action-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+.audit-target { display: flex; flex-direction: column; }
+.audit-target strong { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.audit-target small { font-size: 0.7rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
+.audit-summary { color: var(--text-2); }
+.audit-count-pill {
+    font-size: 0.7rem;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+}
+.audit-row::after {
+    content: '▸';
+    color: var(--text-3);
+    margin-left: 4px;
+    transition: transform 0.12s;
+}
+.audit-entry[open] > .audit-row::after { transform: rotate(90deg); }
+.audit-detail {
+    padding: 4px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.audit-reason {
+    border-left: 3px solid var(--accent);
+    padding: 6px 12px;
+    background: var(--accent-soft);
+    border-radius: 0 6px 6px 0;
+}
+.audit-reason span {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-3);
+}
+.audit-reason p { font-size: 0.86rem; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.audit-changes td,
+.audit-changes th {
+    white-space: normal;
+    max-width: none;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+}
+.audit-value { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.audit-meta {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 16px;
+    font-size: 0.78rem;
+}
+.audit-meta dt { color: var(--text-3); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.68rem; padding-top: 2px; }
+.audit-meta dd { color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+.audit-more { display: flex; justify-content: center; margin-top: 16px; }
+
+@media (max-width: 1100px) {
+    .audit-row { grid-template-columns: 150px 150px minmax(120px, 1fr) minmax(0, 1.5fr); }
+    .audit-row > .audit-summary,
+    .audit-row > .audit-count-pill { display: none; }
+}
+@media (max-width: 600px) {
+    .catalog-card { grid-template-columns: 72px minmax(0, 1fr); }
+    .catalog-card > .catalog-thumb { width: 72px; height: 42px; }
+    .catalog-card > .item-card-actions { grid-column: 1 / -1; grid-row: 2; max-width: none; justify-content: flex-start; }
+    .audit-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
