@@ -8,8 +8,9 @@
     <meta http-equiv="Expires" content="0">
     <meta name="robots" content="noindex, nofollow">
     <title>Admin Control Panel - GlitchRealm</title>
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/rajdhani-400-latin.woff2">
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/orbitron-latin.woff2">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
     <link rel="icon" type="image/svg+xml" href="/assets/Favicon and Icons/favicon.svg">
     <link rel="icon" type="image/png" href="/assets/Favicon and Icons/favicon-96x96.png" sizes="96x96">
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/Favicon and Icons/apple-touch-icon.png">
@@ -83,31 +84,51 @@
 
     <!-- Login Screen -->
     <div id="login-screen" class="login-screen">
-        <div class="login-card">
-            <div class="login-brand">
-                <div class="brand-mark brand-mark-lg" aria-hidden="true">GR</div>
-                <h1>GlitchRealm</h1>
-                <span>Admin Console</span>
+        <header class="login-top">
+            <a href="/" class="login-wordmark">
+                <span class="brand-mark" aria-hidden="true">GR</span>
+                <span>GlitchRealm</span>
+            </a>
+            <a href="/" class="login-back">Back to site</a>
+        </header>
+
+        <main class="login-main">
+            <div class="login-intro">
+                <p class="login-kicker">Staff console</p>
+                <h1>Sign in</h1>
+                <p>Enter your admin UID and account password. On a new device you will be asked for your email once.</p>
             </div>
+
             <form id="login-form" class="login-form" autocomplete="off" onsubmit="return handleLoginInline(event)">
-                <div class="login-field">
-                    <label for="login-uid">Admin UID</label>
-                    <input type="text" id="login-uid" placeholder="Paste your Firebase UID" required spellcheck="false" autocomplete="off">
-                </div>
-                <div class="login-field">
-                    <label for="login-password">Password</label>
-                    <input type="password" id="login-password" placeholder="Your account password" required autocomplete="new-password">
-                </div>
-                <div class="login-field" id="login-email-field" style="display:none;">
-                    <label for="login-email">Email <small>(used if the UID lookup fails)</small></label>
-                    <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+                <div class="login-fields">
+                    <div class="login-field">
+                        <label for="login-uid">Admin UID</label>
+                        <input type="text" id="login-uid" placeholder="28-character Firebase UID" required spellcheck="false" autocomplete="off">
+                    </div>
+                    <div class="login-field">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="Account password" required autocomplete="current-password">
+                    </div>
+                    <div class="login-field" id="login-email-field" style="display:none;">
+                        <label for="login-email">Email <small>first sign-in on this device</small></label>
+                        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+                    </div>
                 </div>
                 <div id="login-error" class="login-error" role="alert" style="display:none;"></div>
                 <button type="submit" class="login-btn" id="login-btn">Sign in</button>
             </form>
-            <p class="login-note">Restricted area. Only authorized staff accounts can sign in.</p>
-            <a href="/" class="login-back">← Back to GlitchRealm</a>
-        </div>
+
+            <div class="login-alt" id="login-passkey-block" hidden>
+                <div class="login-alt-rule"><span>or</span></div>
+                <button type="button" class="login-passkey-btn" id="login-passkey-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9" r="4"/><path d="M11 12l9 9M17 18l2-2M14 15l2-2"/></svg>
+                    <span id="login-passkey-label">Sign in with a passkey</span>
+                </button>
+                <div id="login-passkey-error" class="login-error" role="alert" style="display:none;"></div>
+            </div>
+
+            <p class="login-note">Restricted to authorized GlitchRealm staff. Activity is logged.</p>
+        </main>
     </div>
     <!-- Inline login handler — guaranteed to run before any module loads -->
     <script>
@@ -201,31 +222,36 @@
                     loginBtn.textContent = 'Checking UID list...';
                 }
 
+                function resetBtn() {
+                    if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = 'Sign in'; }
+                }
+
                 window.loadAdminUids().then(function(setResult) {
                     var refreshed = setResult instanceof Set ? setResult : (window.__ADMIN_UIDS__ instanceof Set ? window.__ADMIN_UIDS__ : new Set());
                     if (refreshed.size === 0) {
                         errorEl.textContent = 'Unable to verify admin UID list right now. Please try again in a few seconds.';
                         errorEl.style.display = 'block';
+                        resetBtn();
                         return;
                     }
 
                     if (!refreshed.has(uid)) {
                         errorEl.textContent = 'Invalid admin UID.';
                         errorEl.style.display = 'block';
+                        resetBtn();
                         return;
                     }
 
+                    // handleLogin takes over the button state from here
                     if (typeof handleLogin === 'function') {
                         handleLogin(e);
+                    } else {
+                        resetBtn();
                     }
                 }).catch(function() {
                     errorEl.textContent = 'Could not load admin credentials. Please try again.';
                     errorEl.style.display = 'block';
-                }).finally(function() {
-                    if (loginBtn) {
-                        loginBtn.disabled = false;
-                        loginBtn.textContent = 'Authenticate';
-                    }
+                    resetBtn();
                 });
                 return false;
             }
@@ -339,11 +365,37 @@
                 </button>
             </nav>
             <div class="sidebar-footer">
-                <div class="admin-user">
-                    <div class="admin-avatar" id="admin-avatar">A</div>
-                    <div class="admin-info">
-                        <span id="admin-name">Admin</span>
-                        <span class="admin-role">Developer</span>
+                <div class="user-menu-wrap">
+                    <button type="button" class="admin-user" id="admin-user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu">
+                        <div class="admin-avatar" id="admin-avatar">A</div>
+                        <div class="admin-info">
+                            <span id="admin-name">Admin</span>
+                            <span class="admin-role">Developer</span>
+                        </div>
+                        <svg class="admin-user-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="user-menu" id="user-menu" role="menu" hidden>
+                        <div class="user-menu-head">
+                            <span class="user-menu-name" id="user-menu-name">Admin</span>
+                            <span class="user-menu-email" id="user-menu-email"></span>
+                        </div>
+                        <button type="button" class="user-menu-item" role="menuitem" data-open-settings="account">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg>
+                            Account settings
+                        </button>
+                        <button type="button" class="user-menu-item" role="menuitem" data-open-settings="security">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="9" r="4"/><path d="M11 12l9 9M17 18l2-2M14 15l2-2"/></svg>
+                            Passkeys &amp; security
+                        </button>
+                        <button type="button" class="user-menu-item" role="menuitem" data-open-settings="preferences">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+                            Preferences
+                        </button>
+                        <div class="user-menu-sep"></div>
+                        <button type="button" class="user-menu-item user-menu-danger" role="menuitem" id="user-menu-signout">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                            Sign out
+                        </button>
                     </div>
                 </div>
                 <a href="/" class="sidebar-link">
@@ -1032,6 +1084,83 @@
                             <span class="modal-footer-spacer"></span>
                             <button class="btn-secondary" id="doc-editor-cancel">Cancel</button>
                             <button class="btn-primary" id="doc-editor-save">Save changes</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: Settings (opened from the user menu) -->
+            <section id="sec-settings" class="content-section">
+                <div class="settings-layout">
+                    <nav class="settings-nav" id="settings-nav" aria-label="Settings">
+                        <button type="button" class="settings-tab active" data-settings-tab="account">Account</button>
+                        <button type="button" class="settings-tab" data-settings-tab="security">Passkeys &amp; security</button>
+                        <button type="button" class="settings-tab" data-settings-tab="preferences">Preferences</button>
+                    </nav>
+
+                    <div class="settings-body">
+                        <!-- Account -->
+                        <div class="settings-panel active" data-settings-panel="account">
+                            <div class="banner-creator">
+                                <div class="card-head"><h3>Account</h3><p class="subtle-text">The admin account you are signed in with.</p></div>
+                                <dl class="settings-facts">
+                                    <div><dt>Name</dt><dd id="set-name">–</dd></div>
+                                    <div><dt>Email</dt><dd id="set-email">–</dd></div>
+                                    <div><dt>Admin UID</dt><dd><code id="set-uid">–</code> <button type="button" class="btn-ghost btn-sm" id="set-copy-uid">Copy</button></dd></div>
+                                    <div><dt>Passkeys</dt><dd id="set-passkey-count">–</dd></div>
+                                </dl>
+                                <div class="form-actions">
+                                    <button type="button" class="btn-danger" id="set-signout">Sign out</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Passkeys & security -->
+                        <div class="settings-panel" data-settings-panel="security">
+                            <div class="banner-creator">
+                                <div class="card-head">
+                                    <h3>Passkeys</h3>
+                                    <p class="subtle-text">Sign in with your fingerprint, face or device PIN instead of typing your UID and password.</p>
+                                </div>
+
+                                <div id="passkey-unsupported" class="empty-inline" hidden>This browser or device does not support passkeys.</div>
+
+                                <div id="passkey-list" class="passkey-list"><div class="loading-placeholder">Loading…</div></div>
+
+                                <div class="passkey-add" id="passkey-add">
+                                    <div class="form-field">
+                                        <label for="passkey-name">Name this passkey</label>
+                                        <input type="text" id="passkey-name" maxlength="60" placeholder="e.g. MacBook Touch ID" autocomplete="off">
+                                    </div>
+                                    <button type="button" class="btn-primary" id="passkey-add-btn">Add a passkey</button>
+                                </div>
+                                <p class="subtle-text passkey-note">Passkeys stay on your device or in your password manager. GlitchRealm only stores a public key.</p>
+                            </div>
+                        </div>
+
+                        <!-- Preferences -->
+                        <div class="settings-panel" data-settings-panel="preferences">
+                            <div class="banner-creator">
+                                <div class="card-head"><h3>Preferences</h3><p class="subtle-text">Saved in this browser only.</p></div>
+                                <div class="toggle-row">
+                                    <label class="switch">
+                                        <input type="checkbox" id="pref-compact">
+                                        <span class="switch-track"></span>
+                                        <span class="switch-label">Compact density</span>
+                                    </label>
+                                    <span class="subtle-text">Tighter rows and tables to fit more on screen.</span>
+                                </div>
+                                <div class="form-field pref-field">
+                                    <label for="pref-start">Open on after sign-in</label>
+                                    <select id="pref-start">
+                                        <option value="dashboard">Dashboard</option>
+                                        <option value="analytics">Analytics</option>
+                                        <option value="games">Game Submissions</option>
+                                        <option value="reviews">Reviews</option>
+                                        <option value="reports">Reports</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

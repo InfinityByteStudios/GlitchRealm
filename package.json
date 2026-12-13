@@ -1,0 +1,17 @@
+{
+  "name": "glitchrealm-admin",
+  "private": true,
+  "type": "module",
+  "description": "GlitchRealm admin console",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.4",
+    "@netlify/functions": "^7.0.0",
+    "@simplewebauthn/server": "^14.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}
