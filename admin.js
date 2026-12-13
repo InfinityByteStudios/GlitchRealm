@@ -94,6 +94,7 @@ async function loadAdminUids() {
 }
 
 let currentUser = null;
+let showSection = () => {};
 let cachedData = {};
 
 // ================================================================
@@ -113,8 +114,51 @@ async function init() {
     if (loginForm && !loginForm.hasAttribute('onsubmit')) {
         loginForm.addEventListener('submit', handleLogin);
     }
+    setupLoginPasskey();
+    const uidField = document.getElementById('login-uid');
+    if (uidField) {
+        uidField.addEventListener('input', syncEmailField);
+        syncEmailField();
+    }
     await loadAdminUids();
     await waitForFirebase();
+}
+
+// ----------------------------------------------------------------
+// Remembered sign-in emails
+// The UID -> email lookup in Firestore is blocked for signed-out visitors by
+// security rules, so it can never work before login. Instead we remember the
+// email on this device after the first successful sign-in.
+// ----------------------------------------------------------------
+const EMAIL_CACHE_PREFIX = 'gr_admin_email:';
+
+function getRememberedEmail(uid) {
+    try { return localStorage.getItem(EMAIL_CACHE_PREFIX + uid) || ''; } catch (e) { return ''; }
+}
+
+function rememberEmail(uid, email) {
+    try { localStorage.setItem(EMAIL_CACHE_PREFIX + uid, email); } catch (e) { /* storage unavailable */ }
+}
+
+function forgetEmail(uid) {
+    try { localStorage.removeItem(EMAIL_CACHE_PREFIX + uid); } catch (e) { /* storage unavailable */ }
+}
+
+// Show the email field only when this device doesn't know the email for the typed UID.
+function syncEmailField() {
+    const uidEl = document.getElementById('login-uid');
+    const field = document.getElementById('login-email-field');
+    if (!uidEl || !field) return;
+    const uid = uidEl.value.trim();
+    const known = uid && getRememberedEmail(uid);
+    field.style.display = (uid.length >= 20 && !known) ? 'flex' : 'none';
+}
+
+function setLoginBusy(busy) {
+    const btn = document.getElementById('login-btn');
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.textContent = busy ? 'Signing in…' : 'Sign in';
 }
 
 function handleLogin(e) {
@@ -138,40 +182,38 @@ function handleLogin(e) {
         return;
     }
 
+    setLoginBusy(true);
+
     (async () => {
         try {
             // Ensure Firebase helpers are ready
             await waitForFirebase();
 
-            // Lookup the user's email from the users collection (doc id = uid)
-            let email = null;
-            try {
-                const userDocSnap = await window.firestoreGetDoc(docRef('users', uidInput));
-                if (userDocSnap && userDocSnap.exists && userDocSnap.exists()) {
-                    const userData = userDocSnap.data();
-                    email = userData && (userData.email || userData.emailAddress || userData.email_address);
-                } else {
-                    // Not found — we'll fallback to asking for email
+            // Email priority: typed in the form > remembered on this device > Firestore lookup
+            const typedEmail = (document.getElementById('login-email') && document.getElementById('login-email').value.trim()) || '';
+            let email = typedEmail || getRememberedEmail(uidInput);
+
+            if (!email) {
+                try {
+                    const userDocSnap = await window.firestoreGetDoc(docRef('users', uidInput));
+                    if (userDocSnap && userDocSnap.exists && userDocSnap.exists()) {
+                        const userData = userDocSnap.data();
+                        email = userData && (userData.email || userData.emailAddress || userData.email_address);
+                    }
+                } catch (lookupErr) {
+                    // Expected while signed out: Firestore rules block the read.
                     email = null;
                 }
-            } catch (lookupErr) {
-                // Firestore read may be blocked by security rules if unauthenticated.
-                // Fall back to asking the admin for their email so we can sign in.
-                console.warn('UID lookup failed (may be permission issue), falling back to email input', lookupErr);
-                email = null;
             }
 
-            // If we couldn't derive email from UID, require the email input from the user
             if (!email) {
-                // Reveal email input field in the login form
-                try { document.getElementById('login-email-field').style.display = 'block'; } catch(e){}
-                const providedEmail = (document.getElementById('login-email') && document.getElementById('login-email').value.trim()) || '';
-                if (!providedEmail) {
-                    errorEl.textContent = 'Unable to look up email for this UID. Please enter the admin email below and try again.';
-                    errorEl.style.display = 'block';
-                    return;
-                }
-                email = providedEmail;
+                const field = document.getElementById('login-email-field');
+                if (field) field.style.display = 'flex';
+                const emailInput = document.getElementById('login-email');
+                if (emailInput) emailInput.focus();
+                errorEl.textContent = 'First time on this device: enter your admin email once. It will be remembered for next time.';
+                errorEl.style.display = 'block';
+                return;
             }
 
             // Import signInWithEmailAndPassword dynamically (Firebase auth helper)
@@ -186,28 +228,91 @@ function handleLogin(e) {
             if (!activeUser || !DEV_UIDS.has(activeUser.uid)) {
                 // Unexpected: sign-in succeeded but user isn't in DEV_UIDS
                 try { await signOut(window.firebaseAuth); } catch(e){}
+                forgetEmail(uidInput);
                 errorEl.textContent = 'Signed in but not authorized as admin.';
                 errorEl.style.display = 'block';
                 return;
             }
 
-            // Authenticated and authorized — show admin UI
-            currentUser = { uid: activeUser.uid, email: activeUser.email };
-            document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('access-denied').style.display = 'none';
-            document.getElementById('admin-panel').style.display = 'flex';
-            document.getElementById('admin-name').textContent = activeUser.displayName || 'Admin';
-            document.getElementById('admin-avatar').textContent = (activeUser.displayName || 'A').charAt(0).toUpperCase();
+            // Only remember the email once it is proven to belong to this admin UID
+            if (activeUser.uid === uidInput) rememberEmail(uidInput, email);
 
-            setupNavigation();
-            loadDashboard();
+            // Authenticated and authorized — show admin UI
+            completeLogin(activeUser, email);
 
         } catch (err) {
             console.error('Login error:', err);
-            errorEl.textContent = err && err.message ? err.message : 'Authentication failed.';
+            const code = err && err.code;
+            if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-email') {
+                // A stale remembered email would keep failing silently, so drop it.
+                forgetEmail(uidInput);
+                syncEmailField();
+                errorEl.textContent = 'Email or password is incorrect. Check the email below and try again.';
+                const field = document.getElementById('login-email-field');
+                if (field) field.style.display = 'flex';
+            } else {
+                errorEl.textContent = err && err.message ? err.message : 'Authentication failed.';
+            }
             errorEl.style.display = 'block';
+        } finally {
+            setLoginBusy(false);
         }
     })();
+}
+
+// ----------------------------------------------------------------
+// Post-login: shared by password sign-in and passkey sign-in
+// ----------------------------------------------------------------
+let appStarted = false;
+
+function completeLogin(activeUser, knownEmail) {
+    currentUser = { uid: activeUser.uid, email: activeUser.email || knownEmail || getRememberedEmail(activeUser.uid) || '' };
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('access-denied').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'flex';
+    setAdminIdentity(activeUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Admin'));
+
+    if (!appStarted) {
+        appStarted = true;
+        setupNavigation();
+        setupUserMenu();
+        setupSettings();
+    }
+    loadDashboard();
+
+    const start = getPref('gr_admin_start', 'dashboard');
+    if (start && start !== 'dashboard') {
+        const nav = document.querySelector(`.nav-item[data-section="${start}"]`);
+        if (nav) nav.click();
+    }
+
+    // Passkey sessions have no email/display name on the token, so fill them in from the profile.
+    if (!activeUser.displayName) loadAdminProfile(activeUser.uid);
+}
+
+function setAdminIdentity(name) {
+    const display = name || 'Admin';
+    document.getElementById('admin-name').textContent = display;
+    document.getElementById('admin-avatar').textContent = display.charAt(0).toUpperCase();
+    const menuName = document.getElementById('user-menu-name');
+    if (menuName) menuName.textContent = display;
+    const menuEmail = document.getElementById('user-menu-email');
+    if (menuEmail) menuEmail.textContent = (currentUser && currentUser.email) || '';
+}
+
+async function loadAdminProfile(uid) {
+    try {
+        const snap = await window.firestoreGetDoc(docRef('users', uid));
+        if (!snap || !snap.exists || !snap.exists()) return;
+        const d = snap.data() || {};
+        const name = d.displayName || d.username || d.name;
+        if (d.email && currentUser && !currentUser.email) currentUser.email = d.email;
+        if (name) setAdminIdentity(String(name));
+        else setAdminIdentity(document.getElementById('admin-name').textContent);
+        fillAccountFacts();
+    } catch (e) {
+        // Profile is optional; keep the generic name.
+    }
 }
 
 // ================================================================
@@ -289,7 +394,8 @@ function setupNavigation() {
         'staff-status': 'Staff Status',
         maintenance: 'Maintenance',
         database: 'Database Browser',
-        effects: 'Seasonal Effects'
+        effects: 'Seasonal Effects',
+        settings: 'Settings'
     };
 
     const sectionDescs = {
@@ -304,29 +410,33 @@ function setupNavigation() {
         'staff-status': 'The system status shown on the Support page.',
         maintenance: 'Temporarily redirect visitors to a maintenance page.',
         database: 'Browse and edit raw Firestore documents.',
-        effects: 'Falling particle effects shown across the site.'
+        effects: 'Falling particle effects shown across the site.',
+        settings: 'Your account, passkeys and personal preferences.'
     };
     const sectionDesc = document.getElementById('section-desc');
     const sidebar = document.querySelector('.sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
 
+    function activate(target) {
+        const nav = document.querySelector(`.nav-item[data-section="${target}"]`);
+        navItems.forEach(n => n.classList.remove('active'));
+        if (nav) nav.classList.add('active');
+        sections.forEach(s => s.classList.remove('active'));
+        document.getElementById(`sec-${target}`).classList.add('active');
+        sectionTitle.textContent = sectionNames[target] || target;
+        if (sectionDesc) sectionDesc.textContent = sectionDescs[target] || '';
+
+        // Close mobile sidebar
+        sidebar.classList.remove('open');
+        window.scrollTo(0, 0);
+
+        // Load section data
+        loadSection(target);
+    }
+    showSection = activate;
+
     navItems.forEach(item => {
-        item.addEventListener('click', () => {
-            const target = item.dataset.section;
-            navItems.forEach(n => n.classList.remove('active'));
-            item.classList.add('active');
-            sections.forEach(s => s.classList.remove('active'));
-            document.getElementById(`sec-${target}`).classList.add('active');
-            sectionTitle.textContent = sectionNames[target] || target;
-            if (sectionDesc) sectionDesc.textContent = sectionDescs[target] || '';
-
-            // Close mobile sidebar
-            sidebar.classList.remove('open');
-            window.scrollTo(0, 0);
-
-            // Load section data
-            loadSection(target);
-        });
+        item.addEventListener('click', () => activate(item.dataset.section));
     });
 
     // Mobile toggle
@@ -355,6 +465,7 @@ function setupNavigation() {
         cachedData = {};
         const activeNav = document.querySelector('.nav-item.active');
         if (activeNav) loadSection(activeNav.dataset.section);
+        else if (document.getElementById('sec-settings').classList.contains('active')) loadSettings();
         showToast('Data refreshed', 'info');
     });
 
@@ -433,6 +544,7 @@ function loadSection(name) {
         case 'staff-status': loadStaffStatus(); break;
         case 'maintenance': loadMaintenance(); break;
         case 'effects': loadEffects(); break;
+        case 'settings': loadSettings(); break;
     }
 }
 
@@ -1140,9 +1252,9 @@ window.deleteItem = async function(collectionName, id, name) {
 // STAFF STATUS
 // ================================================================
 const STAFF_STATUS_COLORS = {
-    operational: { bg: '#00ff00', label: 'Operational' },
-    degraded: { bg: '#ffaa00', label: 'Degraded' },
-    down: { bg: '#ff0000', label: 'Down' }
+    operational: { bg: '#17703f', label: 'Operational' },
+    degraded: { bg: '#b87000', label: 'Degraded' },
+    down: { bg: '#c0261a', label: 'Down' }
 };
 
 async function loadStaffStatus() {
@@ -1224,7 +1336,7 @@ async function saveStaffStatus() {
         console.error('Failed to save staff status:', err);
         showToast('Save failed: ' + err.message, 'error');
         savingEl.textContent = 'Save failed.';
-        savingEl.style.color = '#ff4757';
+        savingEl.style.color = '#c0261a';
     }
 }
 
@@ -1377,7 +1489,7 @@ document.getElementById('maint-save-btn').addEventListener('click', async () => 
     } catch (err) {
         showToast('Save failed: ' + err.message, 'error');
         statusEl.textContent = 'Save failed.';
-        statusEl.style.color = '#ff4757';
+        statusEl.style.color = '#c0261a';
     }
 });
 
@@ -1747,7 +1859,7 @@ document.getElementById('fx-save-btn').addEventListener('click', async () => {
     } catch (err) {
         showToast('Save failed: ' + err.message, 'error');
         statusEl.textContent = 'Save failed.';
-        statusEl.style.color = '#ff4757';
+        statusEl.style.color = '#c0261a';
     }
 });
 
@@ -2121,7 +2233,7 @@ async function saveModerationConfig() {
     } catch (err) {
         console.error('Failed to save moderation config:', err);
         statusEl.textContent = 'Save failed.';
-        statusEl.style.color = '#ff4757';
+        statusEl.style.color = '#c0261a';
         showToast('Save failed: ' + err.message, 'error');
     }
 }
@@ -2302,6 +2414,371 @@ function renderReviewsStats() {
     }
     parts.push('<div class="recent-item rev-abuse-note"><span class="recent-item-meta">Rate-limit counters live in <code>review_rate_limits</code> (server-only) and are not readable here. Only pre-hashed IP prefixes are shown — raw IPs are never stored or displayed.</span></div>');
     abuseEl.innerHTML = parts.join('');
+}
+
+// ================================================================
+// USER MENU + SETTINGS
+// ================================================================
+function getPref(key, fallback) {
+    try { const v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; }
+}
+
+function setPref(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable */ }
+}
+
+function applyDensity() {
+    if (!document.body) return;
+    document.body.classList.toggle('density-compact', getPref('gr_admin_compact', '0') === '1');
+}
+applyDensity();
+
+async function signOutAdmin() {
+    try {
+        const authMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+        await authMod.signOut(window.firebaseAuth);
+    } catch (e) {
+        console.warn('Sign out failed', e);
+    }
+    window.location.reload();
+}
+
+function setupUserMenu() {
+    const btn = document.getElementById('admin-user-btn');
+    const menu = document.getElementById('user-menu');
+    if (!btn || !menu) return;
+
+    const close = (refocus) => {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        if (refocus) btn.focus();
+    };
+    const open = () => {
+        menu.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        const first = menu.querySelector('.user-menu-item');
+        if (first) first.focus();
+    };
+
+    btn.addEventListener('click', () => (menu.hidden ? open() : close(false)));
+    document.addEventListener('click', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) close(false);
+    });
+    document.addEventListener('keydown', (e) => {
+        if (menu.hidden) return;
+        if (e.key === 'Escape') { close(true); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const items = Array.from(menu.querySelectorAll('.user-menu-item'));
+            const i = items.indexOf(document.activeElement);
+            const next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+            items[next].focus();
+        }
+    });
+
+    menu.querySelectorAll('[data-open-settings]').forEach(item => {
+        item.addEventListener('click', () => {
+            close(false);
+            openSettings(item.dataset.openSettings);
+        });
+    });
+    document.getElementById('user-menu-signout').addEventListener('click', signOutAdmin);
+}
+
+function openSettings(tab) {
+    showSection('settings');
+    switchSettingsTab(tab || 'account');
+}
+
+function switchSettingsTab(tab) {
+    document.querySelectorAll('#settings-nav .settings-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.settingsTab === tab);
+    });
+    document.querySelectorAll('.settings-panel').forEach(p => {
+        p.classList.toggle('active', p.dataset.settingsPanel === tab);
+    });
+    if (tab === 'security') loadPasskeys();
+}
+
+function fillAccountFacts() {
+    const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+    const name = (user && user.displayName) || document.getElementById('admin-name').textContent || 'Admin';
+    const email = (currentUser && currentUser.email) || (user && user.email) || '';
+    document.getElementById('set-name').textContent = name;
+    document.getElementById('set-email').textContent = email || 'Not available for passkey sign-ins';
+    document.getElementById('set-uid').textContent = (currentUser && currentUser.uid) || '–';
+    const menuEmail = document.getElementById('user-menu-email');
+    if (menuEmail) menuEmail.textContent = email;
+}
+
+function loadSettings() {
+    fillAccountFacts();
+    const active = document.querySelector('#settings-nav .settings-tab.active');
+    if (active && active.dataset.settingsTab === 'security') loadPasskeys();
+    else if (passkeysSupported()) refreshPasskeyCount();
+    document.getElementById('pref-compact').checked = getPref('gr_admin_compact', '0') === '1';
+    document.getElementById('pref-start').value = getPref('gr_admin_start', 'dashboard');
+}
+
+function setupSettings() {
+    document.querySelectorAll('#settings-nav .settings-tab').forEach(b => {
+        b.addEventListener('click', () => switchSettingsTab(b.dataset.settingsTab));
+    });
+
+    document.getElementById('set-signout').addEventListener('click', signOutAdmin);
+    document.getElementById('set-copy-uid').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText((currentUser && currentUser.uid) || '');
+            showToast('UID copied', 'info');
+        } catch (e) {
+            showToast('Could not copy the UID', 'error');
+        }
+    });
+
+    document.getElementById('pref-compact').addEventListener('change', (e) => {
+        setPref('gr_admin_compact', e.target.checked ? '1' : '0');
+        applyDensity();
+    });
+    document.getElementById('pref-start').addEventListener('change', (e) => {
+        setPref('gr_admin_start', e.target.value);
+        showToast('Saved', 'info');
+    });
+
+    document.getElementById('passkey-add-btn').addEventListener('click', addPasskey);
+    document.getElementById('passkey-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); addPasskey(); }
+    });
+    document.getElementById('passkey-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-passkey]');
+        if (btn) removePasskey(btn.dataset.removePasskey, btn.dataset.name || 'this passkey');
+    });
+}
+
+// ================================================================
+// PASSKEYS (WebAuthn). The server lives in netlify/functions/passkey.mts
+// ================================================================
+function passkeysSupported() {
+    return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext);
+}
+
+function b64uToBuf(str) {
+    const s = String(str).replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(s + '='.repeat((4 - (s.length % 4)) % 4));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+}
+
+function bufToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function creationOptionsFromJSON(o) {
+    return {
+        ...o,
+        challenge: b64uToBuf(o.challenge),
+        user: { ...o.user, id: b64uToBuf(o.user.id) },
+        excludeCredentials: (o.excludeCredentials || []).map(c => ({ ...c, id: b64uToBuf(c.id) }))
+    };
+}
+
+function requestOptionsFromJSON(o) {
+    return {
+        ...o,
+        challenge: b64uToBuf(o.challenge),
+        allowCredentials: (o.allowCredentials || []).map(c => ({ ...c, id: b64uToBuf(c.id) }))
+    };
+}
+
+function attestationToJSON(cred) {
+    return {
+        id: cred.id,
+        rawId: bufToB64u(cred.rawId),
+        type: cred.type,
+        authenticatorAttachment: cred.authenticatorAttachment || undefined,
+        clientExtensionResults: cred.getClientExtensionResults(),
+        response: {
+            clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+            attestationObject: bufToB64u(cred.response.attestationObject),
+            transports: typeof cred.response.getTransports === 'function' ? cred.response.getTransports() : []
+        }
+    };
+}
+
+function assertionToJSON(cred) {
+    return {
+        id: cred.id,
+        rawId: bufToB64u(cred.rawId),
+        type: cred.type,
+        authenticatorAttachment: cred.authenticatorAttachment || undefined,
+        clientExtensionResults: cred.getClientExtensionResults(),
+        response: {
+            clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+            authenticatorData: bufToB64u(cred.response.authenticatorData),
+            signature: bufToB64u(cred.response.signature),
+            userHandle: cred.response.userHandle ? bufToB64u(cred.response.userHandle) : undefined
+        }
+    };
+}
+
+async function passkeyApi(path, body, auth) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth) {
+        const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+        if (!user) throw new Error('Sign in again to continue.');
+        headers.Authorization = 'Bearer ' + await user.getIdToken();
+    }
+    let res;
+    try {
+        res = await fetch('/api/passkey/' + path, { method: 'POST', headers, body: JSON.stringify(body || {}) });
+    } catch (e) {
+        throw new Error('Could not reach the server. Check your connection and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+    return data;
+}
+
+function passkeyErrorMessage(err, fallback) {
+    if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) return 'The passkey prompt was cancelled or timed out.';
+    if (err && err.name === 'InvalidStateError') return 'This device already has a passkey for your account.';
+    return (err && err.message) || fallback;
+}
+
+async function loginWithPasskey() {
+    const btn = document.getElementById('login-passkey-btn');
+    const label = document.getElementById('login-passkey-label');
+    const errorEl = document.getElementById('login-passkey-error');
+    errorEl.style.display = 'none';
+    btn.disabled = true;
+    label.textContent = 'Waiting for your passkey…';
+    try {
+        await waitForFirebase();
+        const { options, challengeId } = await passkeyApi('login/options', {});
+        const cred = await navigator.credentials.get({ publicKey: requestOptionsFromJSON(options) });
+        if (!cred) throw new Error('No passkey was selected.');
+        const { token } = await passkeyApi('login/verify', { challengeId, response: assertionToJSON(cred) });
+
+        const authMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+        await authMod.signInWithCustomToken(window.firebaseAuth, token);
+
+        const activeUser = window.firebaseAuth.currentUser;
+        if (!activeUser || !DEV_UIDS.has(activeUser.uid)) {
+            try { await authMod.signOut(window.firebaseAuth); } catch (e) {}
+            throw new Error('Signed in but not authorized as admin.');
+        }
+        completeLogin(activeUser);
+    } catch (err) {
+        console.error('Passkey sign-in failed', err);
+        errorEl.textContent = passkeyErrorMessage(err, 'Passkey sign-in failed.');
+        errorEl.style.display = 'block';
+    } finally {
+        btn.disabled = false;
+        label.textContent = 'Sign in with a passkey';
+    }
+}
+
+let cachedPasskeys = [];
+
+function renderPasskeys() {
+    const list = document.getElementById('passkey-list');
+    if (!cachedPasskeys.length) {
+        list.innerHTML = '<div class="empty-inline">No passkeys yet. Add one to sign in without your UID and password.</div>';
+    } else {
+        list.innerHTML = cachedPasskeys.map(p => {
+            const used = p.lastUsedAt ? 'Last used ' + formatDate(p.lastUsedAt) : 'Never used';
+            const kind = p.backedUp ? 'Synced' : (p.deviceType === 'multiDevice' ? 'Multi-device' : 'This device only');
+            return `
+                <div class="passkey-row">
+                    <div class="passkey-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="4"/><path d="M11 12l9 9M17 18l2-2M14 15l2-2"/></svg>
+                    </div>
+                    <div class="passkey-body">
+                        <div class="passkey-title">${escapeHTML(p.name)} <span class="pill pill-muted">${escapeHTML(kind)}</span></div>
+                        <div class="passkey-meta">Added ${escapeHTML(formatDate(p.createdAt))} · ${escapeHTML(used)}</div>
+                    </div>
+                    <button type="button" class="btn-danger btn-sm" data-remove-passkey="${escapeAttr(p.id)}" data-name="${escapeAttr(p.name)}">Remove</button>
+                </div>`;
+        }).join('');
+    }
+    document.getElementById('set-passkey-count').textContent =
+        cachedPasskeys.length ? cachedPasskeys.length + ' registered' : 'None yet';
+}
+
+async function refreshPasskeyCount() {
+    try {
+        const { passkeys } = await passkeyApi('list', {}, true);
+        cachedPasskeys = passkeys || [];
+        document.getElementById('set-passkey-count').textContent =
+            cachedPasskeys.length ? cachedPasskeys.length + ' registered' : 'None yet';
+    } catch (e) {
+        document.getElementById('set-passkey-count').textContent = 'Unavailable';
+    }
+}
+
+async function loadPasskeys() {
+    const list = document.getElementById('passkey-list');
+    const add = document.getElementById('passkey-add');
+    const unsupported = document.getElementById('passkey-unsupported');
+    const supported = passkeysSupported();
+    unsupported.hidden = supported;
+    add.hidden = !supported;
+    list.innerHTML = '<div class="loading-placeholder">Loading…</div>';
+    try {
+        const { passkeys } = await passkeyApi('list', {}, true);
+        cachedPasskeys = passkeys || [];
+        renderPasskeys();
+    } catch (err) {
+        list.innerHTML = `<div class="empty-state"><h3>Could not load passkeys</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+async function addPasskey() {
+    const btn = document.getElementById('passkey-add-btn');
+    const nameEl = document.getElementById('passkey-name');
+    btn.disabled = true;
+    btn.textContent = 'Waiting for your device…';
+    try {
+        const { options, challengeId } = await passkeyApi('register/options', {}, true);
+        const cred = await navigator.credentials.create({ publicKey: creationOptionsFromJSON(options) });
+        if (!cred) throw new Error('No passkey was created.');
+        await passkeyApi('register/verify', {
+            challengeId,
+            name: nameEl.value.trim(),
+            response: attestationToJSON(cred)
+        }, true);
+        nameEl.value = '';
+        showToast('Passkey added. You can now sign in with it.');
+        await loadPasskeys();
+    } catch (err) {
+        console.error('Add passkey failed', err);
+        showToast(passkeyErrorMessage(err, 'Could not add the passkey.'), 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Add a passkey';
+    }
+}
+
+async function removePasskey(id, name) {
+    if (!confirm('Remove "' + name + '"? You will no longer be able to sign in with it.')) return;
+    try {
+        await passkeyApi('remove', { id }, true);
+        showToast('Passkey removed');
+        await loadPasskeys();
+    } catch (err) {
+        showToast(err.message || 'Could not remove the passkey.', 'error');
+    }
+}
+
+function setupLoginPasskey() {
+    const block = document.getElementById('login-passkey-block');
+    const btn = document.getElementById('login-passkey-btn');
+    if (!block || !btn || !passkeysSupported()) return;
+    block.hidden = false;
+    btn.addEventListener('click', loginWithPasskey);
 }
 
 // Only attach the submit listener if the form does NOT already have

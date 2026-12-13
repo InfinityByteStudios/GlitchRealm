@@ -644,14 +644,14 @@ function renderTraffic(res) {
         '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Traffic over the selected range" preserveAspectRatio="xMidYMid meet">' +
             '<defs>' +
                 '<linearGradient id="an-fill-pv" x1="0" y1="0" x2="0" y2="1">' +
-                    '<stop offset="0%" stop-color="#00fff9" stop-opacity="0.28"/>' +
-                    '<stop offset="100%" stop-color="#00fff9" stop-opacity="0.02"/>' +
+                    '<stop offset="0%" stop-color="#c93a17" stop-opacity="0.28"/>' +
+                    '<stop offset="100%" stop-color="#c93a17" stop-opacity="0.02"/>' +
                 '</linearGradient>' +
             '</defs>' +
             grid +
             (areaPath ? '<path d="' + areaPath + '" fill="url(#an-fill-pv)" stroke="none"/>' : '') +
-            '<path d="' + linePath(pv) + '" fill="none" stroke="#00fff9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
-            '<path d="' + linePath(vi) + '" fill="none" stroke="#4cc3ff" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>' +
+            '<path d="' + linePath(pv) + '" fill="none" stroke="#c93a17" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+            '<path d="' + linePath(vi) + '" fill="none" stroke="#15181c" stroke-width="1.5" stroke-dasharray="4 3" stroke-linejoin="round"/>' +
             dots(pv, 'Pageviews', 'an-dot-pv') +
             dots(vi, 'Visitors', 'an-dot-vi') +
             xLabels +
@@ -674,8 +674,8 @@ function renderTraffic(res) {
     panelContent(el,
         svg +
         '<div class="an-legend">' +
-            '<span><span class="swatch" style="background:#00fff9"></span>Pageviews</span>' +
-            '<span><span class="swatch" style="background:#4cc3ff"></span>Visitors</span>' +
+            '<span><span class="swatch" style="background:#c93a17"></span>Pageviews</span>' +
+            '<span><span class="swatch" style="background:#15181c"></span>Visitors</span>' +
         '</div>' +
         '<details class="an-chart-table"><summary>Data table</summary>' + rows + '</details>'
     );
