@@ -1484,6 +1484,73 @@
             white-space: nowrap;
         }
 
+        /* "Know More" toggle inside the submission banner */
+        .submit-cta-more {
+            flex: 0 0 100%;
+            width: 100%;
+            text-align: left;
+        }
+
+        .submit-cta-more > summary {
+            display: block;
+            cursor: pointer;
+            list-style: none;
+            text-align: center;
+            padding: 6px 14px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--primary-cyan);
+            border: 1px solid rgba(0, 255, 249, 0.35);
+            border-radius: 6px;
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .submit-cta-more > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .submit-cta-more > summary::after {
+            content: '\25B8';
+            display: inline-block;
+            margin-left: 8px;
+            transition: transform 0.2s ease;
+        }
+
+        .submit-cta-more[open] > summary::after {
+            transform: rotate(90deg);
+        }
+
+        .submit-cta-more > summary:hover,
+        .submit-cta-more > summary:focus-visible {
+            outline: none;
+            background: rgba(0, 255, 249, 0.1);
+            box-shadow: 0 0 14px -4px rgba(0, 255, 249, 0.6);
+        }
+
+        .submit-cta-more .games-intro {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0, 255, 249, 0.18);
+            color: var(--gray-300, #b8c4cc);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .submit-cta-more .games-intro p {
+            margin: 0 0 10px;
+        }
+
+        .submit-cta-more .games-intro p:last-child {
+            margin-bottom: 0;
+        }
+
+        .submit-cta-more .games-intro a {
+            color: var(--primary-cyan);
+        }
+
         @media (max-width: 600px) {
             .submit-cta {
                 flex-direction: column;
@@ -1521,17 +1588,15 @@
                     <a class="btn btn-secondary submit-cta-btn" href="https://submit-game.forms.glitchrealm.ca/" target="_blank" rel="noopener noreferrer">
                         Submit Your Game
                     </a>
-                </div>
-            </div>
-        </section>
-
-        <section class="games-intro-section">
-            <div class="container">
-                <div class="games-intro">
-                    <p>GlitchRealm is a curated library of free browser games. Everything here runs on the open web: there is no client to install, no store account and no launcher update between you and the game. Pick a card, read its page, and press Play.</p>
-                    <p>The catalogue mixes original in-house titles with community submissions. You will find arcade shooters, first-person action, strategy, survival, horror, incremental and text-based games. Each game page lists the developer, genre, platform, controls, a short strategy section and answers to the questions players ask most, so you can judge whether a game suits you before you launch it.</p>
-                    <p>Every game is reviewed by a person before it appears. That does not mean every game is for every player: tags and descriptions are there to help you choose, and the <a href="/guides">guides</a> explain controls, performance and troubleshooting if something does not work. Games that need a keyboard say so; games built for touch say that too.</p>
-                    <p>New titles are added as they pass review. If you build browser games, the <a href="https://submit-game.forms.glitchrealm.ca/">submission form</a> is open, and the <a href="https://legal.glitchrealm.ca/submission-policy">submission policy</a> explains what reviewers look for.</p>
+                    <details class="submit-cta-more">
+                        <summary>Know More</summary>
+                        <div class="games-intro">
+                            <p>GlitchRealm is a curated library of free browser games. Everything here runs on the open web: there is no client to install, no store account and no launcher update between you and the game. Pick a card, read its page, and press Play.</p>
+                            <p>The catalogue mixes original in-house titles with community submissions. You will find arcade shooters, first-person action, strategy, survival, horror, incremental and text-based games. Each game page lists the developer, genre, platform, controls, a short strategy section and answers to the questions players ask most, so you can judge whether a game suits you before you launch it.</p>
+                            <p>Every game is reviewed by a person before it appears. That does not mean every game is for every player: tags and descriptions are there to help you choose, and the <a href="/guides">guides</a> explain controls, performance and troubleshooting if something does not work. Games that need a keyboard say so; games built for touch say that too.</p>
+                            <p>New titles are added as they pass review. If you build browser games, the <a href="https://submit-game.forms.glitchrealm.ca/">submission form</a> is open, and the <a href="https://legal.glitchrealm.ca/submission-policy">submission policy</a> explains what reviewers look for.</p>
+                        </div>
+                    </details>
                 </div>
             </div>
         </section>
