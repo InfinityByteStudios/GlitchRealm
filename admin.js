@@ -284,6 +284,7 @@ function completeLogin(activeUser, knownEmail) {
         setupUserMenu();
         setupSettings();
         setupCatalogAndAudit();
+        setupDeploys();
     }
     loadDashboard();
 
@@ -403,6 +404,7 @@ function setupNavigation() {
         database: 'Database Browser',
         effects: 'Seasonal Effects',
         audit: 'Audit Log',
+        deploys: 'Deploys',
         settings: 'Settings'
     };
 
@@ -420,6 +422,7 @@ function setupNavigation() {
         database: 'Browse and edit raw Firestore documents.',
         effects: 'Falling particle effects shown across the site.',
         audit: 'A read-only record of who changed what in the admin console, and when.',
+        deploys: 'Start a production build of the live site and check its status.',
         settings: 'Your account, passkeys and personal preferences.'
     };
     const sectionDesc = document.getElementById('section-desc');
@@ -3537,6 +3540,49 @@ function bindModal(overlayId, closeIds, closeFn) {
     const overlay = document.getElementById(overlayId);
     closeIds.forEach(id => document.getElementById(id).addEventListener('click', closeFn));
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeFn(); });
+}
+
+// ================================================================
+// DEPLOYS
+// Starts a production build through the server-side trigger. The build hook URL never reaches
+// the browser; this only calls our own endpoint with the admin's Firebase ID token.
+// ================================================================
+function setupDeploys() {
+    const btn = document.getElementById('deploy-trigger-btn');
+    if (btn) btn.addEventListener('click', triggerProductionDeploy);
+}
+
+async function triggerProductionDeploy() {
+    const btn = document.getElementById('deploy-trigger-btn');
+    const status = document.getElementById('deploy-trigger-status');
+    if (!confirm('Start a new production deploy of the live site? It rebuilds from the latest commit on the production branch.')) return;
+
+    btn.disabled = true;
+    status.textContent = 'Starting deploy…';
+    try {
+        const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+        if (!user) throw new Error('Sign in again to continue.');
+        const res = await fetch('/api/admin/deploy/trigger', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + await user.getIdToken() }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+        status.textContent = data.message || 'Production deploy started.';
+        showToast('Production deploy started.', 'success');
+        recordAudit({
+            action: 'deploy.trigger',
+            targetType: 'site',
+            targetId: 'production',
+            targetLabel: 'Production deploy',
+            summary: 'Started a production deploy from the admin console'
+        });
+    } catch (err) {
+        status.textContent = err.message;
+        showToast('Deploy failed: ' + err.message, 'error');
+    } finally {
+        btn.disabled = false;
+    }
 }
 
 function setupCatalogAndAudit() {
