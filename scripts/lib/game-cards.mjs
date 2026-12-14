@@ -118,7 +118,7 @@ export function buildNewestGameCard(game) {
     ? `<img src="${cover}"${coverSrcset} alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async" data-fallback-src="${PLACEHOLDER_ARTWORK}">`
     : '';
 
-  return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-slot="${game.featured === true ? 'featured' : 'newest'}" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
+  return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-slot="${game.featured === true ? 'featured' : 'newest'}" data-baked-id="${escapeAttr(game.id)}" data-cover-src="${escapeAttr(game.coverImageUrl || '')}" data-detail-path="${escapeAttr(game.detailPath)}">
                     <div class="featured-image" id="newest-game-image" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" ${coverStyle}>
                         <a class="featured-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;position:absolute;inset:0;z-index:1;">
                             ${coverImg}

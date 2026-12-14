@@ -243,7 +243,9 @@
             // The build baked this exact game (with its small thumbnail) into the
             // HTML — keep that image unless the newest game actually changed.
             const bakedId = imageDiv.dataset.bakedId;
-            const isSameBakedGame = bakedId && String(bakedId) === String(game.id) && imageDiv.style.backgroundImage;
+            // The same game can still have a new cover, so the baked image source must match too.
+            const isSameBakedGame = bakedId && String(bakedId) === String(game.id) && imageDiv.style.backgroundImage
+                && cardDiv.dataset.coverSrc === String(game.coverImageUrl || '');
 
             // The baked card already contains the title, description, play button
             // and a static /games/<slug>/ link. Leave that markup alone; only make
@@ -259,17 +261,24 @@
                 return;
             }
 
-            if (displayCover && !isSameBakedGame) {
+            if (!isSameBakedGame) {
                 // Cover URLs are already complete (usually percent-encoded by the
                 // submission pipeline). Do NOT re-encode them: encodeURI() re-encodes
                 // the '%' of existing %XX escapes (e.g. "%20" -> "%2520"), which breaks
                 // any cover whose filename contains spaces.
-                imageDiv.style.backgroundImage = `url("${displayCover.replace(/"/g, '%22')}")`;
+                // Always replace the image when the game changes: a game with no cover
+                // must not keep the baked image of the previous game.
+                if (displayCover) {
+                    imageDiv.style.backgroundImage = `url("${displayCover.replace(/"/g, '%22')}")`;
+                } else {
+                    imageDiv.style.backgroundImage = `url('/assets/icons/anonymous.png')`;
+                }
                 imageDiv.style.backgroundSize = 'cover';
                 imageDiv.style.backgroundPosition = 'center';
             }
 
             const detailUrl = `game-detail.html?id=${encodeURIComponent(game.id)}`;
+            cardDiv.dataset.coverSrc = String(game.coverImageUrl || '');
             infoDiv.innerHTML = `
                 <h3>${escapeHtml(game.title || 'Untitled Game')}</h3>
                 <p class="featured-description">${escapeHtml(game.description || 'No description available.')}</p>
@@ -369,6 +378,7 @@
                 // status + featured + featuredAt index; if that lookup fails, the
                 // newest game is shown as before.
                 let featuredDoc = null;
+                let featuredLookupFailed = false;
                 try {
                     const featuredSnapshot = await getDocs(query(
                         collection(db, 'game_submissions'),
@@ -379,7 +389,18 @@
                     ));
                     featuredDoc = featuredSnapshot.docs.find(d => !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
                 } catch (featuredErr) {
-                    console.warn('Featured game lookup failed; showing the newest game:', featuredErr);
+                    featuredLookupFailed = true;
+                    console.warn('Featured game lookup failed; keeping the last known featured game:', featuredErr);
+                }
+                // A failed lookup must not drop the featured game for this visit: reuse the
+                // featured game from the last successful render if it is still published.
+                if (!featuredDoc && featuredLookupFailed) {
+                    try {
+                        const last = JSON.parse(localStorage.getItem(NEWEST_GAME_CACHE_KEY) || 'null');
+                        if (last && last.featured === true) {
+                            featuredDoc = snapshot.docs.find(d => d.id === last.id && !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
+                        }
+                    } catch (e) {}
                 }
 
                 // Skip games excluded from the "Newest Game" slot

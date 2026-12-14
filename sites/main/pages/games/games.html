@@ -3770,9 +3770,11 @@
                     const data = d.data() || {};
                     if (data.status === 'published') list.push({ id: d.id, ...data });
                 });
+                // Newest first by publish date, the same order the build and the edge use.
+                // updatedAt is not used: featuring or editing a game would move it to the top.
                 list.sort((a, b) => {
-                    const at = (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0);
-                    const bt = (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0);
+                    const at = (a.createdAt?.toMillis?.() || 0);
+                    const bt = (b.createdAt?.toMillis?.() || 0);
                     return bt - at;
                 });
                 if (!tag) list.forEach(game => normaliseCatalogTags(game.tags).forEach(t => catalogTagsSeen.add(t)));

@@ -24,6 +24,7 @@ import {
   buildGameCard,
   buildNewestGameCard,
   elementEnd,
+  escapeAttr,
   FEATURED_GAME_IDS,
   newestSlotHeading,
   NEWEST_HEADING_PATTERN,
@@ -65,6 +66,7 @@ interface LiveGame {
   ageRating: string;
   developer: string;
   cover: string;
+  coverImageUrl: string; // original cover, compared with the baked card to spot a changed image
   coverSrcset: string;
   playUrl: string;
   badge: string | null;
@@ -124,6 +126,7 @@ function toLiveGame(row: Fields): LiveGame | null {
     ageRating: normaliseAgeRating(str(fields, "ageRating")),
     developer: publicCreatorName(str(fields, "ownerUsername")),
     cover: thumbnailUrl || str(fields, "coverImageUrl") || PLACEHOLDER_ARTWORK,
+    coverImageUrl: str(fields, "coverImageUrl"),
     coverSrcset: "",
     playUrl,
     badge: str(fields, "badge") || null,
@@ -208,8 +211,16 @@ async function fetchCatalog(): Promise<LiveCatalog | null> {
   if (!recent) return null;
   const games = [...recent.games];
   const ids = new Set(games.map((game) => game.id));
-  for (const game of featured?.games || []) {
-    if (!ids.has(game.id)) games.push(game);
+  if (featured) {
+    for (const game of featured.games) {
+      if (!ids.has(game.id)) games.push(game);
+    }
+  } else if (cache) {
+    // The featured lookup failed: keep the featured games from the last successful read
+    // so the featured slot does not flip back to the newest game on this request.
+    for (const game of cache.games) {
+      if (game.featured && !ids.has(game.id)) games.push(game);
+    }
   }
   games.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (!games.length) return null;
@@ -217,7 +228,8 @@ async function fetchCatalog(): Promise<LiveCatalog | null> {
     at: Date.now(),
     games,
     complete: recent.documents < PAGE_SIZE,
-    featuredKnown: featured !== null,
+    // With no lookup result, the last known featured games above still decide the slot.
+    featuredKnown: featured !== null || cache !== null,
   };
 }
 
@@ -265,11 +277,14 @@ function updateHomepage(html: string, catalog: LiveCatalog): string {
   const openingTag = html.slice(start, tagEnd);
   const bakedId = (openingTag.match(/data-baked-id="([^"]*)"/) || [])[1] || "";
   const bakedFeatured = openingTag.includes('data-slot="featured"');
+  // Same game is not enough: the baked card can show an older cover.
+  const bakedCover = (openingTag.match(/data-cover-src="([^"]*)"/) || [])[1] ?? null;
 
   const pick = pickHomeSlotGame(catalog.games);
   if (!pick) return html;
   const featured = pick.featured === true;
-  if (pick.id === bakedId && featured === bakedFeatured) return html;
+  const liveCover = escapeAttr(pick.coverImageUrl || "");
+  if (pick.id === bakedId && featured === bakedFeatured && bakedCover === liveCover) return html;
 
   const end = elementEnd(html, start, "div");
   if (end === -1) return html;
