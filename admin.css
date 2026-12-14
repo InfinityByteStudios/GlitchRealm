@@ -2035,6 +2035,11 @@ button:disabled,
 }
 .catalog-preview-banner { max-height: 90px; }
 
+/* Deploys */
+.deploy-status-badge { display: inline-block; margin: 4px 0 20px; }
+.deploy-status-badge img { display: block; height: 20px; width: auto; }
+.deploy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
 /* Audit log */
 .audit-controls { flex-wrap: wrap; }
 .audit-toolbar {
