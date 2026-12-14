@@ -1175,6 +1175,11 @@ export async function bakeContent(dist, root) {
   bakeGuidesIndex(dist, editorial);
   injectGameSlugRedirects(dist, games);
   writeGameRedirects(dist, games);
+  // id -> static page path, used by the dynamic /game-detail?id= page to forward old links.
+  write(
+    path.join(dist, 'assets', 'game-paths.json'),
+    JSON.stringify(Object.fromEntries(games.filter((game) => game.id && game.detailPath).map((game) => [game.id, game.detailPath])))
+  );
 
   applyHeadMetadata(dist, games);
   applyNoindex(dist);
