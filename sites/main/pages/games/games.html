@@ -3744,11 +3744,17 @@
             return document.querySelector('.game-cards');
         }
 
+        // In-house games are baked into the page but are not in Firestore, so the
+        // live list must never remove or replace their cards.
+        const IN_HOUSE_GAME_IDS = ['coderunner', 'bytesurge', 'neurocore'];
+        const isInHouseCard = (card) => IN_HOUSE_GAME_IDS.includes(card.dataset.game);
+
         /** Hides in-house and baked cards that do not match the active filters. */
         function applyStaticCardFilters() {
             const container = catalogContainer();
             if (!container) return;
-            container.querySelectorAll('.game-card:not(.is-submission)').forEach(card => {
+            container.querySelectorAll('.game-card:not(.is-submission), .game-card.is-submission[data-prerendered]').forEach(card => {
+                if (card.classList.contains('is-submission') && !isInHouseCard(card)) return;
                 const tagOk = !catalogFilter.tag || cardTags(card).includes(catalogFilter.tag);
                 const ratingOk = !catalogFilter.rating || cardRating(card) === catalogFilter.rating;
                 card.style.display = tagOk && ratingOk ? '' : 'none';
@@ -3787,15 +3793,18 @@
             // Never wipe rendered/baked cards without replacement data: crawler and
             // headless renders can receive an empty Firestore result. Filtered views
             // are allowed to become empty.
-            if (!list.length && !filtered && container.querySelector('.game-card.is-submission')) return;
+            if (!list.length && !filtered && Array.from(container.querySelectorAll('.game-card.is-submission')).some(c => !isInHouseCard(c))) return;
 
-            container.querySelectorAll('.game-card.is-submission, .catalog-empty').forEach(el => el.remove());
+            container.querySelectorAll('.game-card.is-submission, .catalog-empty').forEach(el => { if (!isInHouseCard(el)) el.remove(); });
 
             const thumbs = await coverThumbManifest;
             const frag = document.createDocumentFragment();
             for (const game of list) frag.appendChild(buildSubmissionCard(game, thumbs));
             const comingSoon = container.querySelector('.game-card.coming-soon');
-            if (comingSoon && comingSoon.parentNode === container) {
+            const lastInHouse = Array.from(container.querySelectorAll('.game-card.is-submission')).filter(isInHouseCard).pop();
+            if (lastInHouse && lastInHouse.parentNode === container) {
+                container.insertBefore(frag, lastInHouse.nextSibling);
+            } else if (comingSoon && comingSoon.parentNode === container) {
                 container.insertBefore(frag, comingSoon);
             } else {
                 container.appendChild(frag);
@@ -3804,7 +3813,7 @@
             applyStaticCardFilters();
             refreshTagOptions();
 
-            const visibleStatic = Array.from(container.querySelectorAll('.game-card:not(.is-submission)')).filter(c => c.style.display !== 'none').length;
+            const visibleStatic = Array.from(container.querySelectorAll('.game-card:not(.is-submission), .game-card.is-submission[data-prerendered]')).filter(c => !c.classList.contains('is-submission') || isInHouseCard(c)).filter(c => c.style.display !== 'none').length;
             if (!list.length && !visibleStatic) {
                 const empty = document.createElement('p');
                 empty.className = 'catalog-empty';

@@ -223,6 +223,9 @@
             .catch(() => ({}));
 
         function resolveCover(game, thumbs) {
+            // An explicit thumbnailUrl is the card image (same rule as the build).
+            const explicit = typeof game.thumbnailUrl === 'string' ? game.thumbnailUrl.trim() : '';
+            if (/^https:\/\/[^\s"'<>]+$/i.test(explicit) || /^\/(?!\/)[^\s"'<>]*$/.test(explicit)) return explicit;
             const original = typeof game.coverImageUrl === 'string' ? game.coverImageUrl : '';
             const thumb = original ? (thumbs || {})[original] : null;
             if (thumb && (thumb.w960 || thumb.w480)) return thumb.w960 || thumb.w480;
@@ -275,6 +278,11 @@
                 }
                 imageDiv.style.backgroundSize = 'cover';
                 imageDiv.style.backgroundPosition = 'center';
+                // The baked card also has an <img> (and link) layered over the background
+                // for the baked game; drop it so the previous game's cover cannot stay on top.
+                imageDiv.querySelectorAll('a.featured-image-link').forEach((el) => el.remove());
+                imageDiv.querySelectorAll('img.featured-logo-image').forEach((el) => el.remove());
+                imageDiv.dataset.bakedId = String(game.id);
             }
 
             const detailUrl = `game-detail.html?id=${encodeURIComponent(game.id)}`;
@@ -388,8 +396,19 @@
                         limit(5)
                     ));
                     featuredDoc = featuredSnapshot.docs.find(d => !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
+                    // Featured games without a featuredAt are missing from the ordered query;
+                    // pick them up from the published list (newest featuredAt first).
+                    if (!featuredDoc) {
+                        const ft = (d) => d.data()?.featuredAt?.toMillis?.() || 0;
+                        featuredDoc = snapshot.docs
+                            .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
+                            .sort((a, b) => ft(b) - ft(a))[0] || null;
+                    }
                 } catch (featuredErr) {
                     featuredLookupFailed = true;
+                    featuredDoc = snapshot.docs
+                        .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
+                        .sort((a, b) => (b.data()?.featuredAt?.toMillis?.() || 0) - (a.data()?.featuredAt?.toMillis?.() || 0))[0] || null;
                     console.warn('Featured game lookup failed; keeping the last known featured game:', featuredErr);
                 }
                 // A failed lookup must not drop the featured game for this visit: reuse the
@@ -425,6 +444,7 @@
                     ownerUsername: data.ownerUsername || '',
                     coverImageUrl: data.coverImageUrl || '',
                     coverThumbUrl: data.coverThumbUrl || '',
+                    thumbnailUrl: data.thumbnailUrl || '',
                     featured: featuredDoc !== null && gameDoc.id === featuredDoc.id
                 };
 
