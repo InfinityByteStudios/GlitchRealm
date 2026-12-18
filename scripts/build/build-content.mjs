@@ -914,15 +914,26 @@ function applyNoindex(dist) {
       || rel.startsWith('sites/main/pages/account/')
       || rel.startsWith('sites/auth/pages/');
 
-    if (!noindex) continue;
+    const original = read(file);
+    // Pages marked noindex elsewhere (e.g. game pages whose copy is not ready,
+    // see renderGamePage) must also lose the ad loader, not only the pages
+    // matched by URL rules above.
+    const alreadyNoindex = /<meta[^>]+name=["']robots["'][^>]*noindex/i.test(original);
+    if (!noindex && !alreadyNoindex) continue;
 
-    let html = read(file);
+    let html = original;
     // Pages kept out of search are functional or duplicate screens, never
     // publisher content, so they must not load the ad script either.
     html = html
       .replace(/<script[^>]+adsbygoogle\.js[^>]*><\/script>\s*/gi, '')
       .replace(/<script data-ads-loader>[\s\S]*?<\/script>\s*/gi, '')
       .replace(/<meta[^>]+name=["']google-adsense-account["'][^>]*>\s*/gi, '');
+    if (!noindex) {
+      // Already noindex from its own generator: only the ad loader needed removing.
+      write(file, html);
+      updated += 1;
+      continue;
+    }
     if (/<meta[^>]+name=["']robots["']/i.test(html)) {
       html = html.replace(
         /<meta[^>]+name=["']robots["'][^>]*>/gi,

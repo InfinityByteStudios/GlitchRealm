@@ -19,7 +19,7 @@ const esc = escapeHtml;
 /** Date the articles were last checked against the site. */
 export const SUPPORT_REVIEWED = '2026-12-09';
 
-export const SUBMIT_URL = 'https://submit-game.forms.glitchrealm.ca/';
+export const SUBMIT_URL = 'https://forms.glitchrealm.ca/';
 const LEGAL = 'https://legal.glitchrealm.ca';
 const STATUS = 'https://status.glitchrealm.ca/';
 

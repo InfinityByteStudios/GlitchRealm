@@ -1,6 +1,190 @@
 {
- "generatedAt": "2026-12-11T04:39:13.429Z",
+ "generatedAt": "2026-12-18T05:47:43.413Z",
  "games": [
+  {
+   "id": "zgJJf5Gor5pCqs0IevIC",
+   "title": "The Little Offcuts",
+   "description": "The Little Offcuts is a calm, free 3D block puzzle in your browser. Trim clay blocks along grid seams, fit every piece into a 4x4, 5x5 or 6x6 wooden frame without rotating, then clear the leftover offcuts. 150 solver-checked levels, 30 daily challenges and a level editor with share codes. No login; mobile and keyboard friendly.",
+   "extendedDescription": "The Little Offcuts is a calm, free 3D block puzzle (built with Three.js and WebGL) with 150 solver-verified campaign levels in 10 chapters, a shared daily challenge with streaks, and a custom level editor with LO2 share codes. 9 languages. Free, no login, no ads; iframe-embeddable.\n\nDeveloper: Young Yin\n\nAI was used for the code, graphics and text.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568112316_cover.webp",
+   "playUrl": "https://3dblockpuzzle.com/",
+   "tags": [
+    "puzzle",
+    "3d",
+    "block-puzzle"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:32.889Z",
+   "updatedAt": "2026-12-18T05:23:17.250Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/cd35aed6107b24dc-960.webp"
+  },
+  {
+   "id": "vOCNGj4mf1N5FYRPCWlO",
+   "title": "SCARECROW SMASHER",
+   "description": "You only move. The iron ball does the rest. Free 3D physics arena brawler in the browser — swing a chained iron ball through 8 waves and the Scarecrow King, build with 26 base cards (+6 unlockable in EXTRAS), trigger FRENZY, and level HERO permanently across 10 nights and YOUR NIGHT custom rules. Free, no pay to win, no sign-up.",
+   "extendedDescription": "**SCARECROW SMASHER** (`محطم الفزاعات` / `流星锤打稻草人`) is an original 3D physics arena brawler by **Ant Games** ([antgames.ai](https://antgames.ai/)) — free, no pay to win, no sign-up, plays in the browser (~10 min per run).\n\n> *\"You only move. The iron ball does the rest.\"*\n> *(بالعربية: أنت تتحرك فقط. الكرة الحديدية تتكفل بالباقي.)*\n\n### Key Features\n- **Momentum-Driven Iron Ball:** Your chained iron ball swings automatically as you steer — move fast to turn it gold and hard-hitting, or whip tight circles to make it white-hot for maximum impact.\n- **8 Waves + Scarecrow King:** Clear eight escalating waves and defeat the Scarecrow King to win each night.\n- **26 Base Cards (+6 Unlockable in EXTRAS):** Fill the card bar by smashing scarecrows, pick 1 of 3 cards (reroll twice per run with `R`), and upgrade your run build.\n- **FRENZY Combos:** Chain 20 quick smashes without taking a hit to trigger FRENZY.\n- **Permanent HERO Progression:** Earn XP every cleared wave to level up to 30 across 5 stats and 18 skills (unlocking your first active skill at level 3).\n- **10 Nights, YOUR NIGHT & MERIT:** Beat all ten nights without help to unlock YOUR NIGHT custom rules and RISK high-score runs, and spend MERIT in EXTRAS for permanent unlocks.\n\n### Play & Strategy Guides\n- **Play (English):** https://antgames.ai/play/scarecrow-smasher/\n- **Play (Arabic / العربية):** https://antgames.ai/ar/play/scarecrow-smasher/\n- **Play (Chinese / 中文):** https://antgames.ai/zh/play/scarecrow-smasher/\n- **Strategy Guide (EN):** https://antgames.ai/guide/scarecrow-smasher/\n- **Strategy Guide (AR):** https://antgames.ai/guide/scarecrow-smasher/ar/\n\n### More Free Browser & Android Games by Ant Games\n- **WARSHIP WORKSHOP (战舰工坊):** 289 parts in 41 kinds, 30 hulls, 90s auto-duels, 1,000-place ladder — [Play](https://antgames.ai/play/warship-workshop/#play) | [Guide](https://antgames.ai/guide/warship-workshop/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop)\n- **APOGEE KEEP (星轨要塞):** 27 modules up to Rank 10, 127 alien ship types, 25 waves or endless — [Play](https://antgames.ai/play/apogee-keep/) | [Guide](https://antgames.ai/guide/apogee-keep/)\n- **BRIDGE STRESS TEST (桥梁压力测试):** 60 levels on 5 lines, 8 train types, live compression/tension physics — [Play](https://antgames.ai/play/bridge-stress-test/) | [Guide](https://antgames.ai/guide/bridge-stress-test/)\n- **STAR AGAINST THE DARK (孤星破暗):** 13 worlds, 8 star weapons, 6 playable stars, 7 evolutions, Entropy 0–10 — [Play](https://antgames.ai/play/star-against-the-dark/) | [Guide](https://antgames.ai/guide/star-against-the-dark/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark)",
+   "howToPlay": "- **Move (Mouse):** Run toward the pointer (no click needed).\n- **Move (Keyboard):** `W A S D` or Arrow keys.\n- **Move (Touch):** Drag anywhere on screen.\n- **Iron Ball:** Swings automatically on momentum — move fast for gold hits, whip tight circles for white-hot smashes.\n- **Dodge:** Step out of red ground lines and circles before attacks land. At 0% life you retry the same wave with cards kept.\n- **Cards:** Smash scarecrows to fill the card bar, then pick 1 of 3 cards (`1` / `2` / `3` or click; press `R` to reroll up to twice per run).\n- **HERO Upgrades:** Spend level points on 5 stats and 18 skills at HERO on the title screen — permanent across runs.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568100687_scarecrow-smasher.jpg",
+   "playUrl": "https://antgames.ai/play/scarecrow-smasher/",
+   "trailerUrl": "https://youtu.be/PKz33HRhq2Q",
+   "tags": [
+    "action",
+    "arena brawler",
+    "physics"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:22.921Z",
+   "updatedAt": "2026-12-18T05:23:12.240Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/f26f36825afdebdf-960.webp"
+  },
+  {
+   "id": "89yUwqFSp71PcmE4sYTR",
+   "title": "KrillionDive",
+   "description": "KrillionDive is a free, independent rare-answer ocean trivia game in the browser. Instead of the most famous answer, you submit a valid but obscure English answer to dive from 180m toward the 1,000m abyss. Play Unlimited Classic, Endless, or the shared Daily Dive (resets 00:00 UTC). Six topic packs cover 47 prompts and 6,754 verified answers, including a Geometry Dash edition. No sign-up. Independent fan-built site, not affiliated with krillion.io. AI was used for the code, graphics and text.",
+   "extendedDescription": "KrillionDive is a free, independent rare-answer ocean trivia game you play in the browser. Independent fan-built site, not affiliated with krillion.io. Instead of racing to the most famous answer, you type a valid but obscure English answer and dive from 180m toward the 1,000m abyss.\n\nEvery prompt is an open-ended English category, such as a sea creature, a type of cheese, a European country or territory, a chemical element, or a Geometry Dash Extreme Demon. Common answers like shark, whale, and dolphin stay near the surface. Rarer valid answers such as barreleye, gulper eel, or pelican eel go much deeper. An ultra-obscure answer can reach One in a Krillion, from 950m to 1,000m. If a prompt asks for a type of cheese, Cheddar or Mozzarella still counts, but you stay near the surface. Comté or Époisses drops you into deeper water. A very obscure regional cheese can reach the bottom of the dive.\n\nGame modes include Rescue, 7-Dive Classic, a Full-Pack Run, Endless, and the shared Daily Dive, which resets at 00:00 UTC. In timed play you have 25 seconds. If the clock runs out, a 3-choice rescue lets you pick from three real words for half depth. Each timed dive includes two Sonar hints and one Safe Answer. Optional Relaxed mode is untimed. You can choose a diver (Diver, Octopus, or Krill) and an ocean skin (Daylight Reef or Night Abyss).\n\nSix curated topic packs cover 47 prompts and 6,754 verified answers, updated regularly. Animals & Nature has 10 prompts and 1,504 verified species. Geography & World has 9 prompts and 1,085 answers covering countries, capitals, rivers, languages, islands, and landmarks. Food & Drink, Pop Culture & Games, and Science & Everyday are also included. The Geometry Dash pack has 8 prompts and 869 verified answers spanning RobTop levels, Pointercrate Extreme Demons, 2.2 triggers, creators, and Newgrounds composers. It is also at https://krilliondive.org/gd-krillion.\n\nTyping is forgiving. The matcher strips extra punctuation and accents, ignores leading articles such as the, a, and an, and recognizes common abbreviations and alternate spellings. Controls are simple: type an answer and press Enter; use mouse or touch for menus. There is no sign-up, no account, and no paywall. Play is free in the browser. A rare-answers guide on the site explains depth rules and includes verified 950m to 1,000m examples from the live answer list. Scores can be copied as a score card. AI was used for the code, graphics and text.",
+   "howToPlay": "Type an answer and press Enter; use mouse or touch for menus. In timed play you have 25 seconds; if the clock runs out, a 3-choice rescue offers three real words for half depth. Optional Relaxed mode is untimed. No sign-up.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568101578_cover.webp",
+   "playUrl": "https://krilliondive.org/",
+   "tags": [
+    "trivia",
+    "browser-game",
+    "html5"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:22.012Z",
+   "updatedAt": "2026-12-18T05:23:00.949Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/7fd66aa8288ff84b-960.webp"
+  },
+  {
+   "id": "1c3OTL51bQbBBC0Oq2hJ",
+   "title": "KrillSprint",
+   "description": "KrillSprint by Young Yin. Free 30-second ocean answer race, no sign-up. Independent fan-built site, not affiliated with krillion.io, playdaily.org, or Daily Games. AI was used for the code, graphics and text.",
+   "extendedDescription": "KrillSprint is a free browser ocean answer race with no sign-up, made by Young Yin. Type as many verified answers as you can in 30 seconds per prompt, with Krillocity-style speed and Krillion-style rarity scoring. Play a 7-prompt Daily, a 14-day Free Daily Archive, or Endless across 18 packs (134 prompts and 23,075 answers), with two Sonar hints and four chibi krill skins. Independent fan-built site, not affiliated with krillion.io, playdaily.org, or Daily Games. AI was used for the code, graphics and text. Open the page and start racing in a couple of seconds. Each prompt is a timed fluency burst: the clock is 30 seconds, every verified answer counts, and rarer answers push you deeper. The Daily is seven shared prompts; the Free Daily Archive keeps the last 14 days; Endless lets you keep racing across the library. Optional Sonar hints (two per run) can help you unstick, and you can race as one of four chibi krill skins. Rarity is scored across six depth tiers from 100m to 1,000m, with a 50km trench as the long-run target. Official play URL: https://krillsprint.com/",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/74f102af-c0c0-49b4-aa9d-2ffa0f7ce20d/1797568100900_share.897958ee71.png",
+   "playUrl": "https://krillsprint.com/",
+   "tags": [
+    "trivia",
+    "word games",
+    "browser games"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:21.512Z",
+   "updatedAt": "2026-12-18T05:22:05.719Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/803f8f06b5a4769d-960.webp"
+  },
+  {
+   "id": "mH6jmqljjATHf39dxIqQ",
+   "title": "WARSHIP WORKSHOP",
+   "description": "Free original 3D spaceship builder & space auto-battler by Ant Games. Assemble custom warships from 289 parts in 41 kinds on 30 hulls across six weight classes (440 t to 5,200 t), use AUTO DESIGN, set your TACTIC, and climb an equal-budget 1,000-place online ladder. Instant browser play + free Android Google Play.",
+   "extendedDescription": "**WARSHIP WORKSHOP** is a free, original 3D spaceship builder and space auto-battler by [Ant Games](https://antgames.ai/).\n\n### Core Features\n- **Deep Modular Construction:** Build from **289 parts in 41 kinds** across **30 hulls** spanning six weight classes (**440 t to 5,200 t**) — balancing reactors, thrusters, armor plating, shields, turrets, railguns, and missiles.\n- **AUTO DESIGN & Tactical Doctrine:** Generate a combat-ready vessel in one click with **AUTO DESIGN**, then customize your **TACTIC** (engagement range, approach angle, and target priority).\n- **Equal-Budget 1,000-Place Online Ladder:** Every match pits your warship against real player designs sharing your exact tonnage cap — zero pay-to-win, pure engineering and tactics.\n- **Free on Web & Android Google Play:** Play instantly at [https://antgames.ai/play/warship-workshop/#play](https://antgames.ai/play/warship-workshop/#play), read the full [WARSHIP WORKSHOP Strategy Guide](https://antgames.ai/guide/warship-workshop/), or install free on [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop).\n\n### More Free 3D Browser & Android Games by Ant Games\n\nAll five Ant Games titles run free in desktop and mobile browsers via Three.js / WebGL2 with zero downloads, zero sign-up, and zero pay-to-win (site & strategy guides in 10 languages; in-game UI in English and Simplified Chinese):\n\n- **WARSHIP WORKSHOP** (3D spaceship builder & space auto-battler): [Play Free](https://antgames.ai/play/warship-workshop/#play) | [Player Guide](https://antgames.ai/guide/warship-workshop/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop)\n- **APOGEE KEEP** (vertical 3D tower defense): [Play Free](https://antgames.ai/play/apogee-keep/) | [Player Guide](https://antgames.ai/guide/apogee-keep/)\n- **BRIDGE STRESS TEST** (3D bridge-building physics puzzle): [Play Free](https://antgames.ai/play/bridge-stress-test/) | [Player Guide](https://antgames.ai/guide/bridge-stress-test/)\n- **SCARECROW SMASHER** (3D deckbuilding arena action roguelite): [Play Free](https://antgames.ai/play/scarecrow-smasher/) | [Player Guide](https://antgames.ai/guide/scarecrow-smasher/)\n- **STAR AGAINST THE DARK** (3D space shooter roguelite): [Play Free](https://antgames.ai/play/star-against-the-dark/) | [Player Guide](https://antgames.ai/guide/star-against-the-dark/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark)",
+   "howToPlay": "1. Pick a weight class (**440 t to 5,200 t**) and hull from **30 hulls**, or click **AUTO DESIGN** to assemble a balanced starting blueprint.\n2. Snap weapons, armor, engines, reactors, and shields from **289 parts in 41 kinds** while watching mass, power, and center-of-thrust indicators.\n3. Open **TACTIC** to tune engagement distance, flank behavior, and target focus.\n4. Launch into equal-budget online fleet battles to climb the **1,000-place ladder**.\n5. Full build & counter guide: [https://antgames.ai/guide/warship-workshop/](https://antgames.ai/guide/warship-workshop/)",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568098591_warship-workshop.jpg",
+   "playUrl": "https://antgames.ai/play/warship-workshop/#play",
+   "trailerUrl": "https://youtu.be/tVZazpR6cUA",
+   "tags": [
+    "spaceship builder",
+    "auto-battler",
+    "3d strategy"
+   ],
+   "badge": "updated",
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:19.129Z",
+   "updatedAt": "2026-12-18T05:23:06.414Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/b5aadb6a1e6ae5de-960.webp"
+  },
+  {
+   "id": "xDgcesxbigRzLUJ7nRcg",
+   "title": "STAR AGAINST THE DARK",
+   "description": "Free original 3D space shooter roguelite by Ant Games. Pilot your starfighter across 13 ascending worlds, 5 epochs, and 5 bosses, chaining build upgrades and high-intensity bullet patterns in desktop/mobile browsers and free on Android Google Play. Zero downloads, zero sign-up, zero pay-to-win.",
+   "extendedDescription": "**STAR AGAINST THE DARK** is a free, original 3D space shooter roguelite by [Ant Games](https://antgames.ai/).\n\n### Core Features\n- **13 Ascending Worlds, 5 Epochs & 5 Bosses:** Battle across **13 ascending worlds** spanning **5 distinct epochs** culminating in **5 multi-phase bosses**.\n- **Roguelite Build Synergies:** Stack weapon evolutions, thruster mods, shields, and tactical passives on every run to create unstoppable starfighter builds.\n- **Free on Browser & Android Google Play:** Play instantly at [https://antgames.ai/play/star-against-the-dark/](https://antgames.ai/play/star-against-the-dark/), read the [STAR AGAINST THE DARK Strategy Guide](https://antgames.ai/guide/star-against-the-dark/), or install free on [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark).\n\n### More Free 3D Browser & Android Games by Ant Games\n\nAll five Ant Games titles run free in desktop and mobile browsers via Three.js / WebGL2 with zero downloads, zero sign-up, and zero pay-to-win (site & strategy guides in 10 languages; in-game UI in English and Simplified Chinese):\n\n- **WARSHIP WORKSHOP** (3D spaceship builder & space auto-battler): [Play Free](https://antgames.ai/play/warship-workshop/#play) | [Player Guide](https://antgames.ai/guide/warship-workshop/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop)\n- **APOGEE KEEP** (vertical 3D tower defense): [Play Free](https://antgames.ai/play/apogee-keep/) | [Player Guide](https://antgames.ai/guide/apogee-keep/)\n- **BRIDGE STRESS TEST** (3D bridge-building physics puzzle): [Play Free](https://antgames.ai/play/bridge-stress-test/) | [Player Guide](https://antgames.ai/guide/bridge-stress-test/)\n- **SCARECROW SMASHER** (3D deckbuilding arena action roguelite): [Play Free](https://antgames.ai/play/scarecrow-smasher/) | [Player Guide](https://antgames.ai/guide/scarecrow-smasher/)\n- **STAR AGAINST THE DARK** (3D space shooter roguelite): [Play Free](https://antgames.ai/play/star-against-the-dark/) | [Player Guide](https://antgames.ai/guide/star-against-the-dark/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark)",
+   "howToPlay": "1. Pilot your starfighter with keyboard/mouse or touch controls to weave through enemy salvos while locking onto priority targets.\n2. Collect energy drops between encounters to pick weapon upgrades and synergistic build perks.\n3. Push through **13 ascending worlds** across **5 epochs** and learn attack patterns for all **5 bosses**.\n4. Full epoch & boss strategy guide: [https://antgames.ai/guide/star-against-the-dark/](https://antgames.ai/guide/star-against-the-dark/)",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568096968_star-against-the-dark.jpg",
+   "playUrl": "https://antgames.ai/play/star-against-the-dark/",
+   "trailerUrl": "https://youtu.be/MaLIMEL_olI",
+   "tags": [
+    "space shooter",
+    "roguelite",
+    "3d action"
+   ],
+   "badge": "updated",
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:17.512Z",
+   "updatedAt": "2026-12-18T05:23:15.071Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/fdd5c49873f1ce28-960.webp"
+  },
+  {
+   "id": "VsRqHULbYXcncaGM9f5s",
+   "title": "Bait22",
+   "description": "Free online quarterback browser game — read the defense, pump fake Safety #22, and throw the winning TD.",
+   "extendedDescription": "Bait22 is a free, instant-play HTML5 American football quarterback browser game with no sign-up or download. You enter in the 4th quarter, down 21–17 with 24 seconds left: use short passes to pull Safety #22 forward, Q/E to pump fake, and A/W/D to throw deep for the game-winning touchdown. Includes unlimited 3-drive series, guided Quick Drill, Practice mode against 8 defensive schemes, and a shared Daily Challenge, with Assisted and Pro difficulty on keyboard or touch.\n\nBait22 is an independent browser game and is not affiliated with, endorsed by, or connected to qbdimes.io or any professional football league. AI was used to help build the code, graphics, and text.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568095368_cover.webp",
+   "playUrl": "https://bait22.com/",
+   "tags": [
+    "football",
+    "sports",
+    "quarterback"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:28:16.173Z",
+   "updatedAt": "2026-12-18T05:23:04.170Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/a835c3bb99feb93e-960.webp"
+  },
+  {
+   "id": "1qDn9yU21X3ovzNiLxns",
+   "title": "ChromaKnife",
+   "description": "ChromaKnife is a free color mixing and paint matching game in your browser. Drop dabs of 9 studio pigments onto a ceramic slab, blend them with a palette knife, and use Cut Half for fine adjustments. Scored with CIEDE2000 color difference. Play the Daily 3-Color Challenge or Endless Practice, and share Friend Challenge links. No login.",
+   "extendedDescription": "ChromaKnife is a free color mixing and paint matching game in your browser, no login or download. Drop measured dabs from 9 studio pigments onto a warm ceramic slab, blend them with a palette knife, and fine-tune delicate ratios with Cut Half. Tap Match! to compare your mix with the target, scored by perceptual CIEDE2000 color difference. Play the global Daily 3-Color Challenge, Endless Practice on Easy, Med or Hard, or send a spoiler-free Friend Challenge link. Works on desktop and mobile. Free, no ads; iframe-embeddable.\n\nDeveloper: Young Yin\n\nAI was used for the code, graphics and text.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568059268_cover.webp",
+   "playUrl": "https://colormixinggame.org/",
+   "tags": [
+    "puzzle",
+    "casual",
+    "color-mixing"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-18T04:27:42.449Z",
+   "updatedAt": "2026-12-18T05:22:09.515Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/b98b1de416d17394-960.webp"
+  },
+  {
+   "id": "pxgaWN0eziUVHlcRvxoA",
+   "title": "APOGEE KEEP",
+   "description": "Free original vertical 3D sci-fi tower defense by Ant Games. Defend an orbital fortress spire against 127 alien warships using modular turret rings, 27 Rank 10 APEX modules, and the devastating Apogee Lance orbital beam. Runs instantly in desktop & mobile browsers with zero download and zero pay-to-win.",
+   "extendedDescription": "**APOGEE KEEP** is a free, original vertical 3D sci-fi tower defense game by [Ant Games](https://antgames.ai/).\n\n### Core Features\n- **Vertical 3D Orbital Fortress:** Build outward and upward around your spire as alien strike groups spiral in from every elevation.\n- **27 Rank 10 APEX Modules:** Evolve turrets along distinct upgrade paths into **27 Rank 10 APEX modules** with specialized weapon synergies.\n- **127 Alien Warships & Apogee Lance:** Counter **127 alien warship** archetypes and trigger the **Apogee Lance** orbital beam to carve through heavy formations.\n- **Instant Browser Play & Strategy Guide:** Play free at [https://antgames.ai/play/apogee-keep/](https://antgames.ai/play/apogee-keep/) and explore turret breakdowns in the [APOGEE KEEP Strategy Guide](https://antgames.ai/guide/apogee-keep/).\n\n### More Free 3D Browser & Android Games by Ant Games\n\nAll five Ant Games titles run free in desktop and mobile browsers via Three.js / WebGL2 with zero downloads, zero sign-up, and zero pay-to-win (site & strategy guides in 10 languages; in-game UI in English and Simplified Chinese):\n\n- **WARSHIP WORKSHOP** (3D spaceship builder & space auto-battler): [Play Free](https://antgames.ai/play/warship-workshop/#play) | [Player Guide](https://antgames.ai/guide/warship-workshop/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.warshipworkshop)\n- **APOGEE KEEP** (vertical 3D tower defense): [Play Free](https://antgames.ai/play/apogee-keep/) | [Player Guide](https://antgames.ai/guide/apogee-keep/)\n- **BRIDGE STRESS TEST** (3D bridge-building physics puzzle): [Play Free](https://antgames.ai/play/bridge-stress-test/) | [Player Guide](https://antgames.ai/guide/bridge-stress-test/)\n- **SCARECROW SMASHER** (3D deckbuilding arena action roguelite): [Play Free](https://antgames.ai/play/scarecrow-smasher/) | [Player Guide](https://antgames.ai/guide/scarecrow-smasher/)\n- **STAR AGAINST THE DARK** (3D space shooter roguelite): [Play Free](https://antgames.ai/play/star-against-the-dark/) | [Player Guide](https://antgames.ai/guide/star-against-the-dark/) | [Android Google Play](https://play.google.com/store/apps/details?id=ai.antgames.staragainstthedark)",
+   "howToPlay": "1. Rotate and zoom around the 3D fortress spire to place modular turrets on open hardpoints.\n2. Upgrade core weapons up to **Rank 10** to unlock **27 APEX modules** tailored to armor, shield, or swarm threats.\n3. Watch incoming trajectories across **127 alien warships** and reposition firing arcs for overlapping kill zones.\n4. Fire the **Apogee Lance** orbital beam during dense boss or capital-ship waves.\n5. Full APEX & wave guide: [https://antgames.ai/guide/apogee-keep/](https://antgames.ai/guide/apogee-keep/)",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797184946504_apogee-keep.jpg",
+   "playUrl": "https://antgames.ai/play/apogee-keep/",
+   "tags": [
+    "Tower Defense",
+    "3D Sci-Fi",
+    "Strategy"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-13T18:02:28.981Z",
+   "updatedAt": "2026-12-13T22:13:07.559Z",
+   "featured": false,
+   "featuredAt": null,
+   "coverThumbUrl": "/assets/cover-thumbs/1f8b684d77d3495f-960.webp"
+  },
   {
    "id": "CmuFeoqBAp4L0VoIYlwz",
    "title": "BRIDGE STRESS TEST",
@@ -19,7 +203,9 @@
    "status": "published",
    "ownerId": "external",
    "createdAt": "2026-12-10T22:54:41.385Z",
-   "updatedAt": "2026-12-10T22:56:04.203Z",
+   "updatedAt": "2026-12-14T00:24:25.950Z",
+   "featured": false,
+   "featuredAt": null,
    "coverThumbUrl": "/assets/cover-thumbs/b2b81c1a06c1685a-960.webp"
   },
   {
@@ -172,7 +358,9 @@
    "ownerId": "VcejbdizeidDyBmivLkr1h22QNz1",
    "ownerUsername": "JayElDragon",
    "createdAt": "2026-10-15T07:52:03.999Z",
-   "updatedAt": "2026-10-31T22:59:57.310Z",
+   "updatedAt": "2026-12-15T04:31:04.058Z",
+   "featured": false,
+   "featuredAt": null,
    "coverThumbUrl": "/assets/cover-thumbs/d874d4f9ab9cf216-960.webp"
   },
   {
@@ -264,7 +452,9 @@
    "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
    "ownerUsername": "InfinityByte",
    "createdAt": "2026-01-10T03:44:51.230Z",
-   "updatedAt": "2026-01-10T04:04:04.538Z",
+   "updatedAt": "2026-12-14T05:33:23.445Z",
+   "featured": false,
+   "featuredAt": null,
    "coverThumbUrl": "/assets/cover-thumbs/28c594e704ffeae0-960.webp"
   },
   {
@@ -297,16 +487,20 @@
    "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1760376086697_QuestForge_Logo.png",
    "playUrl": "https://questforge-game.netlify.app/",
    "tags": [
-    "Pixel-RPG",
-    "Quest & Upgrade",
-    "LightWeight"
+    "pixel-rpg",
+    "quest + upgrade",
+    "lightweight"
    ],
    "badge": "beta",
    "status": "published",
    "ownerId": "4oGjihtDjRPYI0LsTDhpXaQAJjk1",
    "ownerUsername": "InfinityByte",
    "createdAt": "2025-09-17T02:09:29.789Z",
-   "updatedAt": "2025-11-13T16:39:22.193Z",
+   "updatedAt": "2026-12-15T04:31:20.101Z",
+   "ageRating": "E",
+   "featured": true,
+   "featuredAt": "2026-12-14T05:33:27.838Z",
+   "bannerUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1760376086697_QuestForge_Logo.png",
    "coverThumbUrl": "/assets/cover-thumbs/77ddb858a78985f3-960.webp"
   }
  ]

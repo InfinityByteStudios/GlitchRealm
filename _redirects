@@ -113,7 +113,7 @@ https://legal.glitchrealm.ca/sitemap.xml /legal-sitemap.xml       200
 /v2/                 /                                                301
 /v2/games            /games.html                                      301
 /v2/game-detail      /game-detail.html                                301
-/v2/submit-game      https://submit-game.forms.glitchrealm.ca/        301
+/v2/submit-game      https://forms.glitchrealm.ca/        301
 /v2/legal            https://legal.glitchrealm.ca/                    301
 
 # Portal subdomain rewrite - serve the User Portal for portal.glitchrealm.ca
@@ -253,8 +253,8 @@ https://legal.glitchrealm.ca/*     /sites/legal/:splat      200
 /leaderboards                           /sites/main/pages/games/leaderboards.html   200
 # The on-site submission form is retired - the official submission website is
 # the only public way to submit a game.
-/submit-game.html                       https://submit-game.forms.glitchrealm.ca/   301
-/submit-game                            https://submit-game.forms.glitchrealm.ca/   301
+/submit-game.html                       https://forms.glitchrealm.ca/   301
+/submit-game                            https://forms.glitchrealm.ca/   301
 
 # =============================================================================
 # URL-preserving rewrites - pages/account/

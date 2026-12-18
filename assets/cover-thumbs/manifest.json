@@ -6,6 +6,13 @@
     "height": 480,
     "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/g14MPDZzUzR9ELP7TD6IZgk3nzx2/1760033202021_1759853434124_Google_AI_Studio_2025-10-07T00_13_50.973Z.png"
   },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg": {
+    "w480": "/assets/cover-thumbs/b2b81c1a06c1685a-480.webp",
+    "w960": "/assets/cover-thumbs/b2b81c1a06c1685a-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg"
+  },
   "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1769565387540_ChatGPT_Image_Jan_27__2026__06_56_10_PM.png": {
     "w480": "/assets/cover-thumbs/b6773c40f98cbe17-480.webp",
     "w960": "/assets/cover-thumbs/b6773c40f98cbe17-960.webp",
@@ -19,6 +26,13 @@
     "width": 480,
     "height": 270,
     "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/238f4370-ad42-4563-ae1c-2a52e18d47d4/1794078436409_cover.webp"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568095368_cover.webp": {
+    "w480": "/assets/cover-thumbs/a835c3bb99feb93e-480.webp",
+    "w960": "/assets/cover-thumbs/a835c3bb99feb93e-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568095368_cover.webp"
   },
   "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1768016689857_ChatGPT_Image_Jan_9__2026__08_33_39_PM.png": {
     "w480": "/assets/cover-thumbs/28c594e704ffeae0-480.webp",
@@ -69,6 +83,13 @@
     "height": 320,
     "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/how-to-play-hood-warfare-1280.webp"
   },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568101578_cover.webp": {
+    "w480": "/assets/cover-thumbs/7fd66aa8288ff84b-480.webp",
+    "w960": "/assets/cover-thumbs/7fd66aa8288ff84b-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568101578_cover.webp"
+  },
   "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/1760376086697_QuestForge_Logo.png": {
     "w480": "/assets/cover-thumbs/77ddb858a78985f3-480.webp",
     "w960": "/assets/cover-thumbs/77ddb858a78985f3-960.webp",
@@ -83,11 +104,53 @@
     "height": 480,
     "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/4oGjihtDjRPYI0LsTDhpXaQAJjk1/Gemini_Generated_Image_t006e3t006e3t006.jpeg"
   },
-  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg": {
-    "w480": "/assets/cover-thumbs/b2b81c1a06c1685a-480.webp",
-    "w960": "/assets/cover-thumbs/b2b81c1a06c1685a-960.webp",
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797184946504_apogee-keep.jpg": {
+    "w480": "/assets/cover-thumbs/1f8b684d77d3495f-480.webp",
+    "w960": "/assets/cover-thumbs/1f8b684d77d3495f-960.webp",
     "width": 480,
     "height": 252,
-    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1796943278437_bridge-stress-test.jpg"
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797184946504_apogee-keep.jpg"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/74f102af-c0c0-49b4-aa9d-2ffa0f7ce20d/1797568100900_share.897958ee71.png": {
+    "w480": "/assets/cover-thumbs/803f8f06b5a4769d-480.webp",
+    "w960": "/assets/cover-thumbs/803f8f06b5a4769d-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/74f102af-c0c0-49b4-aa9d-2ffa0f7ce20d/1797568100900_share.897958ee71.png"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568059268_cover.webp": {
+    "w480": "/assets/cover-thumbs/b98b1de416d17394-480.webp",
+    "w960": "/assets/cover-thumbs/b98b1de416d17394-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568059268_cover.webp"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568100687_scarecrow-smasher.jpg": {
+    "w480": "/assets/cover-thumbs/f26f36825afdebdf-480.webp",
+    "w960": "/assets/cover-thumbs/f26f36825afdebdf-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568100687_scarecrow-smasher.jpg"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568098591_warship-workshop.jpg": {
+    "w480": "/assets/cover-thumbs/b5aadb6a1e6ae5de-480.webp",
+    "w960": "/assets/cover-thumbs/b5aadb6a1e6ae5de-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568098591_warship-workshop.jpg"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568096968_star-against-the-dark.jpg": {
+    "w480": "/assets/cover-thumbs/fdd5c49873f1ce28-480.webp",
+    "w960": "/assets/cover-thumbs/fdd5c49873f1ce28-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/c490ba92-117b-455a-b34b-e1249dabcc4f/1797568096968_star-against-the-dark.jpg"
+  },
+  "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568112316_cover.webp": {
+    "w480": "/assets/cover-thumbs/cd35aed6107b24dc-480.webp",
+    "w960": "/assets/cover-thumbs/cd35aed6107b24dc-960.webp",
+    "width": 480,
+    "height": 252,
+    "source": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/199d9b72-6613-4e9b-a15a-ceeff4345611/1797568112316_cover.webp"
   }
 }
