@@ -244,9 +244,16 @@
     .detail-section dd { margin: 0; font-weight: 600; font-size: 1.1rem; }
     .detail-section img, .detail-section video, .detail-section iframe { max-width: 100%; }
 
-    .trailer-container { position: relative; background: var(--gd-ink); border: 1px solid var(--gd-line); overflow: hidden; }
+    .trailer-container { position: relative; background: var(--gd-ink); border: 1px solid var(--gd-line); overflow: hidden; box-shadow: 0 30px 70px -40px rgba(0,229,224,.35); }
     .trailer-container video, .trailer-container iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
-    .trailer-container.desc-video { margin: 16px 0; }
+    .trailer-container.desc-video { margin: 16px 0; box-shadow: none; }
+
+    .trailer-feature { margin-bottom: 28px; }
+    .trailer-feature-label {
+      display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+      font: 700 .72rem 'Orbitron', sans-serif; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--gd-ink); background: var(--gd-accent); padding: 4px 10px;
+    }
 
     /* ---- screenshots: first one large, the rest tile around it ---- */
     .screenshots-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
@@ -386,19 +393,18 @@
         </div>
       </div>
       
-      <section id="trailerSection" class="detail-section" style="display:none;">
-        <h2>Trailer</h2>
-        <div id="trailerContainer" class="trailer-container"></div>
-      </section>
-      
       <!-- Embedded game container -->
       <div id="embeddedGameContainer" class="embedded-game-container" style="display:none;">
         <button class="close-embedded-btn" id="closeEmbeddedBtn">✕ Close</button>
         <iframe id="embeddedGameIframe" class="embedded-game-iframe" src="" allowfullscreen allow="fullscreen; autoplay; encrypted-media"></iframe>
       </div>
-      
+
       <section id="extendedDescSection" class="detail-section" style="display:none;">
         <h2>About This Game</h2>
+        <div id="trailerFeature" class="trailer-feature" style="display:none;">
+          <span class="trailer-feature-label">▶ Official Trailer</span>
+          <div id="trailerContainer" class="trailer-container"></div>
+        </div>
         <div id="extendedDescription"></div>
       </section>
       
@@ -709,11 +715,33 @@
           initPlayModeSelector(game.playUrl);
         }
 
-        // Extended description
+        // "About This Game": trailer (if present) is featured above the description copy
         const extDescSection = document.getElementById('extendedDescSection');
         const extDescContent = document.getElementById('extendedDescription');
+        const trailerFeature = document.getElementById('trailerFeature');
+        const trailerContainer = document.getElementById('trailerContainer');
+        let hasTrailer = false;
+        if (game.trailerUrl && trailerContainer) {
+          const embedUrl = getTrailerEmbedUrl(game.trailerUrl);
+          if (embedUrl) {
+            trailerContainer.innerHTML = `
+              <iframe
+                src="${embedUrl}"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                loading="lazy"
+                title="Game Trailer">
+              </iframe>
+            `;
+            trailerFeature.style.display = '';
+            hasTrailer = true;
+          }
+        }
         if (game.extendedDescription) {
           extDescContent.innerHTML = formatContent(game.extendedDescription);
+        }
+        if (hasTrailer || game.extendedDescription) {
           extDescSection.style.display = '';
         }
 
@@ -723,26 +751,6 @@
         if (game.howToPlay) {
           howToPlayContent.innerHTML = formatContent(game.howToPlay);
           howToPlaySection.style.display = '';
-        }
-
-        // Trailer video
-        const trailerSection = document.getElementById('trailerSection');
-        const trailerContainer = document.getElementById('trailerContainer');
-        if (game.trailerUrl && trailerContainer) {
-          const embedUrl = getTrailerEmbedUrl(game.trailerUrl);
-          if (embedUrl) {
-            trailerContainer.innerHTML = `
-              <iframe 
-                src="${embedUrl}" 
-                frameborder="0" 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                allowfullscreen
-                loading="lazy"
-                title="Game Trailer">
-              </iframe>
-            `;
-            trailerSection.style.display = '';
-          }
         }
 
         // Screenshots

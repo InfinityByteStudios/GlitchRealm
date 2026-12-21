@@ -293,6 +293,24 @@ function absoluteAssetUrls(html) {
   });
 }
 
+// Mirrors the client-side getTrailerEmbedUrl() in game-detail.html so a
+// trailer plays the same way whether the page is baked or hydrated live.
+function getTrailerEmbedUrl(url) {
+  if (!url) return null;
+
+  const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    return `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
+  }
+
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?dnt=1`;
+  }
+
+  return null;
+}
+
 function detailsSection(game) {
   const rows = [
     ['Developer', game.developer || 'GlitchRealm'],
@@ -516,17 +534,34 @@ function renderGamePage(template, game, games, options = {}) {
   );
 
   const extended = renderMarkdown(game.extendedDescription);
-  if (extended) {
+  const trailerEmbedUrl = getTrailerEmbedUrl(game.trailerUrl);
+  if (extended || trailerEmbedUrl) {
     html = html.replace(
       '<section id="extendedDescSection" class="detail-section" style="display:none;">',
       '<section id="extendedDescSection" class="detail-section">'
     );
-    html = replaceOnce(
-      html,
-      '<div id="extendedDescription"></div>',
-      `<div id="extendedDescription">${extended}</div>`,
-      'extended description'
-    );
+    if (trailerEmbedUrl) {
+      html = html.replace(
+        '<div id="trailerFeature" class="trailer-feature" style="display:none;">',
+        '<div id="trailerFeature" class="trailer-feature">'
+      );
+      html = replaceOnce(
+        html,
+        '<div id="trailerContainer" class="trailer-container"></div>',
+        `<div id="trailerContainer" class="trailer-container"><iframe src="${escapeAttr(trailerEmbedUrl)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" title="${escapeAttr(game.title)} trailer"></iframe></div>`,
+        'trailer container'
+      );
+    } else {
+      html = removeElement(html, '<div id="trailerFeature" class="trailer-feature" style="display:none;">');
+    }
+    if (extended) {
+      html = replaceOnce(
+        html,
+        '<div id="extendedDescription"></div>',
+        `<div id="extendedDescription">${extended}</div>`,
+        'extended description'
+      );
+    }
   } else {
     html = removeElement(html, '<section id="extendedDescSection"');
   }
