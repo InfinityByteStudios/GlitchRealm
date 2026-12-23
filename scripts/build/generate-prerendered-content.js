@@ -186,6 +186,7 @@ const GAME_DATA_FIELDS = [
   'coverImageUrl', 'playUrl', 'gameEmbedUrl', 'trailerUrl', 'screenshots',
   'tags', 'badge', 'status', 'ownerId', 'ownerUsername', 'createdAt', 'updatedAt',
   'ageRating', 'featured', 'featuredAt', 'thumbnailUrl', 'bannerUrl',
+  'inGamePurchases', 'inGamePurchaseDetails',
 ];
 
 function toSnapshot(game) {
