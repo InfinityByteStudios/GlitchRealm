@@ -466,6 +466,13 @@ async function loadGames() {
                     Owner: ${escapeHTML(g.ownerUsername || g.ownerId || 'Unknown')} · ${formatDate(g.createdAt)}
                     ${g.playUrl ? ' · <a href="' + escapeHTML(g.playUrl) + '" target="_blank" rel="noopener" style="color:var(--primary-cyan);">Play</a>' : ''}
                 </div>
+                <div class="item-card-meta">
+                    Embed URL: ${g.gameEmbedUrl ? '<a href="' + escapeHTML(g.gameEmbedUrl) + '" target="_blank" rel="noopener" style="color:var(--primary-cyan);">' + escapeHTML(g.gameEmbedUrl) + '</a>' : '<em>not given</em>'}
+                    <br>Contact email: ${g.developerEmail ? escapeHTML(g.developerEmail) : '<em>not given</em>'}
+                    · In-game purchases: ${escapeHTML(({ no: 'No', yes: 'Yes', planned: 'Planned' })[g.inGamePurchases] || 'Not given')}
+                    ${g.inGamePurchaseDetails ? '<br>Purchase details: ' + escapeHTML(g.inGamePurchaseDetails) : ''}
+                    · Platforms: ${escapeHTML(({ desktop: 'Desktop', both: 'Desktop and mobile' })[g.platformSupport] || 'Not given')}
+                </div>
                 <div class="item-card-actions">
                     ${g.status === 'draft' ? `<button class="btn-success" onclick="approveGame('${g.id}')">Publish</button>` : ''}
                     ${g.status === 'published' ? `<button class="btn-warn" onclick="unpublishGame('${g.id}')">Unpublish</button>` : ''}

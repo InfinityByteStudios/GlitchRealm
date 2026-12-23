@@ -19,6 +19,7 @@
 import type { Context } from "@netlify/edge-functions";
 
 import { isPublished } from "../../scripts/lib/game-catalog.mjs";
+import { FEATURED_GAME_IDS } from "../../scripts/lib/game-cards.mjs";
 import { isHtmlResponse, isInternalRequest, rewrittenHeaders } from "../edge-lib/static-html.ts";
 
 const FIRESTORE_DOCUMENT =
@@ -38,6 +39,10 @@ const cache = new Map<string, { access: Access; at: number }>();
  * "unavailable". Any other failure is unknown and returns null (fail open).
  */
 async function accessFor(id: string): Promise<Access | null> {
+  // In-house games (CodeRunner, ByteSurge, NeuroCore) are defined in code and
+  // have no Firestore document, so they are always public. Nothing else is exempt.
+  if (FEATURED_GAME_IDS.has(id)) return "public";
+
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.access;
 
