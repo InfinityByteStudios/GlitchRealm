@@ -248,6 +248,12 @@ module.exports.handler = async (event) => {
   if (badge && !['new', 'updated', 'beta'].includes(badge)) errors.push('badge must be one of: new, updated, beta');
 
   // Developer agreement fields. Unknown extra fields in the body are ignored.
+  // gameEmbedUrl may be null (older games); when present it must be HTTPS.
+  const gameEmbedUrl = payload.gameEmbedUrl == null ? '' : String(payload.gameEmbedUrl).trim();
+  if (gameEmbedUrl) {
+    if (gameEmbedUrl.length > 2000) errors.push('gameEmbedUrl exceeds 2000 characters');
+    else if (!/^https:\/\/[^\s"'<>]+$/i.test(gameEmbedUrl)) errors.push('gameEmbedUrl must be an HTTPS URL');
+  }
   const developerEmail = String(payload.developerEmail ?? '').trim();
   if (developerEmail) {
     if (developerEmail.length > DEVELOPER_EMAIL_MAX) errors.push(`developerEmail exceeds ${DEVELOPER_EMAIL_MAX} characters`);
@@ -258,8 +264,8 @@ module.exports.handler = async (event) => {
     errors.push(`inGamePurchases must be one of: ${IN_GAME_PURCHASE_VALUES.join(', ')}`);
   }
   const inGamePurchaseDetails = payload.inGamePurchaseDetails == null ? '' : String(payload.inGamePurchaseDetails).trim();
-  if (inGamePurchases === 'yes' && !inGamePurchaseDetails) {
-    errors.push('inGamePurchaseDetails is required when inGamePurchases is yes');
+  if ((inGamePurchases === 'yes' || inGamePurchases === 'planned') && !inGamePurchaseDetails) {
+    errors.push(`inGamePurchaseDetails is required when inGamePurchases is ${inGamePurchases}`);
   }
   if (inGamePurchaseDetails.length > IN_GAME_PURCHASE_DETAILS_MAX) {
     errors.push(`inGamePurchaseDetails exceeds ${IN_GAME_PURCHASE_DETAILS_MAX} characters`);
@@ -307,6 +313,7 @@ module.exports.handler = async (event) => {
     doc.ageRating = ageRating;
     if (screenshots.length > 0) doc.screenshots = screenshots;
     if (badge) doc.badge = badge;
+    if (gameEmbedUrl) doc.gameEmbedUrl = gameEmbedUrl;
     if (developerEmail) doc.developerEmail = developerEmail;
     doc.inGamePurchases = inGamePurchases;
     if (inGamePurchaseDetails) doc.inGamePurchaseDetails = inGamePurchaseDetails;

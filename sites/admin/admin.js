@@ -467,7 +467,8 @@ async function loadGames() {
                     ${g.playUrl ? ' · <a href="' + escapeHTML(g.playUrl) + '" target="_blank" rel="noopener" style="color:var(--primary-cyan);">Play</a>' : ''}
                 </div>
                 <div class="item-card-meta">
-                    Contact email: ${g.developerEmail ? escapeHTML(g.developerEmail) : '<em>not given</em>'}
+                    Embed URL: ${g.gameEmbedUrl ? '<a href="' + escapeHTML(g.gameEmbedUrl) + '" target="_blank" rel="noopener" style="color:var(--primary-cyan);">' + escapeHTML(g.gameEmbedUrl) + '</a>' : '<em>not given</em>'}
+                    <br>Contact email: ${g.developerEmail ? escapeHTML(g.developerEmail) : '<em>not given</em>'}
                     · In-game purchases: ${escapeHTML(({ no: 'No', yes: 'Yes', planned: 'Planned' })[g.inGamePurchases] || 'Not given')}
                     ${g.inGamePurchaseDetails ? '<br>Purchase details: ' + escapeHTML(g.inGamePurchaseDetails) : ''}
                     · Platforms: ${escapeHTML(({ desktop: 'Desktop', both: 'Desktop and mobile' })[g.platformSupport] || 'Not given')}
