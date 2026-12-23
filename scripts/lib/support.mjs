@@ -54,7 +54,7 @@ export const SUPPORT_ARTICLES = [
       { h: 'What you can do without an account' },
       { ul: [
         'Browse the [games library](/games) and open any game page.',
-        'Launch a game with its **Play Now** button. It opens in a new tab.',
+        'Play a game in the GlitchRealm Player on its game page.',
         'Read the [community feed](/community), the [guides](/guides) and the [editorial section](/editorial).',
       ] },
       { h: 'What needs an account' },
@@ -83,7 +83,7 @@ export const SUPPORT_ARTICLES = [
         'Select a card to open the game page. Every game has its own page.',
       ] },
       { h: 'Launch it' },
-      { p: ['Select **Play Now**. The game opens in a new browser tab, and GlitchRealm stays open in the first tab so you can go back to the controls and tips. Games are hosted by their creators, so the address in the new tab may not be glitchrealm.ca.'] },
+      { p: ['The game loads in the GlitchRealm Player on its page, with the controls and tips below it. Use the player buttons to reload, go fullscreen or open the game in a new tab. Games are hosted by their creators, and some can only be played on their own site.'] },
       { h: 'Before you start' },
       { ul: [
         'Read the controls on the game page. A game that seems frozen is often waiting for a key.',
@@ -122,10 +122,10 @@ export const SUPPORT_ARTICLES = [
     body: [
       { p: ['Work through these in order. The first three solve most problems.'] },
       { ol: [
-        '**Reload the game tab.** One failed file request can leave a blank canvas.',
+        '**Reload the game** with the reload button under the player. One failed file request can leave a blank canvas.',
         '**Try another browser.** If it works there, a setting or extension in the first browser is the cause.',
         '**Pause extensions for the game\'s site.** Ad and privacy blockers sometimes block scripts or fonts a game needs. Allow glitchrealm.ca and the game\'s own address.',
-        '**Check pop-ups.** If Play Now does nothing, your browser may have blocked the new tab. Allow pop-ups for glitchrealm.ca.',
+        '**Check pop-ups.** If opening a game in a new tab does nothing, your browser may have blocked the new tab. Allow pop-ups for glitchrealm.ca.',
         '**Clear site data for the game\'s address only.** This resets a corrupted save without touching other sites.',
         '**Check your connection.** Games load files as you play, so a weak connection can stall a level.',
       ] },
@@ -137,10 +137,10 @@ export const SUPPORT_ARTICLES = [
     slug: 'broken-game-link',
     category: 'game-troubleshooting',
     title: 'Reporting a broken game link',
-    description: 'What to do when Play Now leads to an error page, a missing site or the wrong game.',
+    description: 'What to do when a game shows an error page, a missing site or the wrong game.',
     related: ['game-will-not-load', 'contact-the-right-team'],
     body: [
-      { p: ['Each game is hosted by its creator or on a GlitchRealm subdomain. If the creator moves or removes the game, the Play Now link can stop working even though the page here still exists.'] },
+      { p: ['Each game is hosted by its creator or on a GlitchRealm subdomain. If the creator moves or removes the game, the game can stop working even though the page here still exists.'] },
       { h: 'Check first' },
       { ul: [
         'Reload once and try a second browser to rule out a local problem.',
@@ -150,7 +150,7 @@ export const SUPPORT_ARTICLES = [
       { p: ['Email [support@glitchrealm.ca](mailto:support@glitchrealm.ca) or use the [contact page](/contact). Include:'] },
       { ul: [
         'the game page address (for example glitchrealm.ca/game/…),',
-        'the address Play Now opened, if one loaded,',
+        'the address the game opened in a new tab, if one loaded,',
         'what you expected and what happened.',
       ] },
       { note: 'If you are the creator and your game moved, send the new address from the same account you submitted with, and use developers@glitchrealm.ca.' },
@@ -171,7 +171,7 @@ export const SUPPORT_ARTICLES = [
         'Check that the tab is not muted and the game\'s own sound setting is on.',
       ] },
       { h: 'Fullscreen' },
-      { p: ['Use the game\'s own fullscreen button where it has one, or F11 on Windows and Linux. Entering or leaving fullscreen can resize or restart a game. On iPhone, Safari does not offer the same fullscreen support as desktop browsers, so some games stay letterboxed.'] },
+      { p: ['Use the fullscreen button under the GlitchRealm Player (Escape exits), the game\'s own fullscreen button, or F11 on Windows and Linux. Entering or leaving fullscreen can resize or restart a game. On iPhone, Safari does not offer the same fullscreen support as desktop browsers, so some games stay letterboxed.'] },
       { h: 'Mouse look and pointer lock' },
       { p: ['First-person games ask to lock the pointer. Allow it. Press Escape to release the mouse.'] },
       { p: ['Controller and keyboard tips are in the guide [Controller and keyboard setup](/guides/controller-keyboard-setup).'] },

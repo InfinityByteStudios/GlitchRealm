@@ -293,24 +293,18 @@ function absoluteAssetUrls(html) {
   });
 }
 
-function detailsSection(game) {
-  const rows = [
-    ['Developer', game.developer || 'GlitchRealm'],
-    ['Genre', (game.tags || []).join(', ')],
+function detailsRows(game) {
+  const host = game.playUrl ? new URL(game.playUrl).hostname.replace(/^www\./, '') : '';
+  return [
+    ['Developer', escapeHtmlText(game.developer || 'GlitchRealm')],
+    ['Game Website', host ? `<a data-gr-launch href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">${escapeHtmlText(host)}</a>` : ''],
+    ['Genre &amp; tags', escapeHtmlText((game.tags || []).join(', '))],
     ['Platform', 'Web browser'],
     ['Price', 'Free'],
-    ['Status', game.status || 'published'],
   ]
     .filter(([, value]) => value)
-    .map(([label, value]) => `<dt>${escapeHtmlText(label)}</dt><dd>${escapeHtmlText(value)}</dd>`)
+    .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`)
     .join('');
-
-  return `<section id="gameDetailsSection" class="detail-section">
-        <h2>Game Details</h2>
-        <dl class="game-details-list" style="display:grid;grid-template-columns:max-content 1fr;gap:8px 24px;margin:0;">
-            ${rows}
-        </dl>
-      </section>`;
 }
 
 function controlsSection(game) {
@@ -472,15 +466,8 @@ function renderGamePage(template, game, games, options = {}) {
       : '<span id="gameBadge" class="detail-badge" style="display:none;"></span>',
     'game badge'
   );
-  html = replaceOnce(
-    html,
-    '<span id="gameStatus" class="detail-badge"></span>',
-    `<span id="gameStatus" class="detail-badge">${escapeAttr(String(game.status || 'published').toUpperCase())}</span>`,
-    'game status'
-  );
-
   const tags = game.tags
-    .map((tag) => `<span class="detail-tag">${escapeHtmlText(tag)}</span>`)
+    .map((tag) => `<a class="detail-tag" href="/games?tag=${escapeAttr(encodeURIComponent(String(tag).toLowerCase()))}">${escapeHtmlText(tag)}</a>`)
     .join('');
   html = replaceOnce(
     html,
@@ -490,48 +477,55 @@ function renderGamePage(template, game, games, options = {}) {
   );
   html = replaceOnce(
     html,
-    '<p id="gameDescription" class="detail-description" itemprop="description"></p>',
-    `<p id="gameDescription" class="detail-description" itemprop="description">${escapeHtmlText(game.description)}</p>`,
+    '<p id="gameDescription" itemprop="description"></p>',
+    `<p id="gameDescription" itemprop="description">${escapeHtmlText(game.description)}</p>`,
     'game description'
   );
 
-  // --- play -------------------------------------------------------------
+  // --- creator, player and details --------------------------------------
+  const developer = game.developer || 'GlitchRealm';
   html = replaceOnce(
     html,
-    '<a id="playButton" href="#" target="_blank" class="play-btn" style="display:none;">',
-    game.playUrl
-      ? `<a id="playButton" href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener noreferrer" class="play-btn">`
-      : '<a id="playButton" href="/games" class="play-btn">',
-    'play button'
+    '<p id="gameCreator" class="detail-creator"></p>',
+    `<p id="gameCreator" class="detail-creator">By ${escapeHtmlText(developer)}</p>`,
+    'game creator'
   );
-  if (!game.playUrl) {
-    html = replaceOnce(html, '▶ Play Now', 'Browse more games', 'play button label');
+  html = replaceOnce(
+    html,
+    '<div id="grPlayer" class="gr-player"></div>',
+    game.playUrl
+      ? `<div id="grPlayer" class="gr-player" data-gr-player data-gr-id="${escapeAttr(game.id)}" data-gr-title="${escapeAttr(game.title)}" data-gr-developer="${escapeAttr(developer)}" data-gr-url="${escapeAttr(game.playUrl)}" data-gr-embed-url="${escapeAttr(game.gameEmbedUrl || '')}"></div>
+      <noscript><p><a href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">Open ${escapeHtmlText(game.title)} in a new tab</a></p></noscript>`
+      : '',
+    'player'
+  );
+  if (game.playUrl) {
+    html = replaceOnce(
+      html,
+      'data-gr-launch target="_blank" rel="noopener" style="display:none;">',
+      `data-gr-launch href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">`,
+      'game website link'
+    );
   }
+  html = replaceOnce(
+    html,
+    '<dl id="gameDetailsList" class="game-details-list"></dl>',
+    `<dl id="gameDetailsList" class="game-details-list">${detailsRows(game)}</dl>`,
+    'game details'
+  );
 
   // --- long-form content ------------------------------------------------
-  const details = detailsSection(game);
-  html = html.replace(
-    '<section id="extendedDescSection"',
-    `${details}\n  <section id="extendedDescSection"`
-  );
-
   const extended = renderMarkdown(game.extendedDescription);
   if (extended) {
-    html = html.replace(
-      '<section id="extendedDescSection" class="detail-section" style="display:none;">',
-      '<section id="extendedDescSection" class="detail-section">'
-    );
     html = replaceOnce(
       html,
       '<div id="extendedDescription"></div>',
       `<div id="extendedDescription">${extended}</div>`,
       'extended description'
     );
-  } else {
-    html = removeElement(html, '<section id="extendedDescSection"');
   }
 
-  const howTo = renderMarkdown(game.howToPlay);
+  const howTo = renderMarkdown(game.howToPlay, { breaks: true });
   if (howTo) {
     html = html.replace(
       '<section id="howToPlaySection" class="detail-section" style="display:none;">',
