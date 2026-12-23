@@ -69,7 +69,7 @@ function parseFirestoreFields(fields) {
   for (const field of [
     'title', 'description', 'extendedDescription', 'howToPlay', 'coverImageUrl',
     'playUrl', 'gameEmbedUrl', 'badge', 'ownerUsername', 'ownerId', 'trailerUrl', 'status', 'visibility',
-    'ageRating', 'thumbnailUrl', 'bannerUrl',
+    'ageRating', 'thumbnailUrl', 'bannerUrl', 'inGamePurchases', 'inGamePurchaseDetails',
   ]) {
     if (fields[field]?.stringValue !== undefined) game[field] = fields[field].stringValue;
   }

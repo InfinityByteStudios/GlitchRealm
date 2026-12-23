@@ -622,6 +622,14 @@
       }
     }
     
+    // Price row: a game with in-game purchases shows its purchase details; otherwise it is free.
+    function priceText(game) {
+      if (game.inGamePurchases === 'yes' || game.inGamePurchases === 'planned') {
+        return String(game.inGamePurchaseDetails || '').trim() || 'In-game purchases available';
+      }
+      return 'Free';
+    }
+
     function renderDetails(game, developer, tags) {
       const list = document.getElementById('gameDetailsList');
       list.textContent = '';
@@ -644,7 +652,7 @@
       }
       if (tags.length) row('Genre & tags', tags.join(', '));
       row('Platform', 'Web browser');
-      row('Price', 'Free');
+      row('Price', priceText(game));
     }
 
     function updateMetaTag(property, content, attrName = 'property') {
