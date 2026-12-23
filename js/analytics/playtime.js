@@ -38,6 +38,14 @@ function markInput() { lastInput = Date.now(); }
 
 function accrueSeconds() {
   if (!active || active.ended) return 0;
+  // Embedded games are clocked by the poll below: input inside a cross-origin
+  // frame never reaches this page, so the idle check cannot be used.
+  if (active.frame) {
+    const pending = active.pending;
+    active.pending = 0;
+    active.seconds += pending;
+    return pending;
+  }
   const beat = Math.round((Date.now() - active.lastBeat) / 1000);
   active.lastBeat = Date.now();
   const idleFor = Date.now() - lastInput;
@@ -127,7 +135,7 @@ function endPlay(reason = 'closed') {
   active = null;
 }
 
-export function startPlay({ gameId, gameName, playId, gameWindow, attribution } = {}) {
+export function startPlay({ gameId, gameName, playId, gameWindow, attribution, frame } = {}) {
   if (!gameId || !ctx.started) return null;
   if (active && !active.ended) endPlay('superseded');
 
@@ -141,6 +149,8 @@ export function startPlay({ gameId, gameName, playId, gameWindow, attribution } 
     lastBeat: Date.now(),
     seconds: 0,
     ended: false,
+    frame: frame || null,
+    pending: 0,
     beatFromGame: false,
     lastGameBeat: 0,
     returnedAt: null,
@@ -159,6 +169,15 @@ export function startPlay({ gameId, gameName, playId, gameWindow, attribution } 
   active.beatTimer = setInterval(heartbeat, HEARTBEAT_MS);
   active.endTimer = setInterval(() => {
     if (!active || active.ended) return;
+
+    if (active.frame) {
+      if (!active.frame.isConnected) return endPlay('closed');
+      const focused = document.hasFocus() && document.activeElement === active.frame;
+      if (document.visibilityState === 'visible' && (focused || document.fullscreenElement === active.frame)) {
+        active.pending += END_POLL_MS / 1000;
+      }
+      return;
+    }
 
     // 1) the game window we opened was closed
     if (active.gameWindow && active.gameWindow.closed) return endPlay('closed');

@@ -35,7 +35,7 @@ import {
 export { escapeAttr, markdownToText, publicCreatorName, buildNewestGameCard, buildGameCard };
 
 /** In-house games that are authored directly in games.html. */
-const FEATURED_GAMES = [
+export const FEATURED_GAMES = [
   {
     id: 'coderunner',
     title: 'CodeRunner',
@@ -44,7 +44,7 @@ const FEATURED_GAMES = [
     extendedDescription:
       '**CodeRunner** is a free cyberpunk puzzle game from NanoShade Studios. Guide your runner through neon digital mazes while solving programming challenges against the clock.\n\nLike every game on GlitchRealm it runs in your browser, so there is nothing to download or install.',
     howToPlay:
-      '### Controls\n\n- Move with the **arrow keys** or **WASD**.\n- Read each room\'s programming puzzle and plan your route before you move.\n- Beat the timer to clear the maze.\n\nSelect **Play Now** to launch CodeRunner in a new tab.',
+      '### Controls\n\n- Move with the **arrow keys** or **WASD**.\n- Read each room\'s programming puzzle and plan your route before you move.\n- Beat the timer to clear the maze.\n\nCodeRunner runs in the GlitchRealm Player on this page.',
     tags: ['Puzzle', 'Coding', 'Adventure'],
     developer: 'NanoShade Studios',
     playUrl: 'https://coderunner.game.glitchrealm.ca/',
@@ -60,7 +60,7 @@ const FEATURED_GAMES = [
     extendedDescription:
       '**ByteSurge** is a high-speed cyberpunk racer from NanoShade Studios. Surf data streams through neon-lit networks, dodge corrupted traffic and chase the fastest line through the grid.\n\nRuns are short by design. Each attempt is a single stretch of network: learn where the traffic patterns bunch up, find the line that keeps your speed high, and restart immediately when a crash ends the run. The score is speed and distance, so a clean line beats a cautious one.\n\nThe visual language is borrowed from terminal interfaces and neon signage — hard edges, bright traces on dark backgrounds and a constant sense of motion. It is a free browser game: no download, no install and no account required to play.',
     howToPlay:
-      '### Controls\n\n- Steer with the **arrow keys** or **A/D**.\n- Keep your speed up through the data streams and avoid corrupted traffic.\n- Restart instantly after a crash and chase a faster run.\n\nSelect **Play Now** to launch ByteSurge in a new tab.',
+      '### Controls\n\n- Steer with the **arrow keys** or **A/D**.\n- Keep your speed up through the data streams and avoid corrupted traffic.\n- Restart instantly after a crash and chase a faster run.\n\nByteSurge runs in the GlitchRealm Player on this page.',
     tags: ['Racing', 'Speed', 'Cyberpunk'],
     developer: 'NanoShade Studios',
     playUrl: 'https://bytesurgeloop.netlify.app/',
@@ -76,7 +76,7 @@ const FEATURED_GAMES = [
     extendedDescription:
       '**NeuroCore: Byte Wars** is a strategy game from InfinityByte Studios. Command neural combat programs, out-think rival algorithms and fight for control of the network.\n\nThe match is decided by position, not by the size of your army. Each round you commit programs to nodes while the enemy does the same, and the network state shifts as nodes change hands. Watching how the opposition spends its units is more useful than spending yours quickly.\n\nIt is built for short sessions: a few rounds, a clear result, and a reason to try a different opening next time. The interface keeps the board readable so the decision stays in the open rather than in hidden statistics.\n\nIt runs directly in your browser as part of the GlitchRealm library, with no download and no install.',
     howToPlay:
-      '### Controls\n\n- Build and deploy your programs using the in-game command panel.\n- Watch enemy movement and commit your units to the right node.\n- Adapt your strategy each round as the network changes.\n\nSelect **Play Now** to launch NeuroCore: Byte Wars in a new tab.',
+      '### Controls\n\n- Build and deploy your programs using the in-game command panel.\n- Watch enemy movement and commit your units to the right node.\n- Adapt your strategy each round as the network changes.\n\nNeuroCore: Byte Wars runs in the GlitchRealm Player on this page.',
     tags: ['Strategy', 'Combat', 'Sci-Fi'],
     developer: 'InfinityByte Studios',
     playUrl: 'https://bytewars.game.glitchrealm.ca/',
@@ -259,7 +259,7 @@ function renderInline(text) {
 
 /** Renders the Markdown used in game descriptions. Headings are demoted so a
  *  game page keeps exactly one <h1> (its title) and section <h2>s. */
-export function renderMarkdown(markdown) {
+export function renderMarkdown(markdown, { breaks = false } = {}) {
   if (!markdown) return '';
   const lines = String(markdown).replace(/\r\n/g, '\n').split('\n');
   const out = [];
@@ -268,7 +268,7 @@ export function renderMarkdown(markdown) {
 
   const flushParagraph = () => {
     if (paragraph.length) {
-      out.push(`<p>${renderInline(paragraph.join(' '))}</p>`);
+      out.push(`<p>${paragraph.map(renderInline).join(breaks ? '<br>' : ' ')}</p>`);
       paragraph = [];
     }
   };
