@@ -191,6 +191,13 @@ function parseTags(input, errors) {
   return tags;
 }
 
+// Developer agreement answers (sent by the developer-agreement-form).
+const DEVELOPER_EMAIL_MAX = 320;
+const IN_GAME_PURCHASE_VALUES = ['no', 'yes', 'planned'];
+const IN_GAME_PURCHASE_DETAILS_MAX = 1000;
+const PLATFORM_SUPPORT_VALUES = ['desktop', 'both'];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 module.exports.handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') {
@@ -239,6 +246,29 @@ module.exports.handler = async (event) => {
   if (!AGE_RATINGS.includes(ageRating)) errors.push(`ageRating must be one of: ${AGE_RATINGS.join(', ')}`);
   if (screenshots.length > 10) errors.push('screenshots allows at most 10 entries');
   if (badge && !['new', 'updated', 'beta'].includes(badge)) errors.push('badge must be one of: new, updated, beta');
+
+  // Developer agreement fields. Unknown extra fields in the body are ignored.
+  const developerEmail = String(payload.developerEmail ?? '').trim();
+  if (developerEmail) {
+    if (developerEmail.length > DEVELOPER_EMAIL_MAX) errors.push(`developerEmail exceeds ${DEVELOPER_EMAIL_MAX} characters`);
+    else if (!EMAIL_PATTERN.test(developerEmail)) errors.push('developerEmail is invalid');
+  }
+  const inGamePurchases = String(payload.inGamePurchases ?? '').trim();
+  if (!IN_GAME_PURCHASE_VALUES.includes(inGamePurchases)) {
+    errors.push(`inGamePurchases must be one of: ${IN_GAME_PURCHASE_VALUES.join(', ')}`);
+  }
+  const inGamePurchaseDetails = payload.inGamePurchaseDetails == null ? '' : String(payload.inGamePurchaseDetails).trim();
+  if (inGamePurchases === 'yes' && !inGamePurchaseDetails) {
+    errors.push('inGamePurchaseDetails is required when inGamePurchases is yes');
+  }
+  if (inGamePurchaseDetails.length > IN_GAME_PURCHASE_DETAILS_MAX) {
+    errors.push(`inGamePurchaseDetails exceeds ${IN_GAME_PURCHASE_DETAILS_MAX} characters`);
+  }
+  const platformSupport = String(payload.platformSupport ?? '').trim();
+  if (platformSupport && !PLATFORM_SUPPORT_VALUES.includes(platformSupport)) {
+    errors.push(`platformSupport must be one of: ${PLATFORM_SUPPORT_VALUES.join(', ')}`);
+  }
+
   if (errors.length > 0) return json(400, { error: 'Validation failed', details: errors }, origin);
 
   try {
@@ -277,6 +307,10 @@ module.exports.handler = async (event) => {
     doc.ageRating = ageRating;
     if (screenshots.length > 0) doc.screenshots = screenshots;
     if (badge) doc.badge = badge;
+    if (developerEmail) doc.developerEmail = developerEmail;
+    doc.inGamePurchases = inGamePurchases;
+    if (inGamePurchaseDetails) doc.inGamePurchaseDetails = inGamePurchaseDetails;
+    if (platformSupport) doc.platformSupport = platformSupport;
 
     let id;
     if (HAS_SERVICE_ACCOUNT) {
