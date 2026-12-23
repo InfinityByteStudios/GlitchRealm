@@ -293,6 +293,15 @@ function absoluteAssetUrls(html) {
   });
 }
 
+// Price row: a game with in-game purchases shows its purchase details; otherwise it is free.
+function priceText(game) {
+  if (game.inGamePurchases === 'yes' || game.inGamePurchases === 'planned') {
+    const details = String(game.inGamePurchaseDetails || '').trim();
+    return escapeHtmlText(details || 'In-game purchases available');
+  }
+  return 'Free';
+}
+
 function detailsRows(game) {
   const host = game.playUrl ? new URL(game.playUrl).hostname.replace(/^www\./, '') : '';
   return [
@@ -300,7 +309,7 @@ function detailsRows(game) {
     ['Game Website', host ? `<a data-gr-launch href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">${escapeHtmlText(host)}</a>` : ''],
     ['Genre &amp; tags', escapeHtmlText((game.tags || []).join(', '))],
     ['Platform', 'Web browser'],
-    ['Price', 'Free'],
+    ['Price', priceText(game)],
   ]
     .filter(([, value]) => value)
     .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`)
