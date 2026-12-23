@@ -293,13 +293,12 @@ function absoluteAssetUrls(html) {
   });
 }
 
-// Price row: a game with in-game purchases shows its purchase details; otherwise it is free.
+// Price row: "Paid" (yes), "Planned" (planned) or "Free" (anything else),
+// followed by the developer's purchase details when there are any.
 function priceText(game) {
-  if (game.inGamePurchases === 'yes' || game.inGamePurchases === 'planned') {
-    const details = String(game.inGamePurchaseDetails || '').trim();
-    return escapeHtmlText(details || 'In-game purchases available');
-  }
-  return 'Free';
+  const label = { yes: 'Paid', planned: 'Planned' }[game.inGamePurchases] || 'Free';
+  const details = label === 'Free' ? '' : String(game.inGamePurchaseDetails || '').trim();
+  return escapeHtmlText(details ? `${label} — ${details}` : label);
 }
 
 function detailsRows(game) {
