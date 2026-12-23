@@ -140,6 +140,7 @@ function setupPlayButtonCapture() {
       if (!el) return;
       if (el.closest('[data-game-launch]')) return; // handled by game-launcher integration
       if (el.closest('[data-play-url]')) return;    // page code launches + stamps these itself
+      if (el.matches('a[href^="/game/"], a[href*="game-detail"]')) return; // the game page's player records the play
 
       const card = el.closest('.game-card, [data-game-id], .card');
       const idEl = card && (card.matches('[data-game-id]') ? card : card.querySelector('[data-game-id]'));

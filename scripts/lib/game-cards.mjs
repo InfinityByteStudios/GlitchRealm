@@ -113,7 +113,6 @@ export function buildNewestGameCard(game) {
   const title = escapeHtml(game.title);
   const description = escapeHtml(game.description || 'No description available.');
   const developer = escapeHtml(game.developer || 'Community Creator');
-  const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
   const coverImg = cover
     ? `<img src="${cover}"${coverSrcset} alt="${title} cover art" class="featured-logo-image" width="600" height="250" loading="eager" fetchpriority="high" decoding="async" data-fallback-src="${PLACEHOLDER_ARTWORK}">`
     : '';
@@ -131,11 +130,11 @@ export function buildNewestGameCard(game) {
                         <p class="featured-description"><a href="${escapeAttr(game.detailPath)}" style="color:inherit;text-decoration:none;">${description}</a></p>
                         <p class="featured-developer">Made by <strong>${developer}</strong></p>
                         <p><a href="${escapeAttr(game.detailPath)}" class="featured-details-link">Game details</a></p>
-                        <a href="${playUrl || escapeAttr(game.detailPath)}" class="play-btn featured-play-btn" target="_blank" rel="noopener noreferrer">
+                        <a href="${escapeAttr(game.detailPath)}" class="play-btn featured-play-btn">
                             <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" style="flex-shrink:0;" aria-hidden="true">
                                 <polygon points="0,0 10,6 0,12"/>
                             </svg>
-                            <span>${playUrl ? 'Play Now' : 'View Game'}</span>
+                            <span>Play Now</span>
                         </a>
                     </div>
                 </div>`;
@@ -146,14 +145,14 @@ export function buildGameCard(game) {
   const description = escapeHtml(markdownToText(game.description || '', 180));
   const cover = escapeAttr(game.cover || '/assets/icons/anonymous.png');
   const srcset = game.coverSrcset ? ` srcset="${escapeAttr(game.coverSrcset)}" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 320px"` : '';
-  const playUrl = /^https?:\/\//i.test(game.playUrl || '') ? escapeAttr(game.playUrl) : '';
   const tags = game.tags.slice(0, 4)
     .map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`)
     .join('');
   const developer = escapeHtml(game.developer || 'Community Creator');
 
-  const playMarkup = playUrl
-    ? `<a class="btn btn-primary card-btn play-now-btn" href="${playUrl}" target="_blank" rel="noopener noreferrer" data-play-url="${playUrl}" data-play-game="${escapeAttr(game.id)}" data-play-name="${escapeAttr(game.title)}">Play Now</a>`
+  // Play opens the game's page, where the GlitchRealm Player runs it.
+  const playMarkup = game.playUrl
+    ? `<a class="btn btn-primary card-btn play-now-btn" href="${escapeAttr(game.detailPath)}">Play Now</a>`
     : '<span class="btn btn-disabled card-btn" aria-disabled="true">Play link pending</span>';
 
   const filterTags = escapeAttr(game.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).join('|'));
