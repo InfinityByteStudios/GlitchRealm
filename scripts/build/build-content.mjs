@@ -50,7 +50,11 @@ import {
   gameFaqJsonLd,
   usableScreenshot,
 } from '../lib/games.mjs';
-import { NEWEST_GAME_EXCLUDED_IDS } from '../lib/game-cards.mjs';
+import {
+  NEWEST_HEADING_PATTERN,
+  newestSlotHeading,
+  pickHomeSlotGame,
+} from '../lib/game-cards.mjs';
 import { buildSitemapXml } from '../lib/sitemap.mjs';
 import { loadEditorial } from '../lib/editorial.mjs';
 import { loadCommunity, communityFeedBlock, renderPostPage, communitySitemapPages } from '../lib/community.mjs';
@@ -105,13 +109,12 @@ function stripDataAttribute(attribute) {
 function bakeHomepage(dist, games, editorial) {
   const file = path.join(dist, 'index.html');
   if (!fs.existsSync(file)) return;
-  const newest = games.find(
-    (game) => !NEWEST_GAME_EXCLUDED_IDS.has(game.id) && game.source === 'community'
-  ) || games[0];
+  const newest = pickHomeSlotGame(games.filter((game) => game.source === 'community')) || games[0];
 
   // Discovery sections (originals, recent, genres, collections, editorial) are
   // real HTML from the catalog and editorial content — never client-rendered.
   let html = bakeHomeMarkers(read(file), games, editorial, newest ? newest.id : '');
+  html = html.replace(NEWEST_HEADING_PATTERN, newestSlotHeading(newest?.featured === true));
   write(file, html);
   if (!newest) return;
   const card = buildNewestGameCard(newest);
@@ -290,24 +293,44 @@ function absoluteAssetUrls(html) {
   });
 }
 
-function detailsSection(game) {
-  const rows = [
-    ['Developer', game.developer || 'GlitchRealm'],
-    ['Genre', (game.tags || []).join(', ')],
+// Mirrors the client-side getTrailerEmbedUrl() in game-detail.html so a
+// trailer plays the same way whether the page is baked or hydrated live.
+function getTrailerEmbedUrl(url) {
+  if (!url) return null;
+
+  const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    return `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
+  }
+
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?dnt=1`;
+  }
+
+  return null;
+}
+
+// Price row: "Paid" (yes), "Planned" (planned) or "Free" (anything else),
+// followed by the developer's purchase details when there are any.
+function priceText(game) {
+  const label = { yes: 'Paid', planned: 'Planned' }[game.inGamePurchases] || 'Free';
+  const details = label === 'Free' ? '' : String(game.inGamePurchaseDetails || '').trim();
+  return escapeHtmlText(details ? `${label} — ${details}` : label);
+}
+
+function detailsRows(game) {
+  const host = game.playUrl ? new URL(game.playUrl).hostname.replace(/^www\./, '') : '';
+  return [
+    ['Developer', escapeHtmlText(game.developer || 'GlitchRealm')],
+    ['Game Website', host ? `<a data-gr-launch href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">${escapeHtmlText(host)}</a>` : ''],
+    ['Genre &amp; tags', escapeHtmlText((game.tags || []).join(', '))],
     ['Platform', 'Web browser'],
-    ['Price', 'Free'],
-    ['Status', game.status || 'published'],
+    ['Price', priceText(game)],
   ]
     .filter(([, value]) => value)
-    .map(([label, value]) => `<dt>${escapeHtmlText(label)}</dt><dd>${escapeHtmlText(value)}</dd>`)
+    .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`)
     .join('');
-
-  return `<section id="gameDetailsSection" class="detail-section">
-        <h2>Game Details</h2>
-        <dl class="game-details-list" style="display:grid;grid-template-columns:max-content 1fr;gap:8px 24px;margin:0;">
-            ${rows}
-        </dl>
-      </section>`;
 }
 
 function controlsSection(game) {
@@ -469,15 +492,8 @@ function renderGamePage(template, game, games, options = {}) {
       : '<span id="gameBadge" class="detail-badge" style="display:none;"></span>',
     'game badge'
   );
-  html = replaceOnce(
-    html,
-    '<span id="gameStatus" class="detail-badge"></span>',
-    `<span id="gameStatus" class="detail-badge">${escapeAttr(String(game.status || 'published').toUpperCase())}</span>`,
-    'game status'
-  );
-
   const tags = game.tags
-    .map((tag) => `<span class="detail-tag">${escapeHtmlText(tag)}</span>`)
+    .map((tag) => `<a class="detail-tag" href="/games?tag=${escapeAttr(encodeURIComponent(String(tag).toLowerCase()))}">${escapeHtmlText(tag)}</a>`)
     .join('');
   html = replaceOnce(
     html,
@@ -487,48 +503,70 @@ function renderGamePage(template, game, games, options = {}) {
   );
   html = replaceOnce(
     html,
-    '<p id="gameDescription" class="detail-description" itemprop="description"></p>',
-    `<p id="gameDescription" class="detail-description" itemprop="description">${escapeHtmlText(game.description)}</p>`,
+    '<p id="gameDescription" itemprop="description"></p>',
+    `<p id="gameDescription" itemprop="description">${escapeHtmlText(game.description)}</p>`,
     'game description'
   );
 
-  // --- play -------------------------------------------------------------
+  // --- creator, player and details --------------------------------------
+  const developer = game.developer || 'GlitchRealm';
   html = replaceOnce(
     html,
-    '<a id="playButton" href="#" target="_blank" class="play-btn" style="display:none;">',
-    game.playUrl
-      ? `<a id="playButton" href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener noreferrer" class="play-btn">`
-      : '<a id="playButton" href="/games" class="play-btn">',
-    'play button'
+    '<p id="gameCreator" class="detail-creator"></p>',
+    `<p id="gameCreator" class="detail-creator">By ${escapeHtmlText(developer)}</p>`,
+    'game creator'
   );
-  if (!game.playUrl) {
-    html = replaceOnce(html, '▶ Play Now', 'Browse more games', 'play button label');
+  html = replaceOnce(
+    html,
+    '<div id="grPlayer" class="gr-player"></div>',
+    game.playUrl
+      ? `<div id="grPlayer" class="gr-player" data-gr-player data-gr-id="${escapeAttr(game.id)}" data-gr-title="${escapeAttr(game.title)}" data-gr-developer="${escapeAttr(developer)}" data-gr-url="${escapeAttr(game.playUrl)}" data-gr-embed-url="${escapeAttr(game.gameEmbedUrl || '')}"></div>
+      <noscript><p><a href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">Open ${escapeHtmlText(game.title)} in a new tab</a></p></noscript>`
+      : '',
+    'player'
+  );
+  if (game.playUrl) {
+    html = replaceOnce(
+      html,
+      'data-gr-launch target="_blank" rel="noopener" style="display:none;">',
+      `data-gr-launch href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">`,
+      'game website link'
+    );
   }
+  html = replaceOnce(
+    html,
+    '<dl id="gameDetailsList" class="game-details-list"></dl>',
+    `<dl id="gameDetailsList" class="game-details-list">${detailsRows(game)}</dl>`,
+    'game details'
+  );
 
   // --- long-form content ------------------------------------------------
-  const details = detailsSection(game);
-  html = html.replace(
-    '<section id="extendedDescSection"',
-    `${details}\n  <section id="extendedDescSection"`
-  );
-
   const extended = renderMarkdown(game.extendedDescription);
+  const trailerEmbedUrl = getTrailerEmbedUrl(game.trailerUrl);
   if (extended) {
-    html = html.replace(
-      '<section id="extendedDescSection" class="detail-section" style="display:none;">',
-      '<section id="extendedDescSection" class="detail-section">'
-    );
     html = replaceOnce(
       html,
       '<div id="extendedDescription"></div>',
       `<div id="extendedDescription">${extended}</div>`,
       'extended description'
     );
-  } else {
-    html = removeElement(html, '<section id="extendedDescSection"');
+  }
+  if (trailerEmbedUrl) {
+    html = replaceOnce(
+      html,
+      '<div id="trailerFeature" class="trailer-feature" style="display:none;">',
+      '<div id="trailerFeature" class="trailer-feature">',
+      'trailer feature'
+    );
+    html = replaceOnce(
+      html,
+      '<div id="trailerContainer" class="trailer-container"></div>',
+      `<div id="trailerContainer" class="trailer-container"><iframe src="${escapeAttr(trailerEmbedUrl)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" title="${escapeAttr(game.title)} trailer"></iframe></div>`,
+      'trailer container'
+    );
   }
 
-  const howTo = renderMarkdown(game.howToPlay);
+  const howTo = renderMarkdown(game.howToPlay, { breaks: true });
   if (howTo) {
     html = html.replace(
       '<section id="howToPlaySection" class="detail-section" style="display:none;">',
@@ -617,6 +655,8 @@ function renderGamePage(template, game, games, options = {}) {
     playUrl: game.playUrl || '',
     ownerId: game.ownerId || '',
     status: game.status || 'published',
+    ageRating: game.ageRating || 'unrated',
+    bannerUrl: game.bannerUrl || null,
     canonicalUrl: game.canonicalUrl,
   };
   html = html.replace(
@@ -909,15 +949,26 @@ function applyNoindex(dist) {
       || rel.startsWith('sites/main/pages/account/')
       || rel.startsWith('sites/auth/pages/');
 
-    if (!noindex) continue;
+    const original = read(file);
+    // Pages marked noindex elsewhere (e.g. game pages whose copy is not ready,
+    // see renderGamePage) must also lose the ad loader, not only the pages
+    // matched by URL rules above.
+    const alreadyNoindex = /<meta[^>]+name=["']robots["'][^>]*noindex/i.test(original);
+    if (!noindex && !alreadyNoindex) continue;
 
-    let html = read(file);
+    let html = original;
     // Pages kept out of search are functional or duplicate screens, never
     // publisher content, so they must not load the ad script either.
     html = html
       .replace(/<script[^>]+adsbygoogle\.js[^>]*><\/script>\s*/gi, '')
       .replace(/<script data-ads-loader>[\s\S]*?<\/script>\s*/gi, '')
       .replace(/<meta[^>]+name=["']google-adsense-account["'][^>]*>\s*/gi, '');
+    if (!noindex) {
+      // Already noindex from its own generator: only the ad loader needed removing.
+      write(file, html);
+      updated += 1;
+      continue;
+    }
     if (/<meta[^>]+name=["']robots["']/i.test(html)) {
       html = html.replace(
         /<meta[^>]+name=["']robots["'][^>]*>/gi,
@@ -1170,6 +1221,11 @@ export async function bakeContent(dist, root) {
   bakeGuidesIndex(dist, editorial);
   injectGameSlugRedirects(dist, games);
   writeGameRedirects(dist, games);
+  // id -> static page path, used by the dynamic /game-detail?id= page to forward old links.
+  write(
+    path.join(dist, 'assets', 'game-paths.json'),
+    JSON.stringify(Object.fromEntries(games.filter((game) => game.id && game.detailPath).map((game) => [game.id, game.detailPath])))
+  );
 
   applyHeadMetadata(dist, games);
   applyNoindex(dist);

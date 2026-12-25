@@ -45,6 +45,7 @@
     <meta name="twitter:image" content="https://glitchrealm.ca/assets/Favicon%20and%20Icons/apple-touch-icon.png">
     
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="/css/game-catalog.css">
     <!-- Async Google Fonts (non-render-blocking) -->
     
     <noscript>
@@ -64,6 +65,7 @@
         <script type="module" src="js/firebase-core.js"></script>
         <!-- Cookie consent (must run before analytics so consent is available at boot) -->
         <script src="/js/cookie-consent.js" defer></script>
+        <script src="/js/game-media-fallback.js" defer></script>
         <!-- Wishlist manager -->
         <script type="module" src="js/wishlist-manager.js"></script>
         <!-- Enhanced auth redirect handler -->
@@ -1480,6 +1482,73 @@
             white-space: nowrap;
         }
 
+        /* "Know More" toggle inside the submission banner */
+        .submit-cta-more {
+            flex: 0 0 100%;
+            width: 100%;
+            text-align: left;
+        }
+
+        .submit-cta-more > summary {
+            display: block;
+            cursor: pointer;
+            list-style: none;
+            text-align: center;
+            padding: 6px 14px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--primary-cyan);
+            border: 1px solid rgba(0, 255, 249, 0.35);
+            border-radius: 6px;
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .submit-cta-more > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .submit-cta-more > summary::after {
+            content: '\25B8';
+            display: inline-block;
+            margin-left: 8px;
+            transition: transform 0.2s ease;
+        }
+
+        .submit-cta-more[open] > summary::after {
+            transform: rotate(90deg);
+        }
+
+        .submit-cta-more > summary:hover,
+        .submit-cta-more > summary:focus-visible {
+            outline: none;
+            background: rgba(0, 255, 249, 0.1);
+            box-shadow: 0 0 14px -4px rgba(0, 255, 249, 0.6);
+        }
+
+        .submit-cta-more .games-intro {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0, 255, 249, 0.18);
+            color: var(--gray-300, #b8c4cc);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .submit-cta-more .games-intro p {
+            margin: 0 0 10px;
+        }
+
+        .submit-cta-more .games-intro p:last-child {
+            margin-bottom: 0;
+        }
+
+        .submit-cta-more .games-intro a {
+            color: var(--primary-cyan);
+        }
+
         @media (max-width: 600px) {
             .submit-cta {
                 flex-direction: column;
@@ -1514,20 +1583,18 @@
                      the only public way to submit a game. -->
                 <div class="submit-cta">
                     <p class="submit-cta-text">Have a game? Submit it here.</p>
-                    <a class="btn btn-secondary submit-cta-btn" href="https://submit-game.forms.glitchrealm.ca/" target="_blank" rel="noopener noreferrer">
+                    <a class="btn btn-secondary submit-cta-btn" href="https://forms.glitchrealm.ca/" target="_blank" rel="noopener noreferrer">
                         Submit Your Game
                     </a>
-                </div>
-            </div>
-        </section>
-
-        <section class="games-intro-section">
-            <div class="container">
-                <div class="games-intro">
-                    <p>GlitchRealm is a curated library of free browser games. Everything here runs on the open web: there is no client to install, no store account and no launcher update between you and the game. Pick a card, read its page, and press Play.</p>
-                    <p>The catalogue mixes original in-house titles with community submissions. You will find arcade shooters, first-person action, strategy, survival, horror, incremental and text-based games. Each game page lists the developer, genre, platform, controls, a short strategy section and answers to the questions players ask most, so you can judge whether a game suits you before you launch it.</p>
-                    <p>Every game is reviewed by a person before it appears. That does not mean every game is for every player: tags and descriptions are there to help you choose, and the <a href="/guides">guides</a> explain controls, performance and troubleshooting if something does not work. Games that need a keyboard say so; games built for touch say that too.</p>
-                    <p>New titles are added as they pass review. If you build browser games, the <a href="https://submit-game.forms.glitchrealm.ca/">submission form</a> is open, and the <a href="https://legal.glitchrealm.ca/submission-policy">submission policy</a> explains what reviewers look for.</p>
+                    <details class="submit-cta-more">
+                        <summary>Know More</summary>
+                        <div class="games-intro">
+                            <p>GlitchRealm is a curated library of free browser games. Everything here runs on the open web: there is no client to install, no store account and no launcher update between you and the game. Pick a card, read its page, and press Play.</p>
+                            <p>The catalogue mixes original in-house titles with community submissions. You will find arcade shooters, first-person action, strategy, survival, horror, incremental and text-based games. Each game page lists the developer, genre, platform, controls, a short strategy section and answers to the questions players ask most, so you can judge whether a game suits you before you launch it.</p>
+                            <p>Every game is reviewed by a person before it appears. That does not mean every game is for every player: tags and descriptions are there to help you choose, and the <a href="/guides">guides</a> explain controls, performance and troubleshooting if something does not work. Games that need a keyboard say so; games built for touch say that too.</p>
+                            <p>New titles are added as they pass review. If you build browser games, the <a href="https://forms.glitchrealm.ca/">submission form</a> is open, and the <a href="https://legal.glitchrealm.ca/submission-policy">submission policy</a> explains what reviewers look for.</p>
+                        </div>
+                    </details>
                 </div>
             </div>
         </section>
@@ -1535,6 +1602,22 @@
         <section class="games-grid">
             <div class="container">
                 <!-- GAMES-FILTER -->
+                <div class="catalog-filters">
+                    <label>Tag
+                        <select id="catalogTagFilter"><option value="">All tags</option></select>
+                    </label>
+                    <label>Age rating
+                        <select id="catalogRatingFilter">
+                            <option value="">All ratings</option>
+                            <option value="E">E - Everyone</option>
+                            <option value="E10+">E10+ - Everyone 10+</option>
+                            <option value="T">T - Teen</option>
+                            <option value="M">M - Mature 17+</option>
+                            <option value="AO">AO - Adults only</option>
+                            <option value="unrated">Unrated</option>
+                        </select>
+                    </label>
+                </div>
                 <div class="game-cards">
                     <!-- ByteSurge Game Card -->
                     <div class="game-card" data-game="bytesurge">
@@ -1560,7 +1643,7 @@
                                 <i class="devicon-windows8-original platform-icon" title="Works on Windows"></i>
                                 <i class="devicon-apple-original platform-icon" title="Works on macOS"></i>
                             </div>
-                            <button class="btn btn-primary card-btn" data-play-url="https://bytesurgeloop.netlify.app/" data-play-game="bytesurge" data-play-name="ByteSurge">Play Now</button>
+                            <a class="btn btn-primary card-btn" href="/game/bytesurge/">Play Now</a>
 
                         </div>
                     </div>
@@ -1587,7 +1670,7 @@
                                 <i class="devicon-windows8-original platform-icon" title="Works on Windows"></i>
                                 <i class="devicon-apple-original platform-icon" title="Works on macOS"></i>
                             </div>
-                            <button class="btn btn-primary card-btn" data-play-url="https://bytewars.game.glitchrealm.ca/" data-play-game="neurocore" data-play-name="NeuroCore: Byte Wars">Play Now</button>
+                            <a class="btn btn-primary card-btn" href="/game/neurocore-byte-wars/">Play Now</a>
 
                         </div>
                     </div>
@@ -1614,7 +1697,7 @@
                                 <i class="devicon-windows8-original platform-icon" title="Works on Windows"></i>
                                 <i class="devicon-apple-original platform-icon" title="Works on macOS (doesn't work well in Safari)"></i>
                             </div>
-                            <button class="btn btn-primary card-btn" data-play-url="https://coderunner.game.glitchrealm.ca/" data-play-game="coderunner" data-play-name="CodeRunner">Play Now</button>
+                            <a class="btn btn-primary card-btn" href="/game/coderunner/">Play Now</a>
                                 <!-- Game Card Menu Buttons -->
                                 <div class="game-card-menu" data-game-menu>
                                     <button class="menu-btn delete-btn" data-action="delete" title="Delete Game" style="display:none;"><span>🗑️ Delete</span></button>
@@ -1761,7 +1844,7 @@
     </div>
 
     <!-- The on-site submission form has been retired. Submissions go to
-         https://submit-game.forms.glitchrealm.ca/ (linked from the page header CTA). -->
+         https://forms.glitchrealm.ca/ (linked from the page header CTA). -->
 
     <!-- Review Modal -->
     <div id="reviewModal" class="review-modal">
@@ -1890,7 +1973,6 @@
     </div>
 
     <script src="js/dev-config.js" defer></script>
-    <script src="/js/game-play-notices.js" defer></script>
     <script src="js/script.js" defer></script>
 
     <script>
@@ -3361,6 +3443,9 @@
             .catch(() => ({}));
 
         function coverFor(doc, thumbs){
+            // thumbnailUrl (when it is a safe https or site path) is the card image.
+            const artwork = normaliseArtwork(doc.thumbnailUrl);
+            if (artwork) return { src: artwork, srcset: '' };
             const original = (typeof doc.coverImageUrl === 'string' && doc.coverImageUrl) ? doc.coverImageUrl : '';
             const thumb = original ? (thumbs || {})[original] : null;
             if (thumb && thumb.w480) {
@@ -3384,7 +3469,9 @@
             const cover = coverInfo.src;
             const coverSrcset = coverInfo.srcset ? `srcset="${escapeHtml(coverInfo.srcset)}" sizes="(max-width: 480px) 100vw, (max-width: 900px) 50vw, 320px"` : '';
             const playUrl = (typeof doc.playUrl === 'string' && /^https?:\/\//i.test(doc.playUrl)) ? doc.playUrl : null;
-            const tags = Array.isArray(doc.tags) ? doc.tags.slice(0,4) : [];
+            const allTags = normaliseCatalogTags(doc.tags);
+            const tags = allTags.slice(0,4);
+            const ageRating = normaliseAgeRating(doc.ageRating);
             const badge = (typeof doc.badge === 'string' && ['new','updated','beta'].includes(doc.badge)) ? doc.badge : null;
             const badgeLabel = badge === 'new' ? 'NEW' : (badge === 'updated' ? 'UPDATED' : (badge === 'beta' ? 'BETA' : ''));
             
@@ -3394,6 +3481,8 @@
             const card = document.createElement('div');
             card.className = 'game-card is-submission';
             card.setAttribute('data-game', id);
+            card.setAttribute('data-tags', allTags.join('|'));
+            card.setAttribute('data-rating', ageRating);
             if (doc.ownerId) { try { card.setAttribute('data-owner', String(doc.ownerId)); } catch {} }
             
             // Make card clickable to view details
@@ -3408,10 +3497,11 @@
             
             card.innerHTML = `
                 <div class="card-image">
-                    <img src="${escapeHtml(cover)}" 
+                    <img src="${escapeHtml(cover)}" data-fallback-src="${PLACEHOLDER_ARTWORK}"
                          ${coverSrcset}
                          alt="${title}" class="game-logo-image" loading="lazy" decoding="async" width="320" height="180">
                     <div class="card-overlay"></div>
+                    ${ageRatingBadgeHtml(ageRating)}
                     ${badge ? `<div class="game-badge ${badge}">${badgeLabel}</div>` : `<div class=\"game-badge new\" style=\"display:${doc.featured ? 'block' : 'none'};\">NEW</div>`}
                     <!-- Wishlist button (bottom-left so it doesn't cover the top-left badges) -->
                     <button class="wishlist-btn" data-game-id="${escapeHtml(id)}" data-game-title="${escapeHtml(doc.title || '')}" data-cover-url="${escapeHtml(originalCover)}" data-play-url="${playUrl ? escapeHtml(playUrl) : ''}" title="Add to wishlist">♡</button>
@@ -3433,30 +3523,12 @@
                         ${tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}
                     </div>
                     ${ playUrl
-                        ? `<button class="btn btn-primary card-btn play-now-btn" data-play-url="${escapeHtml(playUrl)}">Play Now</button>`
+                        ? `<a class="btn btn-primary card-btn play-now-btn" href="/game-detail.html?id=${encodeURIComponent(id)}">Play Now</a>`
                         : `<button class="btn btn-disabled card-btn" disabled>Play link pending</button>`
                     }
                 </div>`;
 
             // Bind event listeners (avoid inline onclick to prevent XSS)
-            const playBtn = card.querySelector('.play-now-btn');
-            if (playBtn) {
-                playBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const gameId = card.getAttribute('data-game') || '';
-                    const gameName = (card.querySelector('.card-title')?.textContent || '').trim() || gameId;
-                    const launch = () => {
-                        let url = playBtn.dataset.playUrl;
-                        window.open(url, '_blank');
-                    };
-                    if (window.GRPlayNotices && window.GRPlayNotices.hasNotice(card.getAttribute('data-game'))) {
-                        e.preventDefault();
-                        window.GRPlayNotices.showNotice(card.getAttribute('data-game'), launch);
-                        return;
-                    }
-                    launch();
-                });
-            }
             const reviewBtn = card.querySelector('.review-btn');
             if (reviewBtn) {
                 reviewBtn.addEventListener('click', (e) => {
@@ -3516,6 +3588,204 @@
             return card;
         }
 
+        // ---- Catalog helpers (browser copies of scripts/lib/game-catalog.mjs) ----
+        const AGE_RATING_LABELS = { E: 'Everyone', 'E10+': 'Everyone 10+', T: 'Teen', M: 'Mature 17+', AO: 'Adults only', unrated: 'Not rated' };
+        const PLACEHOLDER_ARTWORK = '/assets/icons/anonymous.png';
+        const TAG_PATTERN = /^[a-z0-9 +-]{2,24}$/;
+
+        function normaliseAgeRating(value) {
+            return Object.prototype.hasOwnProperty.call(AGE_RATING_LABELS, value) ? value : 'unrated';
+        }
+
+        function normaliseCatalogTags(value) {
+            if (!Array.isArray(value)) return [];
+            const out = [];
+            for (const raw of value.slice(0, 50)) {
+                const tag = String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+                if (!TAG_PATTERN.test(tag) || out.includes(tag)) continue;
+                out.push(tag);
+                if (out.length === 10) break;
+            }
+            return out;
+        }
+
+        /** https:// URL or a site path starting with a single "/"; anything else is null. */
+        function normaliseArtwork(value) {
+            if (typeof value !== 'string') return null;
+            const url = value.trim();
+            if (!url || url.length > 2000) return null;
+            if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
+            if (/^\/(?!\/)[^\s"'<>\\]*$/.test(url)) return url;
+            return null;
+        }
+
+        function ageRatingBadgeHtml(value) {
+            const rating = normaliseAgeRating(value);
+            const label = rating === 'unrated' ? 'Unrated' : rating;
+            return `<span class="age-rating-badge" data-rating="${escapeHtml(rating)}" title="${escapeHtml(AGE_RATING_LABELS[rating])}">${escapeHtml(label)}</span>`;
+        }
+
+        function cardTags(card) {
+            const attr = card.getAttribute('data-tags');
+            if (attr !== null) return attr.split('|').map(t => t.trim()).filter(Boolean);
+            return Array.from(card.querySelectorAll('.card-tags .tag')).map(el => el.textContent.trim().toLowerCase()).filter(Boolean);
+        }
+
+        function cardRating(card) {
+            const attr = card.getAttribute('data-rating') || (card.querySelector('.age-rating-badge') || {}).dataset?.rating;
+            return normaliseAgeRating(attr || 'unrated');
+        }
+
+        // ---- Catalog loader: published games only, tag and rating filters, featured row ----
+        const catalogFilter = { tag: '', rating: '' };
+        const catalogTagsSeen = new Set();
+        let catalogLastList = [];
+        let catalogRequestSeq = 0;
+
+        function catalogContainer() {
+            return document.querySelector('.game-cards');
+        }
+
+        // In-house games are baked into the page but are not in Firestore, so the
+        // live list must never remove or replace their cards.
+        const IN_HOUSE_GAME_IDS = ['coderunner', 'bytesurge', 'neurocore'];
+        const isInHouseCard = (card) => IN_HOUSE_GAME_IDS.includes(card.dataset.game);
+
+        /** Hides in-house and baked cards that do not match the active filters. */
+        function applyStaticCardFilters() {
+            const container = catalogContainer();
+            if (!container) return;
+            container.querySelectorAll('.game-card:not(.is-submission), .game-card.is-submission[data-prerendered]').forEach(card => {
+                if (card.classList.contains('is-submission') && !isInHouseCard(card)) return;
+                const tagOk = !catalogFilter.tag || cardTags(card).includes(catalogFilter.tag);
+                const ratingOk = !catalogFilter.rating || cardRating(card) === catalogFilter.rating;
+                card.style.display = tagOk && ratingOk ? '' : 'none';
+            });
+        }
+
+        function ensureStaticRatingBadges() {
+            const container = catalogContainer();
+            if (!container) return;
+            container.querySelectorAll('.game-card:not(.is-submission) .card-image').forEach(image => {
+                if (!image.querySelector('.age-rating-badge')) image.insertAdjacentHTML('beforeend', ageRatingBadgeHtml('unrated'));
+            });
+        }
+
+        function refreshTagOptions() {
+            const select = document.getElementById('catalogTagFilter');
+            const container = catalogContainer();
+            if (!select || !container) return;
+            if (!catalogFilter.tag) {
+                container.querySelectorAll('.game-card').forEach(card => cardTags(card).forEach(t => catalogTagsSeen.add(t)));
+            }
+            const current = select.value || catalogFilter.tag;
+            const tags = new Set(catalogTagsSeen);
+            if (current) tags.add(current);
+            const options = Array.from(tags).sort().map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+            select.innerHTML = '<option value="">All tags</option>' + options;
+            select.value = current || '';
+        }
+
+        async function renderCatalogList() {
+            const container = catalogContainer();
+            if (!container) return;
+            const list = catalogLastList.filter(game => !catalogFilter.rating || normaliseAgeRating(game.ageRating) === catalogFilter.rating);
+            const filtered = Boolean(catalogFilter.tag || catalogFilter.rating);
+
+            // Never wipe rendered/baked cards without replacement data: crawler and
+            // headless renders can receive an empty Firestore result. Filtered views
+            // are allowed to become empty.
+            if (!list.length && !filtered && Array.from(container.querySelectorAll('.game-card.is-submission')).some(c => !isInHouseCard(c))) return;
+
+            container.querySelectorAll('.game-card.is-submission, .catalog-empty').forEach(el => { if (!isInHouseCard(el)) el.remove(); });
+
+            const thumbs = await coverThumbManifest;
+            const frag = document.createDocumentFragment();
+            for (const game of list) frag.appendChild(buildSubmissionCard(game, thumbs));
+            const comingSoon = container.querySelector('.game-card.coming-soon');
+            const lastInHouse = Array.from(container.querySelectorAll('.game-card.is-submission')).filter(isInHouseCard).pop();
+            if (lastInHouse && lastInHouse.parentNode === container) {
+                container.insertBefore(frag, lastInHouse.nextSibling);
+            } else if (comingSoon && comingSoon.parentNode === container) {
+                container.insertBefore(frag, comingSoon);
+            } else {
+                container.appendChild(frag);
+            }
+
+            applyStaticCardFilters();
+            refreshTagOptions();
+
+            const visibleStatic = Array.from(container.querySelectorAll('.game-card:not(.is-submission), .game-card.is-submission[data-prerendered]')).filter(c => !c.classList.contains('is-submission') || isInHouseCard(c)).filter(c => c.style.display !== 'none').length;
+            if (!list.length && !visibleStatic) {
+                const empty = document.createElement('p');
+                empty.className = 'catalog-empty';
+                empty.textContent = 'No games match these filters.';
+                container.appendChild(empty);
+            }
+
+            if (typeof setupGameCardMenus === 'function') {
+                try { setupGameCardMenus(); } catch {}
+                try { setTimeout(setupGameCardMenus, 250); } catch {}
+            }
+            setTimeout(updateAllRatingDisplays, 200);
+        }
+
+        async function loadCatalogSubmissions() {
+            const requestId = ++catalogRequestSeq;
+            const tag = catalogFilter.tag;
+            try {
+                const submissionsRef = window.firestoreCollection(window.firebaseFirestore, 'game_submissions');
+                // Catalog query: status == "published" always, plus array-contains for a tag.
+                const constraints = [window.firestoreWhere('status', '==', 'published')];
+                if (tag) constraints.push(window.firestoreWhere('tags', 'array-contains', tag));
+                const snapshot = await window.firestoreGetDocs(window.firestoreQuery(submissionsRef, ...constraints));
+                if (requestId !== catalogRequestSeq) return; // a newer filter change superseded this read
+
+                const list = [];
+                snapshot.forEach(d => {
+                    const data = d.data() || {};
+                    if (data.status === 'published') list.push({ id: d.id, ...data });
+                });
+                // Newest first by publish date, the same order the build and the edge use.
+                // updatedAt is not used: featuring or editing a game would move it to the top.
+                list.sort((a, b) => {
+                    const at = (a.createdAt?.toMillis?.() || 0);
+                    const bt = (b.createdAt?.toMillis?.() || 0);
+                    return bt - at;
+                });
+                if (!tag) list.forEach(game => normaliseCatalogTags(game.tags).forEach(t => catalogTagsSeen.add(t)));
+                catalogLastList = list;
+                await renderCatalogList();
+            } catch (err) {
+                console.error('[games grid] snapshot render failed:', err);
+            }
+        }
+
+        function setupCatalogFilters() {
+            const tagSelect = document.getElementById('catalogTagFilter');
+            const ratingSelect = document.getElementById('catalogRatingFilter');
+            // Deep link from a game page tag chip: /games.html?tag=puzzle
+            const presetTag = normaliseCatalogTags([new URLSearchParams(window.location.search).get('tag') || ''])[0] || '';
+            if (presetTag) {
+                catalogFilter.tag = presetTag;
+                catalogTagsSeen.add(presetTag);
+            }
+            if (tagSelect) {
+                tagSelect.addEventListener('change', () => {
+                    catalogFilter.tag = tagSelect.value;
+                    applyStaticCardFilters();
+                    loadCatalogSubmissions();
+                });
+            }
+            if (ratingSelect) {
+                ratingSelect.addEventListener('change', () => {
+                    catalogFilter.rating = ratingSelect.value;
+                    applyStaticCardFilters();
+                    renderCatalogList().catch(err => console.error('[games grid] render failed:', err));
+                });
+            }
+        }
+
         function startRealtimePublishedIntoMainGrid(){
             (async function init(){
                 try{
@@ -3525,7 +3795,7 @@
                         logger.log('[games grid] Firestore not ready after firebaseReady – aborting');
                         return;
                     }
-                    const container = document.querySelector('.game-cards');
+                    const container = catalogContainer();
                     if(!container) return;
                     if(container.dataset.communityLoaded === '1') return; // prevent duplicate polling
                     container.dataset.communityLoaded = '1';
@@ -3538,65 +3808,14 @@
                         window.firestoreDoc = window.firestoreDoc || f.doc;
                     }
 
-                    const submissionsRef = window.firestoreCollection(window.firebaseFirestore, 'game_submissions');
-                    const q = window.firestoreQuery(
-                        submissionsRef,
-                        window.firestoreWhere('status','in',['published','Published'])
-                    );
+                    ensureStaticRatingBadges();
+                    setupCatalogFilters();
+                    applyStaticCardFilters();
+                    refreshTagOptions();
 
-                    async function loadSubmissions() {
-                        try {
-                            const snapshot = await window.firestoreGetDocs(q);
-                            
-                            const list = [];
-                            snapshot.forEach(d => list.push({ id: d.id, ...d.data() }));
-                            // Sort by updatedAt desc then createdAt desc
-                            list.sort((a,b)=>{
-                                const at = (a.updatedAt?.toMillis?.() || a.createdAt?.toMillis?.() || 0);
-                                const bt = (b.updatedAt?.toMillis?.() || b.createdAt?.toMillis?.() || 0);
-                                return bt - at;
-                            });
-
-                            // Never wipe rendered/baked cards without replacement data: crawler and
-                            // headless renders (e.g. Netlify Prerender) can receive an empty or failed
-                            // Firestore result, and wiping the grid then would publish an empty games
-                            // library to search engines. Visitors with live data always get a rebuild.
-                            if (!list.length && container.querySelector('.game-card.is-submission')) {
-                                return;
-                            }
-
-                            // Remove previously rendered submission cards
-                            container.querySelectorAll('.game-card.is-submission').forEach(el => el.remove());
-
-                            // Rebuild
-                            const thumbs = await coverThumbManifest;
-                            const frag = document.createDocumentFragment();
-                            for(const d of list){
-                                frag.appendChild(buildSubmissionCard(d, thumbs));
-                            }
-                            const comingSoon = container.querySelector('.game-card.coming-soon');
-                            if (comingSoon && comingSoon.parentNode === container){
-                                container.insertBefore(frag, comingSoon);
-                            } else {
-                                container.appendChild(frag);
-                            }
-
-                            // Update menus and ratings
-                            if (typeof setupGameCardMenus === 'function') {
-                                try { setupGameCardMenus(); } catch {}
-                                try { setTimeout(setupGameCardMenus, 250); } catch {}
-                            }
-                            setTimeout(updateAllRatingDisplays, 200);
-                        } catch (err) {
-                            console.error('[games grid] snapshot render failed:', err);
-                        }
-                    }
-
-                    // Initial load
-                    await loadSubmissions();
-
-                    // Poll every 30 seconds for updates
-                    setInterval(loadSubmissions, 30000);
+                    // Initial load, then poll every 30 seconds with the active filters
+                    await loadCatalogSubmissions();
+                    setInterval(loadCatalogSubmissions, 30000);
 
                 }catch(e){
                     console.error('[games grid] Failed to load submissions:', e);

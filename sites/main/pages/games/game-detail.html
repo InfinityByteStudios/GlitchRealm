@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>
+    // Old /game-detail?id=<id> links: send them to the game's static page.
+    (function () {
+        var id = new URLSearchParams(location.search).get('id');
+        if (!id || window.__GAME_DETAIL_STATIC__) return;
+        fetch('/assets/game-paths.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (map) {
+            var target = map && map[id];
+            if (typeof target === 'string' && target.charAt(0) === '/' && target.charAt(1) !== '/') location.replace(target);
+        }).catch(function () {});
+    })();
+    </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Game Details - GlitchRealm</title>
@@ -19,6 +30,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/Favicon and Icons/favicon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/Favicon and Icons/apple-touch-icon.png" />
   <link rel="preload" as="style" href="css/styles.css" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="stylesheet" href="/css/game-catalog.css">
   <noscript><link rel="stylesheet" href="css/styles.css"></noscript>
   
   
@@ -27,685 +39,142 @@
   <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="/css/game-player.css">
   <style>
-    #gameContent {
-      position: relative;
+    /* Game detail page. Sits on the site-wide moving background, in the site's
+       cyan / magenta with Orbitron headings and Rajdhani text. */
+    .detail-wrapper {
+      --cyan: #19e6e6; --magenta: #ff2a8a; --panel: rgba(14,15,20,.9);
+      --line: rgba(25,230,230,.18); --text: #eef4f6; --mute: #a7b2bd;
+      max-width: 1280px; margin: 82px auto 96px; padding: 0 28px;
+      color: var(--text); font-family: 'Rajdhani', 'Rajdhani Fallback', sans-serif;
     }
-    
-    .detail-wrapper { 
-      max-width: 1400px; 
-      margin: 100px auto 80px; 
-      padding: 0 24px; 
-    }
-    
-    /* Hero section with cover on left, info on right */
-    .detail-header { 
-      display: grid; 
-      grid-template-columns: 560px 1fr; 
-      gap: 56px; 
-      margin-bottom: 64px; 
-      position: relative;
-    }
-    
-    /* Left: Cover image panel */
-    .detail-cover { 
-      position: relative;
-      border-radius: 20px; 
-      overflow: hidden;
-      background: #000;
-      box-shadow: 
-        0 20px 60px rgba(0,0,0,.8),
-        0 0 0 1px rgba(0,255,249,.15);
-      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    }
-    .detail-cover::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,.4) 100%);
-      z-index: 1;
-      pointer-events: none;
-    }
-    .detail-cover:hover {
-      box-shadow: 
-        0 28px 80px rgba(0,0,0,.9),
-        0 0 0 1px rgba(0,255,249,.4),
-        0 0 40px rgba(0,255,249,.15);
-      transform: translateY(-4px);
-    }
-    .detail-cover img { 
-      width: 100%; 
-      aspect-ratio: 16/9;
-      object-fit: cover; 
-      display: block;
-    }
-    
-    /* Right: Game info */
-    .detail-info {
-      display: flex;
-      flex-direction: column;
-      padding-top: 8px;
-    }
-    .detail-info h1 { 
-      font-family: 'Orbitron', monospace; 
-      font-size: 3.2rem; 
-      font-weight: 900;
-      margin: 0 0 16px; 
-      letter-spacing: 1px; 
-      line-height: 1.15;
-      color: #fff;
-      text-shadow: 0 0 24px rgba(0,255,249,.25);
-    }
-    
-    /* Metadata row (badges + tags) */
-    .detail-meta { 
-      display: flex; 
-      gap: 10px; 
-      flex-wrap: wrap; 
-      margin-bottom: 24px;
-      align-items: center;
-    }
-    .detail-badge { 
-      padding: 6px 14px; 
-      border-radius: 6px; 
-      font-size: 0.75rem; 
-      font-weight: 700; 
-      letter-spacing: 1px; 
-      text-transform: uppercase;
-      display: inline-block;
-      transition: transform 0.2s ease;
-    }
-    .detail-badge:hover {
-      transform: translateY(-1px);
-    }
-    .detail-badge.new { 
-      background: rgba(0,255,170,.18);
-      color: #00ffaa;
-      border: 1px solid rgba(0,255,170,.4);
-    }
-    .detail-badge.updated { 
-      background: rgba(255,140,0,.18);
-      color: #ff8c00;
-      border: 1px solid rgba(255,140,0,.4);
-    }
-    .detail-badge.beta { 
-      background: rgba(138,43,226,.18);
-      color: #9966ff;
-      border: 1px solid rgba(138,43,226,.4);
-    }
-    .detail-badge:not(.new):not(.updated):not(.beta) {
-      background: rgba(255,255,255,.08);
-      color: rgba(255,255,255,.7);
-      border: 1px solid rgba(255,255,255,.15);
-    }
-    
-    /* Tags */
-    .detail-tags { 
-      display: flex; 
-      gap: 8px; 
-      flex-wrap: wrap; 
-      margin-bottom: 28px; 
-    }
-    .detail-tag { 
-      background: rgba(0,255,249,.08); 
-      border: 1px solid rgba(0,255,249,.25); 
-      padding: 6px 14px; 
-      border-radius: 6px; 
-      font-size: 0.85rem; 
-      font-weight: 500;
-      color: rgba(0,255,249,.9);
-      transition: all 0.2s ease;
-      cursor: default;
-    }
-    .detail-tag:hover {
-      background: rgba(0,255,249,.15);
-      border-color: rgba(0,255,249,.4);
-    }
-    
-    /* Description */
-    .detail-description { 
-      line-height: 1.8; 
-      color: rgba(255,255,255,.85);
-      margin-bottom: 32px; 
-      font-size: 1.05rem;
-      font-weight: 400;
-      max-width: 700px;
-    }
-    
-    /* Action buttons */
-    .action-buttons {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      margin-top: auto;
-      padding-top: 12px;
-    }
-    .play-btn { 
-      font-family: 'Orbitron', monospace; 
-      font-size: 1.05rem; 
-      font-weight: 700;
-      padding: 16px 40px; 
-      border-radius: 12px; 
-      background: linear-gradient(135deg, #00fff9 0%, #00d4ff 100%);
-      border: none;
-      color: #0a0a0a; 
-      cursor: pointer; 
-      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
-      text-decoration: none;
-      text-align: center;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      box-shadow: 0 8px 24px rgba(0,255,249,.3);
-      position: relative;
-      overflow: hidden;
-    }
-    .play-btn::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,.3), transparent);
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-    .play-btn:hover::before {
-      opacity: 1;
-    }
-    .play-btn:hover { 
-      transform: translateY(-3px);
-      box-shadow: 0 12px 32px rgba(0,255,249,.5);
-    }
-    .play-btn:active {
-      transform: translateY(-1px);
-    }
-    
-    /* Play mode selector */
-    .play-mode-selector {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      padding: 4px;
-      background: rgba(0,0,0,0.4);
-      border-radius: 8px;
-      border: 1px solid rgba(0,255,249,0.15);
-      width: fit-content;
-    }
-    .play-mode-btn {
-      padding: 8px 16px;
-      border-radius: 6px;
-      background: transparent;
-      border: none;
-      color: rgba(255,255,255,0.6);
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .play-mode-btn:hover {
-      color: rgba(255,255,255,0.9);
-      background: rgba(255,255,255,0.05);
-    }
-    .play-mode-btn.active {
-      background: linear-gradient(135deg, rgba(0,255,249,0.15), rgba(0,212,255,0.15));
-      color: #00fff9;
-      border: 1px solid rgba(0,255,249,0.3);
-    }
-    .beta-badge {
-      font-size: 0.65rem;
-      padding: 2px 6px;
-      background: rgba(138,43,226,0.25);
-      border: 1px solid rgba(138,43,226,0.4);
-      border-radius: 4px;
-      color: #9966ff;
-      letter-spacing: 0.5px;
-    }
-    
-    /* Embedded game container */
-    .embedded-game-container {
-      margin-top: 32px;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #000;
-      box-shadow: 0 20px 60px rgba(0,0,0,.8), 0 0 0 1px rgba(0,255,249,.15);
-      position: relative;
-    }
-    .embedded-game-container::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 32px;
-      background: linear-gradient(90deg, #0a0a0a 0%, rgba(0,255,249,0.05) 50%, #0a0a0a 100%);
-      z-index: 1;
-      pointer-events: none;
-      border-bottom: 1px solid rgba(0,255,249,0.2);
-    }
-    .embedded-game-iframe {
-      width: 100%;
-      height: 600px;
-      border: none;
-      display: block;
-      background: #000;
-    }
-    .close-embedded-btn {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      z-index: 2;
-      background: rgba(255,0,128,0.15);
-      border: 1px solid rgba(255,0,128,0.3);
-      color: #ff0080;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .close-embedded-btn:hover {
-      background: rgba(255,0,128,0.25);
-      border-color: rgba(255,0,128,0.5);
-    }
-    
-    /* Top-right menu */
-    .menu-container {
-      position: absolute;
-      top: 24px;
-      right: 24px;
-      z-index: 100;
-    }
-    .menu-button {
-      background: rgba(0,0,0,0.6);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.15);
-      color: rgba(255,255,255,0.7);
-      font-size: 24px;
-      cursor: pointer;
-      padding: 10px 14px;
-      border-radius: 10px;
-      transition: all 0.2s ease;
-      line-height: 1;
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .menu-button:hover {
-      background: rgba(0,255,249,0.12);
-      border-color: rgba(0,255,249,0.4);
-      color: #00fff9;
-    }
-    .menu-dropdown {
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
-      background: rgba(10,10,10,0.95);
-      backdrop-filter: blur(15px);
-      border: 1px solid rgba(0,255,249,.25);
-      border-radius: 10px;
-      box-shadow: 0 12px 40px rgba(0,0,0,.8);
-      min-width: 160px;
-      z-index: 1001;
-      overflow: hidden;
-      opacity: 0;
-      transform: translateY(-10px);
-      transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-      pointer-events: none;
-    }
-    .menu-dropdown.show {
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: all;
-    }
-    .menu-item {
-      display: block;
-      width: 100%;
-      padding: 14px 18px;
-      color: rgba(255,255,255,0.85);
-      text-decoration: none;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 600;
-      transition: all 0.2s ease;
-      border: none;
-      background: none;
-      text-align: left;
-      cursor: pointer;
-    }
-    .menu-item:hover {
-      background: rgba(0,255,249,0.1);
-      color: #00fff9;
-    }
+    #gameContent { position: relative; }
+    .detail-wrapper > nav { margin-bottom: 26px !important; }
+    .detail-wrapper > nav ol { font-size: .82rem !important; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .detail-wrapper > nav a { color: var(--mute) !important; }
+    .detail-wrapper > nav a:hover { color: var(--cyan) !important; }
 
-    /* Content sections */
-    .detail-section { 
-      background: rgba(10,10,10,0.4);
-      border: 1px solid rgba(255,255,255,.08);
-      backdrop-filter: blur(20px); 
-      padding: 48px; 
-      border-radius: 16px; 
-      margin-bottom: 32px; 
-      position: relative;
-      box-shadow: 0 4px 20px rgba(0,0,0,.3);
-      transition: all 0.3s ease;
+    .game-hero-banner { margin: 0 0 32px; overflow: hidden; border: 1px solid var(--line); }
+    .game-hero-banner[hidden] { display: none; }
+    .game-hero-banner img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: cover; }
+
+    /* ---- header ---- */
+    .detail-header { display: grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap: 48px; align-items: center; margin-bottom: 40px; }
+    .detail-cover { position: relative; isolation: isolate; }
+    .detail-cover::before, .detail-cover::after { content: ''; position: absolute; inset: 0; z-index: -1; border: 2px solid var(--cyan); transform: translate(-9px,-9px); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+    .detail-cover::after { border-color: var(--magenta); transform: translate(9px,9px); }
+    .detail-cover:hover::before { transform: translate(-13px,-13px); }
+    .detail-cover:hover::after { transform: translate(13px,13px); }
+    .detail-cover img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; background: #0a0a0a; }
+    .detail-info h1 {
+      margin: 0 0 6px; font: 900 clamp(1.9rem,3.6vw,3rem)/1.08 'Orbitron', sans-serif; text-transform: uppercase;
+      overflow-wrap: anywhere; color: #fff; text-shadow: 3px 0 rgba(255,42,138,.75), -3px 0 rgba(25,230,230,.75);
     }
-    .detail-section:hover {
-      border-color: rgba(0,255,249,.15);
-      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    .detail-creator { margin: 0 0 18px; font-size: 1.25rem; font-weight: 600; color: var(--mute); }
+    .detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .detail-badge { padding: 2px 10px; font-size: .8rem; font-weight: 700; letter-spacing: .18em; background: var(--magenta); color: #0b0b0f; }
+    .detail-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .detail-tag { padding: 3px 12px; font-size: .95rem; font-weight: 600; color: var(--cyan); background: var(--panel); border: 1px solid var(--line); text-decoration: none; }
+    .detail-tag::before { content: '#'; margin-right: 2px; opacity: .55; }
+    a.detail-tag:hover { background: var(--cyan); color: #0b0b0f; }
+    .game-website-link { display: inline-block; margin-top: 20px; font-size: 1.05rem; font-weight: 700; letter-spacing: .06em; color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--line); }
+    .game-website-link:hover { color: var(--magenta); border-color: var(--magenta); }
+
+    .gr-player { margin-bottom: 28px; }
+
+    /* ---- about + spec sheet ---- */
+    .game-info { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; margin-bottom: 24px; }
+    .game-info-main { padding: 36px 40px; background: var(--panel); border: 1px solid var(--line); }
+    .game-info-side { position: sticky; top: 96px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--magenta); }
+    .game-info .detail-section { margin: 0; padding: 0; border: 0; background: none; }
+    .game-info-main .detail-section + .detail-section { margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+    #gameDescription { font-size: 1.35rem; line-height: 1.55; color: var(--text); }
+
+    .detail-section { margin: 0 0 24px; padding: 32px 40px; background: var(--panel); border: 1px solid var(--line); }
+    .detail-section h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: 700 1.05rem 'Orbitron', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+    .detail-section h2::before { content: ''; width: 6px; height: 18px; background: var(--cyan); box-shadow: 4px 0 0 var(--magenta); margin-right: 4px; }
+    .detail-section h3 { margin: 24px 0 8px; font-size: 1.2rem; font-weight: 700; color: var(--cyan); }
+    .detail-section p, .detail-section li, .detail-section td, .detail-section th { font-size: 1.12rem; line-height: 1.7; color: var(--mute); }
+    .detail-section th, .detail-section strong { color: var(--text); }
+    .detail-section p, .detail-section ul, .detail-section ol { max-width: 72ch; margin: 0 0 12px; }
+    .detail-section ul, .detail-section ol { padding-left: 1.2em; }
+    .detail-section li::marker { color: var(--magenta); }
+    .detail-section a { color: var(--cyan); }
+    .detail-section img, .detail-section video, .detail-section iframe { max-width: 100%; }
+
+    .game-details-list { margin: 0; }
+    .game-details-list dt { font-size: .76rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
+    .game-details-list dd { margin: 2px 0 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--line); font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+    .game-details-list dd:last-child { margin-bottom: 0; padding-bottom: 0; border: 0; }
+
+    /* ---- controls as key rows ---- */
+    .controls-table { max-width: none !important; }
+    #controlsSection tr { border-bottom: 1px dashed var(--line); }
+    #controlsSection tr:last-child { border: 0; }
+    #controlsSection th, #controlsSection td { padding: 12px 16px 12px 0 !important; }
+    #controlsSection td { text-align: right; }
+    #controlsSection td::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 14px; background: var(--cyan); }
+
+    #tipsSection ul { max-width: none; padding: 0; list-style: none; counter-reset: tip; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    #tipsSection li { counter-increment: tip; display: flex; gap: 16px; margin: 0; padding: 16px 18px; background: rgba(255,255,255,.03); }
+    #tipsSection li::before { content: counter(tip, decimal-leading-zero); font: 900 1.3rem 'Orbitron', sans-serif; color: var(--magenta); }
+
+    #faqSection { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 40px; }
+    #faqSection h2 { grid-column: 1 / -1; }
+    #faqSection h3 { grid-column: 1; margin: 0; padding: 16px 0; border-top: 1px solid var(--line); }
+    #faqSection p { grid-column: 2; margin: 0; padding: 16px 0; border-top: 1px solid var(--line); }
+
+    #relatedGames .related-games-list { max-width: none; list-style: none; padding: 0 !important; grid-template-columns: repeat(3,minmax(0,1fr)) !important; gap: 10px !important; }
+    #relatedGames li { margin: 0; }
+    #relatedGames li a { display: flex; justify-content: space-between; gap: 12px; padding: 14px 18px; border: 1px solid var(--line); color: var(--text); font-weight: 700; text-decoration: none; transition: transform .2s, border-color .2s, color .2s; }
+    #relatedGames li a::after { content: '→'; color: var(--magenta); }
+    #relatedGames li a:hover { transform: translateX(4px); border-color: var(--cyan); color: var(--cyan); }
+
+    .trailer-container { overflow: hidden; background: #0a0a0a; }
+    .trailer-container video, .trailer-container iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
+    .trailer-container.desc-video { margin: 16px 0; }
+    .trailer-feature { margin-bottom: 28px; }
+    .trailer-feature-label {
+      display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+      font: 700 .72rem 'Orbitron', sans-serif; letter-spacing: .18em; text-transform: uppercase;
+      color: #0b0b0f; background: var(--cyan); padding: 4px 10px;
     }
-    .detail-section h2 { 
-      font-family: 'Orbitron', monospace; 
-      font-size: 1.5rem; 
-      font-weight: 700;
-      margin: 0 0 32px; 
-      letter-spacing: 1px; 
-      color: #00fff9;
-      position: relative;
-      padding-bottom: 16px;
-    }
-    .detail-section h2::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 50px;
-      height: 2px;
-      background: linear-gradient(90deg, #00fff9, transparent);
-    }
-    .detail-section h3 { 
-      font-family: 'Orbitron', monospace; 
-      font-size: 1.15rem; 
-      margin: 32px 0 16px; 
-      letter-spacing: 0.5px; 
-      color: rgba(255,255,255,.9); 
-    }
-    .detail-section p, .detail-section ul, .detail-section ol { 
-      line-height: 1.9; 
-      color: rgba(255,255,255,.8);
-      font-size: 1.05rem;
-      margin-bottom: 20px;
-      max-width: 900px;
-    }
-    .detail-section ul, .detail-section ol { 
-      padding-left: 24px; 
-    }
-    .detail-section li { 
-      margin-bottom: 12px; 
-      padding-left: 8px;
-    }
-    
-    /* Trailer video container */
-    .trailer-container {
-      position: relative;
-      width: 100%;
-      max-width: 800px;
-      aspect-ratio: 16/9;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(0, 255, 249, 0.2);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 249, 0.1);
-      background: #000;
-    }
-    .trailer-container iframe,
-    .trailer-container video {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      border: none;
-    }
-    .trailer-container.desc-video {
-      margin: 16px 0;
-    }
-    
-    /* Screenshots grid */
-    .screenshots-grid { 
-      display: grid; 
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); 
-      gap: 28px; 
-    }
-    .screenshot { 
-      aspect-ratio: 16/9; 
-      border-radius: 12px; 
-      overflow: hidden; 
-      border: 1px solid rgba(255,255,255,.1); 
-      cursor: pointer; 
-      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
-      position: relative;
-      box-shadow: 0 8px 24px rgba(0,0,0,.4);
-      background: #000;
-    }
-    .screenshot::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(0,255,249,.1), rgba(255,0,128,.1));
-      opacity: 0;
-      transition: opacity 0.3s ease;
-      z-index: 1;
-      pointer-events: none;
-    }
-    .screenshot img { 
-      width: 100%; 
-      height: 100%; 
-      object-fit: cover; 
-      transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
-      display: block;
-    }
-    .screenshot:hover { 
-      border-color: rgba(0,255,249,.4); 
-      box-shadow: 0 16px 48px rgba(0,0,0,.6); 
-      transform: translateY(-6px);
-    }
-    .screenshot:hover::before {
-      opacity: 1;
-    }
-    .screenshot:hover img { 
-      transform: scale(1.1); 
-    }
-    
-    /* Back link */
-    .back-link { 
-      display: inline-flex; 
-      align-items: center; 
-      gap: 10px; 
-      color: rgba(255,255,255,.7); 
-      text-decoration: none; 
-      font-family: 'Rajdhani', sans-serif; 
-      font-size: 0.95rem; 
-      font-weight: 600;
-      margin-bottom: 32px; 
-      transition: all 0.3s ease; 
-      padding: 10px 18px;
-      border: 1px solid rgba(255,255,255,.1);
-      border-radius: 8px;
-      background: rgba(255,255,255,.03);
-    }
-    .back-link:hover { 
-      color: #00fff9; 
-      background: rgba(0,255,249,.08);
-      border-color: rgba(0,255,249,.3);
-      transform: translateX(-4px);
-    }
-    .back-link:before { 
-      content: "←"; 
-      font-size: 1.2rem; 
-      transition: transform 0.3s ease;
-    }
-    .back-link:hover:before {
-      transform: translateX(-3px);
-    }
-    
-    /* Loading & error states */
-    .loading-state { 
-      text-align: center; 
-      padding: 120px 20px; 
-      background: rgba(10,10,10,0.4);
-      border: 1px solid rgba(255,255,255,.08);
-      border-radius: 16px;
-      margin: 40px 0;
-      /* Reserve roughly the height of the rendered header so replacing this
-         placeholder with real content doesn't shove the page around. */
-      min-height: 60vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .loading-state h2 { 
-      font-family: 'Orbitron', monospace; 
-      color: rgba(255,255,255,.6);
-      font-size: 1.3rem;
-      margin-bottom: 20px;
-      font-weight: 500;
-    }
-    .not-found { 
-      text-align: center; 
-      padding: 120px 20px; 
-      background: rgba(20,0,0,0.4);
-      border: 1px solid rgba(255,100,100,.2);
-      border-radius: 16px;
-      margin: 40px 0;
-    }
-    .not-found h2 { 
-      font-family: 'Orbitron', monospace; 
-      color: rgba(255,120,120,.9); 
-      margin-bottom: 16px; 
-      font-size: 1.6rem;
-      font-weight: 600;
-    }
-    .not-found p {
-      font-size: 1.05rem;
-      color: rgba(255,255,255,.7);
-      margin-bottom: 32px;
-    }
-    
-    /* Lightbox */
-    .lightbox { 
-      display: none; 
-      position: fixed; 
-      inset: 0; 
-      background: rgba(0,0,0,.95); 
-      z-index: 10000; 
-      align-items: center; 
-      justify-content: center; 
-      cursor: pointer;
-      backdrop-filter: blur(10px);
-    }
+    .screenshots-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; }
+    .screenshot { grid-column: span 2; overflow: hidden; cursor: zoom-in; aspect-ratio: 16/10; border: 1px solid var(--line); }
+    .screenshot:first-child { grid-column: span 4; grid-row: span 2; aspect-ratio: auto; }
+    .screenshot:only-child { grid-column: span 6; aspect-ratio: 16/9; }
+    .screenshot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+    .screenshot:hover img { transform: scale(1.04); }
+
+    .menu-container { position: absolute; top: -44px; right: 0; z-index: 20; }
+    .menu-button { width: 36px; height: 36px; border: 1px solid var(--line); background: var(--panel); color: #fff; font-size: 1.2rem; cursor: pointer; }
+    .menu-dropdown { display: none; position: absolute; right: 0; top: 42px; min-width: 180px; background: var(--panel); border: 1px solid var(--line); }
+    .menu-dropdown.show { display: block; }
+    .menu-item { display: block; width: 100%; padding: 11px 16px; text-align: left; background: none; border: 0; color: #fff; cursor: pointer; text-decoration: none; }
+
+    .loading-state { padding: 120px 0; text-align: center; }
+    .loading-state h2 { font: 700 1rem 'Orbitron', sans-serif; letter-spacing: .25em; text-transform: uppercase; color: var(--mute); }
+    .not-found { max-width: 560px; margin: 70px auto; padding: 40px; background: var(--panel); border-left: 3px solid var(--magenta); }
+    .not-found h2 { margin: 0 0 10px; }
+    .not-found p { margin: 0; color: var(--mute); }
+    .play-btn { display: inline-block; color: var(--cyan); }
+
+    .lightbox { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(6,7,10,.94); cursor: zoom-out; }
     .lightbox.active { display: flex; }
-    .lightbox img { 
-      max-width: 92%; 
-      max-height: 90vh; 
-      border-radius: 12px; 
-      box-shadow: 0 20px 80px rgba(0,0,0,.8); 
-    }
-    .lightbox-close { 
-      position: absolute; 
-      top: 24px; 
-      right: 32px; 
-      color: rgba(255,255,255,.8); 
-      font-size: 3rem; 
-      font-weight: 300; 
-      cursor: pointer; 
-      line-height: 1; 
-      transition: all 0.2s ease; 
-      z-index: 10001;
-    }
-    .lightbox-close:hover { 
-      color: #00fff9; 
-      transform: scale(1.1); 
-    }
-    
-    /* AdSense Containers */
-    .adsense-container {
-      background: rgba(0,255,249,.02);
-      border: 1px dashed rgba(0,255,249,.1);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      overflow: hidden;
-    }
-    .adsense-container::before {
-      content: 'Advertisement';
-      position: absolute;
-      top: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 0.7rem;
-      color: rgba(255,255,255,.25);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      font-family: 'Rajdhani', sans-serif;
-    }
-    
-    /* Responsive */
-    @media (max-width: 1100px) {
-      .detail-header { 
-        grid-template-columns: 1fr; 
-        gap: 40px; 
-      }
-      .detail-cover {
-        max-width: 680px;
-        margin: 0 auto;
-      }
-      .detail-info h1 {
-        font-size: 2.6rem;
-      }
-    }
-    @media (max-width: 768px) {
-      .detail-wrapper { 
-        margin-top: 80px; 
-        padding: 0 16px;
-      }
-      .detail-info h1 {
-        font-size: 2.2rem;
-      }
-      .detail-section {
-        padding: 32px 24px;
-      }
-      .detail-section h2 {
-        font-size: 1.3rem;
-      }
-      .screenshots-grid {
-        grid-template-columns: 1fr;
-        gap: 20px;
-      }
-      .play-btn {
-        width: 100%;
-        justify-content: center;
-      }
-      .action-buttons {
-        flex-direction: column;
-        width: 100%;
-      }
-      .menu-button {
-        padding: 8px 12px;
-        font-size: 20px;
-      }
-    }
-    @media (max-width: 500px) {
-      .detail-info h1 {
-        font-size: 1.9rem;
-      }
-      .detail-section {
-        padding: 28px 20px;
-      }
-      .back-link {
-        padding: 8px 14px;
-        font-size: 0.85rem;
-      }
+    .lightbox img { max-width: min(1400px,100%); max-height: 100%; }
+    .lightbox-close { position: absolute; top: 18px; right: 26px; font-size: 2.4rem; line-height: 1; cursor: pointer; }
+    .adsense-container { margin: 40px 0; text-align: center; min-height: 90px; }
+
+    @media (prefers-reduced-motion: reduce) { .detail-cover::before, .detail-cover::after, .screenshot img, #relatedGames li a { transition: none; } }
+    @media (max-width: 900px) {
+      .detail-wrapper { padding: 0 20px; margin-top: 84px; }
+      .detail-header, .game-info, #tipsSection ul, #faqSection, #relatedGames .related-games-list { grid-template-columns: 1fr !important; }
+      #faqSection h3, #faqSection p { grid-column: 1; }
+      #faqSection p { border: 0; padding-top: 0; }
+      .game-info-side { position: static; }
+      .game-info-main, .detail-section { padding: 24px 20px; }
+      .screenshot, .screenshot:first-child { grid-column: span 6; grid-row: auto; aspect-ratio: 16/9; }
     }
   </style>
   <script type="module" src="js/firebase-core.js"></script>
@@ -718,6 +187,8 @@
   <div id="header-placeholder"></div>
   
   <div class="detail-wrapper">
+    <div id="grPlayer" class="gr-player"></div>
+
     <!-- Breadcrumb Navigation -->
     <nav aria-label="Breadcrumb" style="margin-bottom: 20px;">
       <ol style="display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; font-size: 0.9rem; color: rgba(255,255,255,0.6);">
@@ -728,15 +199,14 @@
         <li id="breadcrumbGame" aria-current="page" style="display:none;"></li>
       </ol>
     </nav>
-    <a href="/games.html" class="back-link">Back to Games Library</a>
     
     <div id="loadingState" class="loading-state">
       <h2>Loading game details...</h2>
     </div>
     
-    <div id="notFoundState" class="not-found" style="display:none;">
-      <h2>Game Not Found</h2>
-      <p>The game you are looking for does not exist or has been removed.</p>
+    <div id="notFoundState" class="not-found game-unavailable" style="display:none;">
+      <h2>This game is no longer available</h2>
+      <p>The game you are looking for is not available right now.</p>
       <a href="/games.html" class="play-btn" style="margin-top:20px;">Return to Games</a>
     </div>
     
@@ -748,70 +218,50 @@
         </div>
       </div>
       
+      <div class="game-hero-banner" id="gameBanner" hidden>
+        <img id="gameBannerImg" alt="" width="1280" height="545" loading="eager" decoding="async">
+      </div>
+
       <div class="detail-header">
-        <!-- Left: Cover image -->
         <div class="detail-cover">
           <img id="gameCover" src="" alt="Game Cover" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">
         </div>
-        
-        <!-- Right: Game info -->
         <div class="detail-info">
           <h1 id="gameTitle" itemprop="name">Game Title</h1>
-          
-          <div class="detail-meta">
-            <span id="gameBadge" class="detail-badge" style="display:none;"></span>
-            <span id="gameStatus" class="detail-badge"></span>
-          </div>
-          
+          <p id="gameCreator" class="detail-creator"></p>
+          <div class="detail-meta"><span id="gameBadge" class="detail-badge" style="display:none;"></span></div>
           <div id="gameTags" class="detail-tags" itemprop="genre"></div>
-          
-          <p id="gameDescription" class="detail-description" itemprop="description"></p>
-          
-          
-          <div id="playModeSelector" class="play-mode-selector" style="display:none;">
-            <button class="play-mode-btn active" data-mode="newtab" id="newTabBtn">
-              🚀 New Tab
-            </button>
-            <button class="play-mode-btn" data-mode="embedded" id="embeddedBtn">
-              📺 Embedded <span class="beta-badge">BETA</span>
-            </button>
-          </div>
-          
-          <div class="action-buttons">
-            <a id="playButton" href="#" target="_blank" class="play-btn" style="display:none;">
-              ▶ Play Now
-            </a>
-          </div>
+          <a id="gameWebsiteLink" class="game-website-link" data-gr-launch target="_blank" rel="noopener" style="display:none;">↗ Open Game Website</a>
         </div>
       </div>
-      
-      <section id="trailerSection" class="detail-section" style="display:none;">
-        <h2>Trailer</h2>
-        <div id="trailerContainer" class="trailer-container"></div>
-      </section>
-      
-      <!-- Embedded game container -->
-      <div id="embeddedGameContainer" class="embedded-game-container" style="display:none;">
-        <button class="close-embedded-btn" id="closeEmbeddedBtn">✕ Close</button>
-        <iframe id="embeddedGameIframe" class="embedded-game-iframe" src="" allowfullscreen allow="fullscreen; autoplay; encrypted-media"></iframe>
+      <div class="game-info">
+        <div class="game-info-main">
+          <section id="extendedDescSection" class="detail-section">
+            <h2>About This Game</h2>
+            <p id="gameDescription" itemprop="description"></p>
+            <div id="trailerFeature" class="trailer-feature" style="display:none;">
+              <span class="trailer-feature-label">▶ Official Trailer</span>
+              <div id="trailerContainer" class="trailer-container"></div>
+            </div>
+            <div id="extendedDescription"></div>
+          </section>
+          <section id="howToPlaySection" class="detail-section" style="display:none;">
+            <h2>How to Play</h2>
+            <div id="howToPlay"></div>
+          </section>
+        </div>
+        <aside class="game-info-side">
+          <section id="gameDetailsSection" class="detail-section">
+            <h2>Game Details</h2>
+            <dl id="gameDetailsList" class="game-details-list"></dl>
+          </section>
+        </aside>
       </div>
-      
-      <section id="extendedDescSection" class="detail-section" style="display:none;">
-        <h2>About This Game</h2>
-        <div id="extendedDescription"></div>
-      </section>
-      
-      
-      <section id="howToPlaySection" class="detail-section" style="display:none;">
-        <h2>How to Play</h2>
-        <div id="howToPlay"></div>
-      </section>
-      
       <section id="screenshotsSection" class="detail-section" style="display:none;">
         <h2>Screenshots</h2>
         <div id="screenshotsGrid" class="screenshots-grid"></div>
       </section>
-      
+
     </article>
   </div>
   
@@ -822,7 +272,9 @@
   
   <div id="footer-placeholder"></div>
   <script src="/js/game-play-notices.js" defer></script>
+  <script src="/js/game-media-fallback.js" defer></script>
   <script src="js/script.js" defer></script>
+  <script src="/js/game-player.js" defer></script>
   <script type="module">
     // Build-time cover thumbnails (see scripts/generate-cover-thumbs.js). Supabase
     // serves the originals with `private, no-cache` at up to several MB, so the
@@ -866,6 +318,79 @@
       console.warn('[game-detail] auth unavailable:', error);
     });
 
+    // ---- Catalog helpers (browser copies of scripts/lib/game-catalog.mjs) ----
+    const AGE_RATING_LABELS = { E: 'Everyone', 'E10+': 'Everyone 10+', T: 'Teen', M: 'Mature 17+', AO: 'Adults only', unrated: 'Not rated' };
+    const TAG_PATTERN = /^[a-z0-9 +-]{2,24}$/;
+    const PLACEHOLDER_ARTWORK = '/assets/icons/anonymous.png';
+
+    /** Only the exact "published" status is shown. Drafts, delisted games and unknown values are not. */
+    function isGameAvailable(game) {
+      return Boolean(game) && game.status === 'published';
+    }
+
+    function normaliseAgeRating(value) {
+      return Object.prototype.hasOwnProperty.call(AGE_RATING_LABELS, value) ? value : 'unrated';
+    }
+
+    function normaliseCatalogTags(value) {
+      if (!Array.isArray(value)) return [];
+      const out = [];
+      for (const raw of value.slice(0, 50)) {
+        const tag = String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!TAG_PATTERN.test(tag) || out.includes(tag)) continue;
+        out.push(tag);
+        if (out.length === 10) break;
+      }
+      return out;
+    }
+
+    /** https:// URL or a site path starting with a single "/"; anything else is null. */
+    function normaliseArtwork(value) {
+      if (typeof value !== 'string') return null;
+      const url = value.trim();
+      if (!url || url.length > 2000) return null;
+      if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
+      if (/^\/(?!\/)[^\s"'<>\\]*$/.test(url)) return url;
+      return null;
+    }
+
+    function showGameUnavailable() {
+      document.getElementById('grPlayer').hidden = true;
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('gameContent').style.display = 'none';
+      document.getElementById('notFoundState').style.display = 'block';
+      document.title = 'Game unavailable - GlitchRealm';
+    }
+
+    /** Rating badge and hero banner. Missing or unknown values fall back safely. */
+    function applyCatalogExtras(game) {
+      const meta = document.querySelector('#gameContent .detail-meta');
+      if (meta && !meta.querySelector('.age-rating-badge')) {
+        const rating = normaliseAgeRating(game.ageRating);
+        const badge = document.createElement('span');
+        badge.className = 'age-rating-badge';
+        badge.dataset.rating = rating;
+        badge.title = AGE_RATING_LABELS[rating];
+        badge.textContent = rating === 'unrated' ? 'Unrated' : rating;
+        meta.appendChild(badge);
+      }
+
+      const hero = document.getElementById('gameBanner');
+      const heroImg = document.getElementById('gameBannerImg');
+      if (!hero || !heroImg) return;
+      const banner = normaliseArtwork(game.bannerUrl);
+      if (banner) {
+        // A banner that fails to load hides the hero rather than showing an icon.
+        heroImg.addEventListener('error', () => { hero.hidden = true; }, { once: true });
+        heroImg.alt = `${game.title || 'Game'} banner`;
+        heroImg.src = banner;
+        hero.hidden = false;
+      } else {
+        // No banner: no hero is shown, the cover and details carry the page.
+        hero.hidden = true;
+      }
+    }
+
     /**
      * Resolve the game record without blocking first paint on Firestore.
      *
@@ -888,8 +413,14 @@
       }
 
       const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-      const snap = await getDoc(doc(getFirestore(window.firebaseApp), 'game_submissions', id));
-      return snap.exists() ? { id, ...snap.data() } : null;
+      try {
+        // Drafts and delisted games are denied to anonymous readers; that means unavailable.
+        const snap = await getDoc(doc(getFirestore(window.firebaseApp), 'game_submissions', id));
+        return snap.exists() ? { id, ...snap.data() } : null;
+      } catch (error) {
+        console.info('[game-detail] game not readable:', error && error.code);
+        return null;
+      }
     }
 
     async function loadGameDetails() {
@@ -899,8 +430,14 @@
 
       if (BAKED_GAME && !urlParams.get('id')) {
         // Content is already rendered in the document, so never fetch it again
-        // or flash the loading / not-found state.
+        // or flash the loading / not-found state. A baked page for a game that
+        // is no longer published is not shown.
+        if (!isGameAvailable(BAKED_GAME)) {
+          showGameUnavailable();
+          return;
+        }
         gameData = BAKED_GAME;
+        applyCatalogExtras(BAKED_GAME);
         checkOwnership();
         return;
       }
@@ -908,15 +445,15 @@
       if (!gameId) {
         loadingState.style.display = 'none';
         notFoundState.style.display = 'block';
+        document.getElementById('grPlayer').hidden = true;
         return;
       }
 
       try {
         const game = await fetchGameData(gameId);
 
-        if (!game) {
-          loadingState.style.display = 'none';
-          notFoundState.style.display = 'block';
+        if (!isGameAvailable(game)) {
+          showGameUnavailable();
           return;
         }
 
@@ -961,6 +498,7 @@
         // Set basic info
         document.getElementById('gameTitle').textContent = game.title || 'Untitled Game';
         document.getElementById('gameDescription').textContent = game.description || 'No description provided.';
+        applyCatalogExtras(game);
         
         // Set cover image
         const coverImg = document.getElementById('gameCover');
@@ -988,38 +526,58 @@
           badgeEl.style.display = '';
         }
 
-        // Set status
-        const statusEl = document.getElementById('gameStatus');
-        statusEl.textContent = (game.status || 'draft').toUpperCase();
-        statusEl.className = 'detail-badge';
-
         // Set tags
         const tagsContainer = document.getElementById('gameTags');
-        if (game.tags && Array.isArray(game.tags) && game.tags.length > 0) {
-          tagsContainer.innerHTML = game.tags.map(tag => 
-            `<span class="detail-tag">${tag}</span>`
-          ).join('');
+        const gameTags = normaliseCatalogTags(game.tags);
+        tagsContainer.textContent = '';
+        if (gameTags.length > 0) {
+          for (const tag of gameTags) {
+            // Each chip opens the catalog filtered to that tag.
+            const chip = document.createElement('a');
+            chip.className = 'detail-tag';
+            chip.href = `/games.html?tag=${encodeURIComponent(tag)}`;
+            chip.textContent = tag;
+            tagsContainer.appendChild(chip);
+          }
+          tagsContainer.style.display = '';
         } else {
           tagsContainer.style.display = 'none';
         }
 
-        // Set play button and mode selector
-        const playBtn = document.getElementById('playButton');
-        const playModeSelector = document.getElementById('playModeSelector');
-        if (game.playUrl) {
-          playBtn.href = game.playUrl;
-          playBtn.style.display = '';
-          playModeSelector.style.display = 'flex';
-          
-          // Initialize play mode functionality
-          initPlayModeSelector(game.playUrl);
-        }
+        // Creator, game details and the player
+        // Some submissions store an e-mail as the username; never show it.
+        const owner = String(game.ownerUsername || '').trim();
+        const developer = owner && !/\S+@\S+\.\S+/.test(owner) ? owner : 'Community Creator';
+        document.getElementById('gameCreator').textContent = `By ${developer}`;
+        renderDetails(game, developer, gameTags);
 
-        // Extended description
+        // "About This Game": trailer (if present) is featured above the description copy
         const extDescSection = document.getElementById('extendedDescSection');
         const extDescContent = document.getElementById('extendedDescription');
+        const trailerFeature = document.getElementById('trailerFeature');
+        const trailerContainer = document.getElementById('trailerContainer');
+        let hasTrailer = false;
+        if (game.trailerUrl && trailerContainer) {
+          const embedUrl = getTrailerEmbedUrl(game.trailerUrl);
+          if (embedUrl) {
+            trailerContainer.innerHTML = `
+              <iframe
+                src="${embedUrl}"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                loading="lazy"
+                title="Game Trailer">
+              </iframe>
+            `;
+            trailerFeature.style.display = '';
+            hasTrailer = true;
+          }
+        }
         if (game.extendedDescription) {
           extDescContent.innerHTML = formatContent(game.extendedDescription);
+        }
+        if (hasTrailer || game.extendedDescription) {
           extDescSection.style.display = '';
         }
 
@@ -1029,26 +587,6 @@
         if (game.howToPlay) {
           howToPlayContent.innerHTML = formatContent(game.howToPlay);
           howToPlaySection.style.display = '';
-        }
-
-        // Trailer video
-        const trailerSection = document.getElementById('trailerSection');
-        const trailerContainer = document.getElementById('trailerContainer');
-        if (game.trailerUrl && trailerContainer) {
-          const embedUrl = getTrailerEmbedUrl(game.trailerUrl);
-          if (embedUrl) {
-            trailerContainer.innerHTML = `
-              <iframe 
-                src="${embedUrl}" 
-                frameborder="0" 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                allowfullscreen
-                loading="lazy"
-                title="Game Trailer">
-              </iframe>
-            `;
-            trailerSection.style.display = '';
-          }
         }
 
         // Screenshots
@@ -1066,17 +604,62 @@
         // Show content
         loadingState.style.display = 'none';
         gameContent.style.display = '';
+
+        if (/^https:\/\//i.test(game.playUrl || '') && window.GRPlayer) {
+          const playable = { id: gameId, title: game.title || 'Untitled Game', developer, url: game.playUrl, embedUrl: game.gameEmbedUrl };
+          window.GRPlayer.mount(document.getElementById('grPlayer'), playable);
+          const website = document.getElementById('gameWebsiteLink');
+          window.GRPlayer.bindLaunchLink(website, playable);
+          website.style.display = '';
+          document.querySelectorAll('#gameDetailsList a[data-gr-launch]').forEach((link) => window.GRPlayer.bindLaunchLink(link, playable));
+        } else {
+          document.getElementById('grPlayer').hidden = true;
+        }
         
         // Check ownership for edit button
         checkOwnership();
 
       } catch (error) {
         console.error('Error loading game details:', error);
+        document.getElementById('grPlayer').hidden = true;
         loadingState.style.display = 'none';
         notFoundState.style.display = 'block';
       }
     }
     
+    // Price row: "Paid" (yes), "Planned" (planned) or "Free" (anything else),
+    // followed by the developer's purchase details when there are any.
+    function priceText(game) {
+      const label = { yes: 'Paid', planned: 'Planned' }[game.inGamePurchases] || 'Free';
+      const details = label === 'Free' ? '' : String(game.inGamePurchaseDetails || '').trim();
+      return details ? `${label} — ${details}` : label;
+    }
+
+    function renderDetails(game, developer, tags) {
+      const list = document.getElementById('gameDetailsList');
+      list.textContent = '';
+      const row = (label, content) => {
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        dd.append(content);
+        list.append(dt, dd);
+      };
+      row('Developer', developer);
+      if (/^https:\/\//i.test(game.playUrl || '')) {
+        const link = document.createElement('a');
+        link.dataset.grLaunch = '';
+        link.href = game.playUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = new URL(game.playUrl).hostname.replace(/^www\./, '');
+        row('Game Website', link);
+      }
+      if (tags.length) row('Genre & tags', tags.join(', '));
+      row('Platform', 'Web browser');
+      row('Price', priceText(game));
+    }
+
     function updateMetaTag(property, content, attrName = 'property') {
       let meta = document.querySelector(`meta[${attrName}="${property}"]`);
       if (!meta) {

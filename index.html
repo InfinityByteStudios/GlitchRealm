@@ -75,6 +75,7 @@
     <!-- Accessibility & Performance Enhancements -->
     <link rel="stylesheet" href="css/accessibility-performance.css">
     <link rel="stylesheet" href="css/editorial.css">
+    <link rel="stylesheet" href="css/game-catalog.css">
     <link rel="stylesheet" href="css/play-now-enhancement.css">
     <!-- Auth toast styles are only needed after interaction; load without blocking render -->
     <link rel="stylesheet" href="css/auth-message.css" media="print" onload="this.media='all'">
@@ -111,7 +112,7 @@
         </section>
         <section class="featured-game">
             <div class="container">
-                <h2 class="section-title">Newest Game</h2>                
+                <h2 class="section-title" id="newest-game-title">Newest Game</h2>
                 <div class="featured-card" id="newest-game-card" data-prerendered="1">
                     <div class="featured-image" id="newest-game-image" data-baked-id="gRYDA3jNsTOEASUxSHJx" data-cover-url="https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/238f4370-ad42-4563-ae1c-2a52e18d47d4/No%20Map%20Home_%20Lanternbound%20Horizons.png" style="background-image:url('/assets/cover-thumbs/f3447a543400f4d0-960.webp');background-size:cover;background-position:center;">
                         <div class="game-badge new">NEW</div>
@@ -220,6 +221,9 @@
             .catch(() => ({}));
 
         function resolveCover(game, thumbs) {
+            // An explicit thumbnailUrl is the card image (same rule as the build).
+            const explicit = typeof game.thumbnailUrl === 'string' ? game.thumbnailUrl.trim() : '';
+            if (/^https:\/\/[^\s"'<>]+$/i.test(explicit) || /^\/(?!\/)[^\s"'<>]*$/.test(explicit)) return explicit;
             const original = typeof game.coverImageUrl === 'string' ? game.coverImageUrl : '';
             const thumb = original ? (thumbs || {})[original] : null;
             if (thumb && (thumb.w960 || thumb.w480)) return thumb.w960 || thumb.w480;
@@ -228,6 +232,9 @@
         }
 
         function renderNewestGame(game, coverUrl) {
+            // "Featured Game" when a featured game holds the slot, otherwise "Newest Game".
+            const heading = document.getElementById('newest-game-title');
+            if (heading) heading.textContent = game.featured === true ? 'Featured Game' : 'Newest Game';
             const imageDiv = document.getElementById('newest-game-image');
             const infoDiv = document.getElementById('newest-game-info');
             const cardDiv = document.getElementById('newest-game-card');
@@ -237,7 +244,9 @@
             // The build baked this exact game (with its small thumbnail) into the
             // HTML — keep that image unless the newest game actually changed.
             const bakedId = imageDiv.dataset.bakedId;
-            const isSameBakedGame = bakedId && String(bakedId) === String(game.id) && imageDiv.style.backgroundImage;
+            // The same game can still have a new cover, so the baked image source must match too.
+            const isSameBakedGame = bakedId && String(bakedId) === String(game.id) && imageDiv.style.backgroundImage
+                && cardDiv.dataset.coverSrc === String(game.coverImageUrl || '');
 
             // The baked card already contains the title, description, play button
             // and a static /games/<slug>/ link. Leave that markup alone; only make
@@ -253,17 +262,29 @@
                 return;
             }
 
-            if (displayCover && !isSameBakedGame) {
+            if (!isSameBakedGame) {
                 // Cover URLs are already complete (usually percent-encoded by the
                 // submission pipeline). Do NOT re-encode them: encodeURI() re-encodes
                 // the '%' of existing %XX escapes (e.g. "%20" -> "%2520"), which breaks
                 // any cover whose filename contains spaces.
-                imageDiv.style.backgroundImage = `url("${displayCover.replace(/"/g, '%22')}")`;
+                // Always replace the image when the game changes: a game with no cover
+                // must not keep the baked image of the previous game.
+                if (displayCover) {
+                    imageDiv.style.backgroundImage = `url("${displayCover.replace(/"/g, '%22')}")`;
+                } else {
+                    imageDiv.style.backgroundImage = `url('/assets/icons/anonymous.png')`;
+                }
                 imageDiv.style.backgroundSize = 'cover';
                 imageDiv.style.backgroundPosition = 'center';
+                // The baked card also has an <img> (and link) layered over the background
+                // for the baked game; drop it so the previous game's cover cannot stay on top.
+                imageDiv.querySelectorAll('a.featured-image-link').forEach((el) => el.remove());
+                imageDiv.querySelectorAll('img.featured-logo-image').forEach((el) => el.remove());
+                imageDiv.dataset.bakedId = String(game.id);
             }
 
             const detailUrl = `game-detail.html?id=${encodeURIComponent(game.id)}`;
+            cardDiv.dataset.coverSrc = String(game.coverImageUrl || '');
             infoDiv.innerHTML = `
                 <h3>${escapeHtml(game.title || 'Untitled Game')}</h3>
                 <p class="featured-description">${escapeHtml(game.description || 'No description available.')}</p>
@@ -341,13 +362,13 @@
                 }
                 const db = window.firebaseFirestore || getFirestore(window.firebaseApp);
                 
-                // Query for the newest published games. Status matching is done
-                // in memory (and without a server-side orderBy) so the read works
-                // with either "published" or "Published" and without relying on a
-                // composite Firestore index.
+                // Only the exact "published" status is public; drafts, delisted
+                // games and unknown values never match (the Firestore rules
+                // enforce the same filter). Newest-first ordering is done in
+                // memory, so no composite index is needed here.
                 const gamesQuery = query(
                     collection(db, 'game_submissions'),
-                    where('status', 'in', ['published', 'Published']),
+                    where('status', '==', 'published'),
                     limit(30)
                 );
                 
@@ -359,8 +380,48 @@
                     return;
                 }
                 
+                // A featured game takes the slot ahead of the newest game. Uses the
+                // status + featured + featuredAt index; if that lookup fails, the
+                // newest game is shown as before.
+                let featuredDoc = null;
+                let featuredLookupFailed = false;
+                try {
+                    const featuredSnapshot = await getDocs(query(
+                        collection(db, 'game_submissions'),
+                        where('status', '==', 'published'),
+                        where('featured', '==', true),
+                        orderBy('featuredAt', 'desc'),
+                        limit(5)
+                    ));
+                    featuredDoc = featuredSnapshot.docs.find(d => !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
+                    // Featured games without a featuredAt are missing from the ordered query;
+                    // pick them up from the published list (newest featuredAt first).
+                    if (!featuredDoc) {
+                        const ft = (d) => d.data()?.featuredAt?.toMillis?.() || 0;
+                        featuredDoc = snapshot.docs
+                            .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
+                            .sort((a, b) => ft(b) - ft(a))[0] || null;
+                    }
+                } catch (featuredErr) {
+                    featuredLookupFailed = true;
+                    featuredDoc = snapshot.docs
+                        .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
+                        .sort((a, b) => (b.data()?.featuredAt?.toMillis?.() || 0) - (a.data()?.featuredAt?.toMillis?.() || 0))[0] || null;
+                    console.warn('Featured game lookup failed; keeping the last known featured game:', featuredErr);
+                }
+                // A failed lookup must not drop the featured game for this visit: reuse the
+                // featured game from the last successful render if it is still published.
+                if (!featuredDoc && featuredLookupFailed) {
+                    try {
+                        const last = JSON.parse(localStorage.getItem(NEWEST_GAME_CACHE_KEY) || 'null');
+                        if (last && last.featured === true) {
+                            featuredDoc = snapshot.docs.find(d => d.id === last.id && !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
+                        }
+                    } catch (e) {}
+                }
+
                 // Skip games excluded from the "Newest Game" slot
-                const gameDoc = snapshot.docs
+                const gameDoc = featuredDoc || snapshot.docs
                     .slice()
                     .sort((a, b) => {
                         const at = a.data()?.createdAt?.toMillis?.() || 0;
@@ -380,7 +441,9 @@
                     description: data.description || '',
                     ownerUsername: data.ownerUsername || '',
                     coverImageUrl: data.coverImageUrl || '',
-                    coverThumbUrl: data.coverThumbUrl || ''
+                    coverThumbUrl: data.coverThumbUrl || '',
+                    thumbnailUrl: data.thumbnailUrl || '',
+                    featured: featuredDoc !== null && gameDoc.id === featuredDoc.id
                 };
 
                 const thumbs = await coverThumbsPromise;

@@ -170,6 +170,34 @@ async function restWrite(fields) {
   return docId;
 }
 
+// Catalog rules (mirrors scripts/lib/game-catalog.mjs and the Firestore rules).
+const TAG_PATTERN = /^[a-z0-9 +-]{2,24}$/;
+const TAG_MAX_COUNT = 10;
+const AGE_RATINGS = ['E', 'E10+', 'T', 'M', 'AO', 'unrated'];
+
+/** Lowercases and de-duplicates tags. Invalid tags are reported, not stored. */
+function parseTags(input, errors) {
+  const tags = [];
+  for (const raw of Array.isArray(input) ? input : []) {
+    const tag = String(raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!tag) continue;
+    if (!TAG_PATTERN.test(tag)) {
+      errors.push('each tag must be 2-24 characters of a-z, 0-9, space, + or -');
+      continue;
+    }
+    if (!tags.includes(tag)) tags.push(tag);
+  }
+  if (tags.length > TAG_MAX_COUNT) errors.push(`tags allows at most ${TAG_MAX_COUNT} entries`);
+  return tags;
+}
+
+// Developer agreement answers (sent by the developer-agreement-form).
+const DEVELOPER_EMAIL_MAX = 320;
+const IN_GAME_PURCHASE_VALUES = ['no', 'yes', 'planned'];
+const IN_GAME_PURCHASE_DETAILS_MAX = 1000;
+const PLATFORM_SUPPORT_VALUES = ['desktop', 'both'];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 module.exports.handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') {
@@ -201,7 +229,7 @@ module.exports.handler = async (event) => {
   const howToPlay = String(payload.howToPlay || '').trim();
   const trailerUrl = String(payload.trailerUrl || '').trim();
   const badge = String(payload.badge || '').trim();
-  const tags = Array.isArray(payload.tags) ? payload.tags.map(t => String(t).trim()).filter(Boolean) : [];
+  const ageRating = String(payload.ageRating || '').trim() || 'unrated';
   const screenshots = Array.isArray(payload.screenshots) ? payload.screenshots.map(s => String(s).trim()).filter(s => /^https?:\/\//i.test(s)) : [];
 
   const e1 = validateString(title, 'title', 120);
@@ -214,9 +242,39 @@ module.exports.handler = async (event) => {
   if (extendedDescription && extendedDescription.length > 10000) errors.push('extendedDescription exceeds 10000 characters');
   if (howToPlay && howToPlay.length > 5000) errors.push('howToPlay exceeds 5000 characters');
   if (trailerUrl && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be|vimeo\.com)/i.test(trailerUrl)) errors.push('trailerUrl must be a youtube.com, youtu.be or vimeo.com URL');
-  if (tags.length > 3) errors.push('tags allows at most 3 entries');
+  const tags = parseTags(payload.tags, errors);
+  if (!AGE_RATINGS.includes(ageRating)) errors.push(`ageRating must be one of: ${AGE_RATINGS.join(', ')}`);
   if (screenshots.length > 10) errors.push('screenshots allows at most 10 entries');
   if (badge && !['new', 'updated', 'beta'].includes(badge)) errors.push('badge must be one of: new, updated, beta');
+
+  // Developer agreement fields. Unknown extra fields in the body are ignored.
+  // gameEmbedUrl may be null (older games); when present it must be HTTPS.
+  const gameEmbedUrl = payload.gameEmbedUrl == null ? '' : String(payload.gameEmbedUrl).trim();
+  if (gameEmbedUrl) {
+    if (gameEmbedUrl.length > 2000) errors.push('gameEmbedUrl exceeds 2000 characters');
+    else if (!/^https:\/\/[^\s"'<>]+$/i.test(gameEmbedUrl)) errors.push('gameEmbedUrl must be an HTTPS URL');
+  }
+  const developerEmail = String(payload.developerEmail ?? '').trim();
+  if (developerEmail) {
+    if (developerEmail.length > DEVELOPER_EMAIL_MAX) errors.push(`developerEmail exceeds ${DEVELOPER_EMAIL_MAX} characters`);
+    else if (!EMAIL_PATTERN.test(developerEmail)) errors.push('developerEmail is invalid');
+  }
+  const inGamePurchases = String(payload.inGamePurchases ?? '').trim();
+  if (!IN_GAME_PURCHASE_VALUES.includes(inGamePurchases)) {
+    errors.push(`inGamePurchases must be one of: ${IN_GAME_PURCHASE_VALUES.join(', ')}`);
+  }
+  const inGamePurchaseDetails = payload.inGamePurchaseDetails == null ? '' : String(payload.inGamePurchaseDetails).trim();
+  if ((inGamePurchases === 'yes' || inGamePurchases === 'planned') && !inGamePurchaseDetails) {
+    errors.push(`inGamePurchaseDetails is required when inGamePurchases is ${inGamePurchases}`);
+  }
+  if (inGamePurchaseDetails.length > IN_GAME_PURCHASE_DETAILS_MAX) {
+    errors.push(`inGamePurchaseDetails exceeds ${IN_GAME_PURCHASE_DETAILS_MAX} characters`);
+  }
+  const platformSupport = String(payload.platformSupport ?? '').trim();
+  if (platformSupport && !PLATFORM_SUPPORT_VALUES.includes(platformSupport)) {
+    errors.push(`platformSupport must be one of: ${PLATFORM_SUPPORT_VALUES.join(', ')}`);
+  }
+
   if (errors.length > 0) return json(400, { error: 'Validation failed', details: errors }, origin);
 
   try {
@@ -251,9 +309,15 @@ module.exports.handler = async (event) => {
     if (extendedDescription) doc.extendedDescription = extendedDescription;
     if (howToPlay) doc.howToPlay = howToPlay;
     if (trailerUrl) doc.trailerUrl = trailerUrl;
-    if (tags.length > 0) doc.tags = tags;
+    doc.tags = tags;
+    doc.ageRating = ageRating;
     if (screenshots.length > 0) doc.screenshots = screenshots;
     if (badge) doc.badge = badge;
+    if (gameEmbedUrl) doc.gameEmbedUrl = gameEmbedUrl;
+    if (developerEmail) doc.developerEmail = developerEmail;
+    doc.inGamePurchases = inGamePurchases;
+    if (inGamePurchaseDetails) doc.inGamePurchaseDetails = inGamePurchaseDetails;
+    if (platformSupport) doc.platformSupport = platformSupport;
 
     let id;
     if (HAS_SERVICE_ACCOUNT) {

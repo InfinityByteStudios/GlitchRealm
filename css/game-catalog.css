@@ -1,0 +1,106 @@
+/* Game catalog: age-rating badges, tag filters, unavailable state. */
+
+.age-rating-badge {
+    display: inline-block;
+    min-width: 2.4em;
+    padding: 2px 6px;
+    border: 1px solid rgba(0, 255, 249, 0.55);
+    border-radius: 4px;
+    background: rgba(5, 5, 12, 0.82);
+    color: #e6fffd;
+    font: 600 0.72rem/1.4 'Rajdhani', system-ui, sans-serif;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+.card-image > .age-rating-badge {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 2;
+}
+
+.featured-image .age-rating-slot {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+}
+
+.catalog-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: end;
+    margin: 0 0 24px;
+}
+
+.catalog-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font: 600 0.85rem/1.2 'Rajdhani', system-ui, sans-serif;
+    color: #b8c2d6;
+}
+
+.catalog-filters select {
+    min-width: 180px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(0, 255, 249, 0.35);
+    background: #0c0c18;
+    color: #e6e6f0;
+    font: inherit;
+}
+
+.catalog-filters select:focus-visible {
+    outline: 2px solid #00fff9;
+    outline-offset: 2px;
+}
+
+.catalog-empty {
+    grid-column: 1 / -1;
+    color: #b8c2d6;
+    padding: 24px 0;
+}
+
+/* Game page hero (banner artwork) */
+.game-hero-banner {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 21 / 9;
+    max-height: 360px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #05050c;
+    margin-bottom: 20px;
+}
+
+.game-hero-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.game-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+/* "No longer available" state on game pages */
+.game-unavailable {
+    max-width: 560px;
+    margin: 64px auto;
+    text-align: center;
+}
+
+.game-unavailable h1 {
+    font: 700 1.6rem/1.3 'Orbitron', system-ui, sans-serif;
+}

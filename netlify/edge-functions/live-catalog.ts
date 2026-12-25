@@ -24,10 +24,20 @@ import {
   buildGameCard,
   buildNewestGameCard,
   elementEnd,
+  escapeAttr,
   FEATURED_GAME_IDS,
-  NEWEST_GAME_EXCLUDED_IDS,
+  newestSlotHeading,
+  NEWEST_HEADING_PATTERN,
+  pickHomeSlotGame,
   publicCreatorName,
 } from "../../scripts/lib/game-cards.mjs";
+import {
+  isPublished,
+  normaliseAgeRating,
+  normaliseArtworkUrl,
+  normaliseTags,
+  PLACEHOLDER_ARTWORK,
+} from "../../scripts/lib/game-catalog.mjs";
 import {
   fetchStaticHtml,
   isAgentRequest,
@@ -53,12 +63,16 @@ interface LiveGame {
   title: string;
   description: string;
   tags: string[];
+  ageRating: string;
   developer: string;
   cover: string;
+  coverImageUrl: string; // original cover, compared with the baked card to spot a changed image
   coverSrcset: string;
   playUrl: string;
   badge: string | null;
   createdAt: string;
+  featured: boolean;
+  featuredAt: string;
   detailPath: string;
 }
 
@@ -66,6 +80,7 @@ interface LiveCatalog {
   at: number;
   games: LiveGame[]; // newest first
   complete: boolean; // false when the result may be truncated
+  featuredKnown: boolean; // false when the featured lookup failed
 }
 
 let cache: LiveCatalog | null = null;
@@ -84,7 +99,7 @@ function toLiveGame(row: Fields): LiveGame | null {
   const fields: Fields = document.fields;
   const id = String(document.name).split("/").pop() || "";
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null;
-  if (!/^published$/i.test(str(fields, "status"))) return null;
+  if (!isPublished(str(fields, "status"))) return null;
   if (EXCLUDE_FLAGS.some((flag) => fields[flag]?.booleanValue === true)) return null;
   const visibility = str(fields, "visibility");
   if (visibility && !/^public$/i.test(visibility)) return null;
@@ -95,49 +110,44 @@ function toLiveGame(row: Fields): LiveGame | null {
   if (!/^https:\/\/[^\s]+$/i.test(playUrl)) return null;
 
   const createdAt = fields.createdAt?.timestampValue || "";
-  const tags = Array.isArray(fields.tags?.arrayValue?.values)
-    ? fields.tags.arrayValue.values
-        .map((value: Fields) => String(value?.stringValue || "").trim())
-        .filter(Boolean)
-    : [];
+  const tags = normaliseTags(
+    Array.isArray(fields.tags?.arrayValue?.values)
+      ? fields.tags.arrayValue.values.map((value: Fields) => value?.stringValue)
+      : [],
+  );
+  // thumbnailUrl (when valid) replaces the cover; the card falls back to the placeholder.
+  const thumbnailUrl = normaliseArtworkUrl(str(fields, "thumbnailUrl"));
 
   return {
     id,
     title,
     description: str(fields, "description").trim(),
     tags,
+    ageRating: normaliseAgeRating(str(fields, "ageRating")),
     developer: publicCreatorName(str(fields, "ownerUsername")),
-    cover: str(fields, "coverImageUrl") || "/assets/icons/anonymous.png",
+    cover: thumbnailUrl || str(fields, "coverImageUrl") || PLACEHOLDER_ARTWORK,
+    coverImageUrl: str(fields, "coverImageUrl"),
     coverSrcset: "",
     playUrl,
     badge: str(fields, "badge") || null,
     createdAt: createdAt && !Number.isNaN(Date.parse(createdAt)) ? createdAt : "",
+    featured: fields.featured?.booleanValue === true,
+    featuredAt: fields.featuredAt?.timestampValue || "",
     // Games published after the deploy have no static page yet; the dynamic
     // detail page renders them (and forwards known ids to their static page).
     detailPath: `/game-detail?id=${encodeURIComponent(id)}`,
   };
 }
 
-async function fetchCatalog(): Promise<LiveCatalog | null> {
-  const query = {
-    structuredQuery: {
-      from: [{ collectionId: "game_submissions" }],
-      where: {
-        fieldFilter: {
-          field: { fieldPath: "status" },
-          op: "IN",
-          value: { arrayValue: { values: [{ stringValue: "published" }, { stringValue: "Published" }] } },
-        },
-      },
-      orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
-      limit: { value: PAGE_SIZE },
-    },
-  };
+/** Runs a published-games query and maps the rows the way the build does. */
+async function runGamesQuery(
+  structuredQuery: Fields,
+): Promise<{ games: LiveGame[]; documents: number } | null> {
   try {
     const response = await fetch(FIRESTORE_RUN_QUERY, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(query),
+      body: JSON.stringify({ structuredQuery }),
       signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return null;
@@ -152,14 +162,77 @@ async function fetchCatalog(): Promise<LiveCatalog | null> {
       seen.add(game.id);
       games.push(game);
     }
-    games.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    // Never act on an empty catalog: that is an outage, not "no games".
-    if (!games.length) return null;
-    return { at: Date.now(), games, complete: documents.length < PAGE_SIZE };
+    return { games, documents: documents.length };
   } catch {
     return null;
   }
 }
+
+async function fetchCatalog(): Promise<LiveCatalog | null> {
+  const from = [{ collectionId: "game_submissions" }];
+  const published = {
+    fieldFilter: {
+      field: { fieldPath: "status" },
+      op: "EQUAL",
+      value: { stringValue: "published" },
+    },
+  };
+  // Newest games, and the featured games separately so an older featured game
+  // is never missed when it falls outside the newest page.
+  const [recent, featured] = await Promise.all([
+    runGamesQuery({
+      from,
+      where: published,
+      orderBy: [{ field: { fieldPath: "createdAt" }, direction: "DESCENDING" }],
+      limit: PAGE_SIZE,
+    }),
+    runGamesQuery({
+      from,
+      where: {
+        compositeFilter: {
+          op: "AND",
+          filters: [
+            published,
+            {
+              fieldFilter: {
+                field: { fieldPath: "featured" },
+                op: "EQUAL",
+                value: { booleanValue: true },
+              },
+            },
+          ],
+        },
+      },
+      orderBy: [{ field: { fieldPath: "featuredAt" }, direction: "DESCENDING" }],
+      limit: 5,
+    }),
+  ]);
+  // Never act on a failed or empty read: that is an outage, not "no games".
+  if (!recent) return null;
+  const games = [...recent.games];
+  const ids = new Set(games.map((game) => game.id));
+  if (featured) {
+    for (const game of featured.games) {
+      if (!ids.has(game.id)) games.push(game);
+    }
+  } else if (cache) {
+    // The featured lookup failed: keep the featured games from the last successful read
+    // so the featured slot does not flip back to the newest game on this request.
+    for (const game of cache.games) {
+      if (game.featured && !ids.has(game.id)) games.push(game);
+    }
+  }
+  games.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (!games.length) return null;
+  return {
+    at: Date.now(),
+    games,
+    complete: recent.documents < PAGE_SIZE,
+    // With no lookup result, the last known featured games above still decide the slot.
+    featuredKnown: featured !== null || cache !== null,
+  };
+}
+
 
 function refresh(): Promise<LiveCatalog | null> {
   if (!inflight) {
@@ -193,20 +266,30 @@ async function liveCatalog(wait: boolean, context: Context): Promise<LiveCatalog
 // HTML updates
 // ---------------------------------------------------------------------------
 
-/** Replaces the homepage "Newest Game" card when a newer game is live. */
+/** Replaces the homepage slot card when the game to show has changed. */
 function updateHomepage(html: string, catalog: LiveCatalog): string {
+  // Without a complete featured lookup the slot can't be decided, so keep the baked card.
+  if (!catalog.featuredKnown) return html;
   const openTag = '<div class="featured-card" id="newest-game-card"';
   const start = html.indexOf(openTag);
   if (start === -1) return html;
   const tagEnd = html.indexOf(">", start);
-  const bakedId = (html.slice(start, tagEnd).match(/data-baked-id="([^"]*)"/) || [])[1] || "";
+  const openingTag = html.slice(start, tagEnd);
+  const bakedId = (openingTag.match(/data-baked-id="([^"]*)"/) || [])[1] || "";
+  const bakedFeatured = openingTag.includes('data-slot="featured"');
+  // Same game is not enough: the baked card can show an older cover.
+  const bakedCover = (openingTag.match(/data-cover-src="([^"]*)"/) || [])[1] ?? null;
 
-  const newest = catalog.games.find((game) => !NEWEST_GAME_EXCLUDED_IDS.has(game.id));
-  if (!newest || newest.id === bakedId) return html;
+  const pick = pickHomeSlotGame(catalog.games);
+  if (!pick) return html;
+  const featured = pick.featured === true;
+  const liveCover = escapeAttr(pick.coverImageUrl || "");
+  if (pick.id === bakedId && featured === bakedFeatured && bakedCover === liveCover) return html;
 
   const end = elementEnd(html, start, "div");
   if (end === -1) return html;
-  return html.slice(0, start) + buildNewestGameCard(newest) + html.slice(end);
+  const updated = html.slice(0, start) + buildNewestGameCard(pick) + html.slice(end);
+  return updated.replace(NEWEST_HEADING_PATTERN, newestSlotHeading(featured));
 }
 
 const CARD_PATTERN = /<div class="game-card is-submission" data-prerendered="1" data-game="([^"]*)"/g;
