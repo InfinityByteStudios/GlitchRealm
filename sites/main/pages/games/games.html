@@ -66,8 +66,6 @@
         <!-- Cookie consent (must run before analytics so consent is available at boot) -->
         <script src="/js/cookie-consent.js" defer></script>
         <script src="/js/game-media-fallback.js" defer></script>
-        <!-- First-party analytics (consent-gated) -->
-        <script type="module" src="js/analytics/index.js"></script>
         <!-- Wishlist manager -->
         <script type="module" src="js/wishlist-manager.js"></script>
         <!-- Enhanced auth redirect handler -->
@@ -1978,6 +1976,31 @@
     <script src="js/script.js" defer></script>
 
     <script>
+    // Static game cards (dynamic submission cards handle this in their own Play button handlers).
+    (function () {
+        function launchStatic(btn) {
+            let url = btn.getAttribute('data-play-url');
+            if (!url) return;
+        window.open(url, '_blank');
+        }
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-play-game]');
+            if (!btn || !btn.hasAttribute('data-play-url')) return;
+            e.stopPropagation();
+            if (window.GRPlayNotices && window.GRPlayNotices.hasNotice(btn.getAttribute('data-play-game'))) {
+                e.preventDefault();
+                window.GRPlayNotices.showNotice(btn.getAttribute('data-play-game'), () => launchStatic(btn));
+                return;
+            }
+            // Play links are real anchors so crawlers can follow them; when JS
+            // is running we launch through analytics instead of the href.
+            if (btn.tagName === 'A') e.preventDefault();
+            launchStatic(btn);
+        });
+    })();
+    </script>
+
+    <script>
         // Review System JavaScript
         let currentRating = 0;
         let currentGameId = '';
@@ -2578,42 +2601,10 @@
         };
 
         window.showGameOptionsModal = function(gameId, gameName, localPath, externalUrl) {
-            // First-party tracked launch: stamps attribution params onto the
-            // game URL (gr_sid/gr_pid/...) and records playtime. Replaces the
-            // removed legacy game-analytics-tracker calls.
             function launchTracked(url, openInNewTab) {
-                let playId = null, snapshot = null;
-                try {
-                    const res = window.grAnalytics && window.grAnalytics.playClick && window.grAnalytics.playClick({
-                        gameId: gameId,
-                        gameName: gameName,
-                        gameUrl: url,
-                        locationOnPage: window.location.pathname
-                    });
-                    if (res && res.url) url = res.url;
-                    if (res) { playId = res.playId; snapshot = res.snapshot; }
-                } catch (err) { /* analytics must never block launching */ }
                 if (openInNewTab) {
-                    const gameWindow = window.open(url, '_blank');
-                    try {
-                        window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                            gameId: gameId,
-                            gameName: gameName,
-                            playId: playId,
-                            gameWindow: gameWindow,
-                            attribution: snapshot
-                        });
-                    } catch (err) { /* ignore */ }
+                    window.open(url, '_blank');
                 } else {
-                    // same-tab navigation: pagehide flushes the partial play
-                    try {
-                        window.grAnalytics && window.grAnalytics.startPlay && window.grAnalytics.startPlay({
-                            gameId: gameId,
-                            gameName: gameName,
-                            playId: playId,
-                            attribution: snapshot
-                        });
-                    } catch (err) { /* ignore */ }
                     window.location.href = url;
                 }
             }
