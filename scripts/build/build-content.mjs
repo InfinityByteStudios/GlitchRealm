@@ -293,6 +293,24 @@ function absoluteAssetUrls(html) {
   });
 }
 
+// Mirrors the client-side getTrailerEmbedUrl() in game-detail.html so a
+// trailer plays the same way whether the page is baked or hydrated live.
+function getTrailerEmbedUrl(url) {
+  if (!url) return null;
+
+  const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    return `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
+  }
+
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?dnt=1`;
+  }
+
+  return null;
+}
+
 // Price row: "Paid" (yes), "Planned" (planned) or "Free" (anything else),
 // followed by the developer's purchase details when there are any.
 function priceText(game) {
@@ -524,12 +542,27 @@ function renderGamePage(template, game, games, options = {}) {
 
   // --- long-form content ------------------------------------------------
   const extended = renderMarkdown(game.extendedDescription);
+  const trailerEmbedUrl = getTrailerEmbedUrl(game.trailerUrl);
   if (extended) {
     html = replaceOnce(
       html,
       '<div id="extendedDescription"></div>',
       `<div id="extendedDescription">${extended}</div>`,
       'extended description'
+    );
+  }
+  if (trailerEmbedUrl) {
+    html = replaceOnce(
+      html,
+      '<div id="trailerFeature" class="trailer-feature" style="display:none;">',
+      '<div id="trailerFeature" class="trailer-feature">',
+      'trailer feature'
+    );
+    html = replaceOnce(
+      html,
+      '<div id="trailerContainer" class="trailer-container"></div>',
+      `<div id="trailerContainer" class="trailer-container"><iframe src="${escapeAttr(trailerEmbedUrl)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" title="${escapeAttr(game.title)} trailer"></iframe></div>`,
+      'trailer container'
     );
   }
 

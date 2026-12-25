@@ -72,4 +72,3 @@ export async function check(frameUrl, siteOrigin) {
   }
   return null;
 }
-
