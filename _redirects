@@ -247,6 +247,8 @@ https://legal.glitchrealm.ca/*     /sites/legal/:splat      200
 # =============================================================================
 /game-detail.html                       /sites/main/pages/games/game-detail.html   200
 /game-detail                            /sites/main/pages/games/game-detail.html   200
+/game/url-tester/                        /sites/main/pages/games/url-tester.html   200
+/game/url-tester                         /sites/main/pages/games/url-tester.html   200
 /games.html                             /sites/main/pages/games/games.html   200
 /games                                  /sites/main/pages/games/games.html   200
 /leaderboards.html                      /sites/main/pages/games/leaderboards.html   200

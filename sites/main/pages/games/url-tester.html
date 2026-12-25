@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlitchRealm Player Test - GlitchRealm</title>
+  <meta name="description" content="Test whether a game URL works inside the GlitchRealm Player.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://glitchrealm.ca/game/url-tester/">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="preload" as="style" href="/css/styles.css" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="stylesheet" href="/css/game-catalog.css">
+  <link rel="stylesheet" href="/css/game-player.css">
+  <noscript><link rel="stylesheet" href="/css/styles.css"></noscript>
+  <style>
+    .url-tester { max-width: 960px; margin: 0 auto; padding: 120px 20px 60px; color: #e6e6f0; }
+    .url-tester h1 { font: 700 1.6rem 'Orbitron', sans-serif; letter-spacing: .08em; margin: 0 0 8px; }
+    .url-tester .lede { color: #a7b2bd; margin: 0 0 24px; line-height: 1.5; }
+    .url-tester form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .url-tester input[type="url"] { flex: 1 1 420px; min-width: 0; padding: 12px 14px; border-radius: 8px;
+      border: 1px solid rgba(25,230,230,.3); background: #0b0f17; color: #fff; font: inherit; }
+    .url-tester button { padding: 12px 22px; border-radius: 8px; border: 1px solid rgba(25,230,230,.5);
+      background: transparent; color: #19e6e6; font: 600 .95rem system-ui, sans-serif; cursor: pointer; }
+    .url-tester button:hover { background: rgba(25,230,230,.08); }
+    .url-tester .result { min-height: 1.5em; margin: 0 0 20px; padding: 12px 14px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); line-height: 1.5; }
+    .url-tester .result[data-state="ok"] { border-color: rgba(74,222,128,.5); }
+    .url-tester .result[data-state="bad"] { border-color: rgba(255,42,138,.6); }
+    .url-tester .result[data-state="unknown"] { border-color: rgba(251,191,36,.5); }
+    .url-tester .hint { color: #a7b2bd; font-size: .9rem; margin: 0 0 18px; }
+    #testerPlayer { min-height: 200px; }
+  </style>
+</head>
+<body>
+  <div id="header-placeholder"></div>
+
+  <main class="url-tester">
+    <h1>GlitchRealm Player Test</h1>
+    <p class="lede">Paste the public https address of a game. The check reads the site's embedding rules, then loads the game in the GlitchRealm Player below. Nothing you enter is saved.</p>
+
+    <form id="testerForm" novalidate>
+      <input id="testerUrl" type="url" placeholder="https://example.com/game/" autocomplete="off" required aria-label="Game URL">
+      <button type="submit">Test URL</button>
+    </form>
+    <p id="testerResult" class="result" role="status" data-state="idle">Enter a URL to test it.</p>
+    <p class="hint">A result of "Allows embedding" means the site does not block the frame. Games that need their own account sign-in or sound may still fail inside the player; use "Open game in a new tab" to compare.</p>
+
+    <div id="testerPlayer"></div>
+  </main>
+
+  <div id="footer-placeholder"></div>
+  <script src="/js/game-player.js" defer></script>
+  <script src="/js/script.js" defer></script>
+  <script>
+    (function () {
+      var form = document.getElementById('testerForm');
+      var input = document.getElementById('testerUrl');
+      var result = document.getElementById('testerResult');
+      var holder = document.getElementById('testerPlayer');
+      var run = 0;
+
+      function say(state, text) {
+        result.dataset.state = state;
+        result.textContent = text;
+      }
+
+      function parse(value) {
+        try {
+          var url = new URL(value.trim());
+          return url.protocol === 'https:' && url.hostname.indexOf('.') !== -1 ? url : null;
+        } catch (error) { return null; }
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var url = parse(input.value);
+        if (!url) {
+          say('bad', 'Enter a full https:// address with a public domain, for example https://example.com/game/.');
+          return;
+        }
+        var current = ++run;
+        say('idle', 'Checking ' + url.hostname + '...');
+
+        // A fresh element each time, so the player mounts again for the new URL.
+        var root = document.createElement('div');
+        root.id = 'testerPlayer';
+        holder.replaceWith(root);
+        holder = root;
+
+        fetch('/.netlify/functions/url-embed-check?url=' + encodeURIComponent(url.href))
+          .then(function (response) { return response.ok ? response.json() : { embeddable: null }; })
+          .catch(function () { return { embeddable: null }; })
+          .then(function (data) {
+            if (current !== run) return;
+            if (data.embeddable === true) say('ok', 'Allows embedding: ' + url.hostname + ' accepts being shown inside GlitchRealm.');
+            else if (data.embeddable === false) say('bad', 'Blocked: ' + url.hostname + ' refuses to be shown inside another site, so the player cannot display it. Use "Open game in a new tab".');
+            else say('unknown', 'Could not tell whether ' + url.hostname + ' allows embedding. Try the player below.');
+          });
+
+        if (window.GRPlayer) {
+          window.GRPlayer.mount(root, {
+            id: 'url-tester',
+            title: url.hostname,
+            developer: '',
+            url: url.href
+          });
+        } else {
+          say('bad', 'The player did not load. Refresh the page and try again.');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -20,7 +20,7 @@ export const GAME_CONTENT = {
     controls: [
       { action: 'Move', keys: 'Arrow keys or WASD' },
       { action: 'Restart a run', keys: 'On-screen restart control' },
-      { action: 'Launch the game', keys: 'Play Now' },
+      { action: 'Go fullscreen', keys: 'Fullscreen button in the GlitchRealm Player (Esc to exit)' },
     ],
     tips: [
       'Read the whole room before you move — the shortest route is rarely the safest one.',
@@ -29,7 +29,7 @@ export const GAME_CONTENT = {
     ],
     faq: [
       { q: 'Is CodeRunner free to play?', a: 'Yes. CodeRunner is free and runs in your browser on GlitchRealm.' },
-      { q: 'Do I need to install anything?', a: 'No. Select Play Now and the game opens in a new tab — there is no download or installer.' },
+      { q: 'Do I need to install anything?', a: 'No. The game runs in the GlitchRealm Player on its page — there is no download or installer.' },
       { q: 'Who made CodeRunner?', a: 'CodeRunner was developed by NanoShade Studios and is published on GlitchRealm.' },
     ],
   },
@@ -38,7 +38,7 @@ export const GAME_CONTENT = {
     controls: [
       { action: 'Steer', keys: 'Arrow keys or A / D' },
       { action: 'Restart after a crash', keys: 'On-screen restart control' },
-      { action: 'Launch the game', keys: 'Play Now' },
+      { action: 'Go fullscreen', keys: 'Fullscreen button in the GlitchRealm Player (Esc to exit)' },
     ],
     tips: [
       'Keep your speed up through the data streams — slowing down rarely helps.',

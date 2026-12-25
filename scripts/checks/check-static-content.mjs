@@ -82,7 +82,7 @@ for (const loc of locs) {
   if (isGamePage) {
     if (!/id="gameTitle"/.test(html)) fail(`${loc}: static game title missing`);
     if (!/id="gameDescription"/.test(html)) fail(`${loc}: static game description missing`);
-    if (!/class="play-btn"/.test(html)) fail(`${loc}: no play button in the HTML`);
+    if (!/data-gr-player/.test(html)) fail(`${loc}: no game player in the HTML`);
     if (!/id="relatedGames"/.test(html)) fail(`${loc}: no related-games links in the HTML`);
     if (/id="gameContent"[^>]*style="display:none"/.test(html)) {
       fail(`${loc}: game content is hidden until JavaScript runs`);

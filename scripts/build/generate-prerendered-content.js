@@ -68,8 +68,8 @@ function parseFirestoreFields(fields) {
   const game = {};
   for (const field of [
     'title', 'description', 'extendedDescription', 'howToPlay', 'coverImageUrl',
-    'playUrl', 'badge', 'ownerUsername', 'ownerId', 'trailerUrl', 'status', 'visibility',
-    'ageRating', 'thumbnailUrl', 'bannerUrl',
+    'playUrl', 'gameEmbedUrl', 'badge', 'ownerUsername', 'ownerId', 'trailerUrl', 'status', 'visibility',
+    'ageRating', 'thumbnailUrl', 'bannerUrl', 'inGamePurchases', 'inGamePurchaseDetails',
   ]) {
     if (fields[field]?.stringValue !== undefined) game[field] = fields[field].stringValue;
   }
@@ -183,9 +183,10 @@ function normalise(row) {
 
 const GAME_DATA_FIELDS = [
   'title', 'description', 'extendedDescription', 'howToPlay',
-  'coverImageUrl', 'playUrl', 'trailerUrl', 'screenshots',
+  'coverImageUrl', 'playUrl', 'gameEmbedUrl', 'trailerUrl', 'screenshots',
   'tags', 'badge', 'status', 'ownerId', 'ownerUsername', 'createdAt', 'updatedAt',
   'ageRating', 'featured', 'featuredAt', 'thumbnailUrl', 'bannerUrl',
+  'inGamePurchases', 'inGamePurchaseDetails',
 ];
 
 function toSnapshot(game) {
