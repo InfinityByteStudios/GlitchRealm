@@ -80,6 +80,39 @@
     .game-website-link { display: inline-block; margin-top: 20px; font-size: 1.05rem; font-weight: 700; letter-spacing: .06em; color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--line); }
     .game-website-link:hover { color: var(--magenta); border-color: var(--magenta); }
 
+    /* Discreet developer entry point, directly under the "By <developer>" line. */
+    .manage-game-link {
+      display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 14px; padding: 0;
+      background: none; border: 0; font: 600 .82rem 'Rajdhani', sans-serif; letter-spacing: .04em;
+      color: var(--mute); opacity: .75; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .manage-game-link:hover { color: var(--cyan); opacity: 1; }
+
+    .mtg-modal { position: fixed; inset: 0; z-index: 10001; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,10,.88); }
+    .mtg-modal.active { display: flex; }
+    .mtg-modal-content { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--cyan); padding: 28px 28px 24px; }
+    .mtg-modal-content h3 { margin: 0 0 6px; font: 700 1.1rem 'Orbitron', sans-serif; color: #fff; text-transform: uppercase; letter-spacing: .06em; }
+    .mtg-modal-content p.mtg-sub { margin: 0 0 18px; font-size: .95rem; color: var(--mute); }
+    .mtg-field { margin-bottom: 14px; }
+    .mtg-field label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+    .mtg-field input { width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); color: var(--text); font: 600 1.05rem 'Rajdhani', sans-serif; }
+    .mtg-field input:focus { outline: none; border-color: var(--cyan); }
+    .mtg-field input.mtg-code-input { letter-spacing: .5em; text-align: center; font-size: 1.3rem; }
+    .mtg-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .mtg-btn { flex: 1; padding: 11px 14px; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 700 .85rem 'Orbitron', sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+    .mtg-btn:hover { background: var(--cyan); color: #0b0b0f; }
+    .mtg-btn:disabled { opacity: .5; cursor: default; background: none; color: var(--cyan); }
+    .mtg-btn.mtg-btn-ghost { border-color: var(--line); color: var(--mute); }
+    .mtg-btn.mtg-btn-ghost:hover { background: var(--line); color: #fff; }
+    .mtg-close { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--mute); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+    .mtg-close:hover { color: #fff; }
+    .mtg-message { margin-top: 2px; font-size: .88rem; }
+    .mtg-message.mtg-error { color: var(--magenta); }
+    .mtg-message.mtg-ok { color: var(--cyan); }
+    .mtg-resend { background: none; border: 0; padding: 0; margin-top: 10px; font-size: .82rem; color: var(--mute); text-decoration: underline; cursor: pointer; }
+    .mtg-resend:disabled { opacity: .5; cursor: default; text-decoration: none; }
+    .mtg-step[hidden] { display: none; }
+
     .gr-player { margin-bottom: 28px; }
 
     /* ---- about + spec sheet ---- */
@@ -228,6 +261,7 @@
         <div class="detail-info">
           <h1 id="gameTitle" itemprop="name">Game Title</h1>
           <p id="gameCreator" class="detail-creator"></p>
+          <button type="button" id="manageGameLink" class="manage-game-link" hidden>Manage this game →</button>
           <div class="detail-meta"><span id="gameBadge" class="detail-badge" style="display:none;"></span></div>
           <div id="gameTags" class="detail-tags" itemprop="genre"></div>
           <a id="gameWebsiteLink" class="game-website-link" data-gr-launch target="_blank" rel="noopener" style="display:none;">↗ Open Game Website</a>
@@ -268,8 +302,57 @@
     <span class="lightbox-close">&times;</span>
     <img id="lightboxImage" src="" alt="Screenshot">
   </div>
-  
+
+  <!-- "Manage This Game" ownership verification. Editing itself happens on
+       the dedicated /manage-game page once a session token is issued. -->
+  <div id="mtgModal" class="mtg-modal">
+    <div class="mtg-modal-content">
+      <button type="button" class="mtg-close" id="mtgClose" aria-label="Close">&times;</button>
+
+      <div class="mtg-step" id="mtgStepEmail">
+        <h3>Manage this game</h3>
+        <p class="mtg-sub">Enter the email address used when this game was submitted. We'll send a 6-digit code to confirm it's you.</p>
+        <form id="mtgEmailForm">
+          <div class="mtg-field">
+            <label for="mtgEmailInput">Developer email</label>
+            <input type="email" id="mtgEmailInput" required autocomplete="email" placeholder="you@example.com">
+          </div>
+          <p class="mtg-message" id="mtgEmailMessage"></p>
+          <div class="mtg-actions">
+            <button type="submit" class="mtg-btn" id="mtgEmailSubmit">Send code</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="mtg-step" id="mtgStepCode" hidden>
+        <h3>Enter your code</h3>
+        <p class="mtg-sub" id="mtgCodeSub">Check your inbox for a 6-digit code. It expires in 10 minutes.</p>
+        <form id="mtgCodeForm">
+          <div class="mtg-field">
+            <label for="mtgCodeInput">6-digit code</label>
+            <input type="text" id="mtgCodeInput" class="mtg-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code">
+          </div>
+          <p class="mtg-message" id="mtgCodeMessage"></p>
+          <div class="mtg-actions">
+            <button type="button" class="mtg-btn mtg-btn-ghost" id="mtgCodeBack">Back</button>
+            <button type="submit" class="mtg-btn" id="mtgCodeSubmit">Verify</button>
+          </div>
+          <button type="button" class="mtg-resend" id="mtgResend">Resend code</button>
+        </form>
+      </div>
+
+      <div class="mtg-step" id="mtgStepClaim" hidden>
+        <h3>Sent for manual review</h3>
+        <p class="mtg-sub" id="mtgClaimMessage">This game doesn't have a verified contact on file yet. We've sent your claim to our team for manual review.</p>
+        <div class="mtg-actions">
+          <button type="button" class="mtg-btn" id="mtgClaimClose">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="footer-placeholder"></div>
+  <script src="/js/game-manage-client.js" defer></script>
   <script src="/js/game-play-notices.js" defer></script>
   <script src="/js/game-media-fallback.js" defer></script>
   <script src="js/script.js" defer></script>
@@ -454,6 +537,7 @@
         gameData = BAKED_GAME;
         applyCatalogExtras(BAKED_GAME);
         checkOwnership();
+        setupManageGameLink();
         return;
       }
 
@@ -637,6 +721,7 @@
         
         // Check ownership for edit button
         checkOwnership();
+        setupManageGameLink();
 
       } catch (error) {
         console.error('Error loading game details:', error);
@@ -774,19 +859,136 @@
 
     function checkOwnership() {
       if (!currentUser || !gameData) return;
-      
+
       const isDeveloper = DEV_UIDS.has(currentUser.uid);
       const isOwner = gameData.ownerId === currentUser.uid;
-      
+
       if (isDeveloper || isOwner) {
         const menuContainer = document.getElementById('menuContainer');
-        
+
         menuContainer.style.display = '';
-        
+
         // Set up menu functionality
         setupMenu();
       }
     }
+
+    // ---- "Manage This Game" ownership verification -------------------------
+    // No Firebase sign-in and no Netlify Identity here: a developer proves
+    // ownership with the email on file for this game plus a one-time code,
+    // then is sent to /manage-game to actually edit anything.
+    function setupManageGameLink() {
+      const link = document.getElementById('manageGameLink');
+      if (!link || !gameId) return;
+      link.hidden = false;
+      link.addEventListener('click', openManageModal);
+    }
+
+    let mtgLastEmail = '';
+
+    function openManageModal() {
+      const modal = document.getElementById('mtgModal');
+      modal.classList.add('active');
+      document.getElementById('mtgEmailInput').focus();
+    }
+
+    function closeManageModal() {
+      document.getElementById('mtgModal').classList.remove('active');
+    }
+
+    function showMtgStep(step) {
+      for (const id of ['mtgStepEmail', 'mtgStepCode', 'mtgStepClaim']) {
+        document.getElementById(id).hidden = id !== step;
+      }
+    }
+
+    function setMtgMessage(id, text, isError) {
+      const el = document.getElementById(id);
+      el.textContent = text || '';
+      el.className = 'mtg-message' + (text ? (isError ? ' mtg-error' : ' mtg-ok') : '');
+    }
+
+    document.getElementById('mtgClose').addEventListener('click', closeManageModal);
+    document.getElementById('mtgClaimClose').addEventListener('click', closeManageModal);
+    document.getElementById('mtgModal').addEventListener('click', (e) => {
+      if (e.target.id === 'mtgModal') closeManageModal();
+    });
+    document.getElementById('mtgCodeBack').addEventListener('click', () => showMtgStep('mtgStepEmail'));
+
+    let mtgResendTimer = null;
+    function startResendCooldown(seconds) {
+      const btn = document.getElementById('mtgResend');
+      let remaining = seconds;
+      btn.disabled = true;
+      const tick = () => {
+        btn.textContent = remaining > 0 ? `Resend code (${remaining}s)` : 'Resend code';
+        if (remaining <= 0) {
+          btn.disabled = false;
+          clearInterval(mtgResendTimer);
+          return;
+        }
+        remaining -= 1;
+      };
+      clearInterval(mtgResendTimer);
+      tick();
+      mtgResendTimer = setInterval(tick, 1000);
+    }
+
+    document.getElementById('mtgEmailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('mtgEmailInput').value.trim();
+      const submitBtn = document.getElementById('mtgEmailSubmit');
+      setMtgMessage('mtgEmailMessage', '', false);
+      submitBtn.disabled = true;
+      try {
+        const result = await window.GRManage.startVerification(gameId, email);
+        mtgLastEmail = email;
+        if (result && result.manualReview) {
+          document.getElementById('mtgClaimMessage').textContent = result.message;
+          showMtgStep('mtgStepClaim');
+        } else {
+          document.getElementById('mtgCodeSub').textContent = 'Check your inbox for a 6-digit code. It expires in 10 minutes.';
+          document.getElementById('mtgCodeInput').value = '';
+          setMtgMessage('mtgCodeMessage', '', false);
+          showMtgStep('mtgStepCode');
+          startResendCooldown(60);
+          document.getElementById('mtgCodeInput').focus();
+        }
+      } catch (err) {
+        setMtgMessage('mtgEmailMessage', err.message || 'Something went wrong. Please try again.', true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('mtgResend').addEventListener('click', async () => {
+      const btn = document.getElementById('mtgResend');
+      btn.disabled = true;
+      try {
+        await window.GRManage.startVerification(gameId, mtgLastEmail);
+        setMtgMessage('mtgCodeMessage', 'Code resent.', false);
+        startResendCooldown(60);
+      } catch (err) {
+        setMtgMessage('mtgCodeMessage', err.message || 'Could not resend right now.', true);
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('mtgCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('mtgCodeInput').value.trim();
+      const submitBtn = document.getElementById('mtgCodeSubmit');
+      setMtgMessage('mtgCodeMessage', '', false);
+      submitBtn.disabled = true;
+      try {
+        await window.GRManage.verifyCode(gameId, mtgLastEmail, code);
+        setMtgMessage('mtgCodeMessage', 'Verified! Opening the editor…', false);
+        window.location.href = `/manage-game?id=${encodeURIComponent(gameId)}`;
+      } catch (err) {
+        setMtgMessage('mtgCodeMessage', err.message || 'Invalid or expired code.', true);
+        submitBtn.disabled = false;
+      }
+    });
 
     // Lightbox functionality
     window.openLightbox = function(imageUrl) {

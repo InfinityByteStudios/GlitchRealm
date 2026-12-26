@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage This Game - GlitchRealm</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/rajdhani-400-latin.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/orbitron-latin.woff2">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="icon" type="image/png" href="/assets/Favicon and Icons/favicon-96x96.png" sizes="96x96">
+  <link rel="icon" type="image/svg+xml" href="/assets/Favicon and Icons/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/Favicon and Icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .mg-wrapper {
+      --cyan: #19e6e6; --magenta: #ff2a8a; --panel: rgba(14,15,20,.9);
+      --line: rgba(25,230,230,.18); --text: #eef4f6; --mute: #a7b2bd;
+      max-width: 880px; margin: 96px auto 96px; padding: 0 24px;
+      color: var(--text); font-family: 'Rajdhani', 'Rajdhani Fallback', sans-serif;
+    }
+    .mg-wrapper h1 { font: 900 clamp(1.6rem,3vw,2.3rem)/1.1 'Orbitron', sans-serif; text-transform: uppercase; color: #fff; margin: 0 0 6px; }
+    .mg-sub { color: var(--mute); margin: 0 0 32px; font-size: 1.05rem; }
+    .mg-panel { padding: 28px 30px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 24px; }
+    .mg-panel h2 { margin: 0 0 18px; font: 700 .95rem 'Orbitron', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 10px; }
+    .mg-panel h2::before { content: ''; width: 6px; height: 16px; background: var(--cyan); box-shadow: 4px 0 0 var(--magenta); }
+    .mg-field { margin-bottom: 16px; }
+    .mg-field label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+    .mg-field .mg-hint { display: block; margin-top: 4px; font-size: .78rem; color: var(--mute); font-weight: 400; text-transform: none; letter-spacing: normal; }
+    .mg-field input[type="text"], .mg-field input[type="url"], .mg-field input[type="email"], .mg-field textarea, .mg-field select {
+      width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,.03);
+      border: 1px solid var(--line); color: var(--text); font: 600 1.02rem 'Rajdhani', sans-serif;
+    }
+    .mg-field textarea { resize: vertical; min-height: 90px; font-weight: 500; }
+    .mg-field input:focus, .mg-field textarea:focus, .mg-field select:focus { outline: none; border-color: var(--cyan); }
+    .mg-row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+    .mg-cover-preview { width: 220px; aspect-ratio: 16/9; object-fit: cover; background: #0a0a0a; border: 1px solid var(--line); display: block; margin-bottom: 10px; }
+    .mg-shots-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .mg-shot { position: relative; width: 140px; aspect-ratio: 16/10; }
+    .mg-shot img { width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); }
+    .mg-shot button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; background: rgba(6,7,10,.85); color: #fff; border: 1px solid var(--magenta); cursor: pointer; line-height: 1; }
+    .mg-controls-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-bottom: 8px; align-items: center; }
+    .mg-btn { padding: 11px 20px; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 700 .85rem 'Orbitron', sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+    .mg-btn:hover { background: var(--cyan); color: #0b0b0f; }
+    .mg-btn:disabled { opacity: .5; cursor: default; }
+    .mg-btn-sm { padding: 7px 12px; font-size: .72rem; }
+    .mg-btn-ghost { border-color: var(--line); color: var(--mute); }
+    .mg-btn-ghost:hover { background: var(--line); color: #fff; }
+    .mg-btn-danger { border-color: var(--magenta); color: var(--magenta); }
+    .mg-btn-danger:hover { background: var(--magenta); color: #fff; }
+    .mg-message { margin: 12px 0 0; font-size: .92rem; }
+    .mg-message.mg-error { color: var(--magenta); }
+    .mg-message.mg-ok { color: var(--cyan); }
+    .mg-status-badge { display: inline-block; padding: 2px 10px; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line); }
+    .mg-status-pending { color: #ffd166; border-color: #ffd166; }
+    .mg-status-approved { color: #19e6e6; border-color: #19e6e6; }
+    .mg-status-rejected { color: var(--magenta); border-color: var(--magenta); }
+    .mg-status-revisions_requested { color: #ff9f43; border-color: #ff9f43; }
+    .mg-request-card { padding: 16px 18px; border: 1px solid var(--line); margin-bottom: 12px; }
+    .mg-request-card .mg-request-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+    .mg-request-card .mg-request-meta { font-size: .82rem; color: var(--mute); }
+    .mg-request-card .mg-request-fields { font-size: .85rem; color: var(--mute); margin-top: 6px; }
+    .mg-request-card .mg-request-note { margin-top: 10px; padding: 10px 12px; background: rgba(255,255,255,.03); border-left: 3px solid var(--magenta); font-size: .9rem; }
+    .mg-pending-flag { display: inline-block; margin-left: 10px; font-size: .78rem; color: #ffd166; }
+    [hidden] { display: none !important; }
+    #mgGate { max-width: 420px; margin: 120px auto; text-align: center; }
+    #mgGate .mg-field { text-align: left; }
+  </style>
+</head>
+<body>
+  <div class="background-animation"></div>
+  <div id="header-placeholder"></div>
+
+  <div class="mg-wrapper">
+    <div id="mgLoading" class="mg-sub">Loading…</div>
+
+    <!-- No session yet: verify ownership right here. -->
+    <div id="mgGate" hidden>
+      <h1>Manage This Game</h1>
+      <p class="mg-sub" id="mgGateSub">Enter the developer email on file for this game to get a 6-digit verification code.</p>
+
+      <form id="mgGateEmailForm">
+        <div class="mg-field">
+          <label for="mgGateEmail">Developer email</label>
+          <input type="email" id="mgGateEmail" required autocomplete="email" placeholder="you@example.com">
+        </div>
+        <p class="mg-message" id="mgGateEmailMessage"></p>
+        <button type="submit" class="mg-btn" id="mgGateEmailSubmit">Send code</button>
+      </form>
+
+      <form id="mgGateCodeForm" hidden>
+        <div class="mg-field">
+          <label for="mgGateCode">6-digit code</label>
+          <input type="text" id="mgGateCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code">
+        </div>
+        <p class="mg-message" id="mgGateCodeMessage"></p>
+        <button type="submit" class="mg-btn" id="mgGateCodeSubmit">Verify</button>
+        <button type="button" class="mg-btn mg-btn-ghost" id="mgGateBack">Back</button>
+      </form>
+    </div>
+
+    <!-- Verified: editor + request history. -->
+    <div id="mgEditor" hidden>
+      <h1 id="mgTitle">Manage This Game</h1>
+      <p class="mg-sub">
+        <span id="mgGameStatus"></span>
+        · <a id="mgViewLink" href="#" target="_blank" rel="noopener">View public page</a>
+        · <button type="button" id="mgSignOut" class="mg-btn mg-btn-ghost mg-btn-sm" style="display:inline-block;vertical-align:middle;">Sign out</button>
+      </p>
+
+      <div id="mgPendingNotice" class="mg-panel" hidden>
+        <h2>Revisions requested</h2>
+        <p class="mg-sub" id="mgPendingNote" style="margin:0;"></p>
+      </div>
+
+      <form id="mgForm">
+        <div class="mg-panel">
+          <h2>Basic Info</h2>
+          <div class="mg-field">
+            <label for="fTitle">Game title</label>
+            <input type="text" id="fTitle" maxlength="120" required>
+          </div>
+          <div class="mg-field">
+            <label for="fDescription">Short description</label>
+            <textarea id="fDescription" maxlength="5000" required></textarea>
+          </div>
+          <div class="mg-field">
+            <label for="fExtendedDescription">Extended description <span class="mg-hint">Markdown supported. Shown under "About This Game".</span></label>
+            <textarea id="fExtendedDescription" maxlength="10000"></textarea>
+          </div>
+        </div>
+
+        <div class="mg-panel">
+          <h2>Media</h2>
+          <div class="mg-field">
+            <label>Cover image</label>
+            <img id="fCoverPreview" class="mg-cover-preview" alt="Cover preview" hidden>
+            <input type="file" id="fCoverFile" accept="image/png,image/jpeg,image/webp">
+            <span class="mg-message" id="fCoverMessage"></span>
+          </div>
+          <div class="mg-field">
+            <label>Screenshots <span class="mg-hint">Up to 10.</span></label>
+            <div id="fShotsGrid" class="mg-shots-grid"></div>
+            <input type="file" id="fShotFile" accept="image/png,image/jpeg,image/webp">
+            <span class="mg-message" id="fShotMessage"></span>
+          </div>
+        </div>
+
+        <div class="mg-panel">
+          <h2>Links</h2>
+          <div class="mg-field">
+            <label for="fPlayUrl">Game URL</label>
+            <input type="url" id="fPlayUrl" required placeholder="https://...">
+          </div>
+          <div class="mg-field">
+            <label for="fGameEmbedUrl">Game embed URL <span class="mg-hint">Optional. Must be HTTPS. Used to play the game inside GlitchRealm.</span></label>
+            <input type="url" id="fGameEmbedUrl" placeholder="https://...">
+          </div>
+          <div class="mg-field">
+            <label for="fTrailerUrl">Trailer URL <span class="mg-hint">Optional. YouTube or Vimeo.</span></label>
+            <input type="url" id="fTrailerUrl" placeholder="https://youtube.com/...">
+          </div>
+        </div>
+
+        <div class="mg-panel">
+          <h2>Categories, Tags &amp; Devices</h2>
+          <div class="mg-field">
+            <label for="fTags">Tags <span class="mg-hint">Comma-separated, up to 10 (e.g. puzzle, retro, co-op).</span></label>
+            <input type="text" id="fTags" placeholder="puzzle, retro, co-op">
+          </div>
+          <div class="mg-row">
+            <div class="mg-field">
+              <label for="fAgeRating">Age rating</label>
+              <select id="fAgeRating">
+                <option value="unrated">Not rated</option>
+                <option value="E">Everyone</option>
+                <option value="E10+">Everyone 10+</option>
+                <option value="T">Teen</option>
+                <option value="M">Mature 17+</option>
+                <option value="AO">Adults only</option>
+              </select>
+            </div>
+            <div class="mg-field">
+              <label for="fPlatformSupport">Supported devices</label>
+              <select id="fPlatformSupport">
+                <option value="desktop">Desktop only</option>
+                <option value="both">Desktop and mobile</option>
+              </select>
+            </div>
+          </div>
+          <div class="mg-field">
+            <label for="fBadge">Badge</label>
+            <select id="fBadge">
+              <option value="">None</option>
+              <option value="new">New</option>
+              <option value="updated">Updated</option>
+              <option value="beta">Beta</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mg-panel">
+          <h2>Controls &amp; Instructions</h2>
+          <div class="mg-field">
+            <label for="fHowToPlay">How to play <span class="mg-hint">Markdown supported.</span></label>
+            <textarea id="fHowToPlay" maxlength="5000"></textarea>
+          </div>
+          <div class="mg-field">
+            <label>Controls</label>
+            <div id="fControlsList"></div>
+            <button type="button" class="mg-btn mg-btn-ghost mg-btn-sm" id="fControlsAdd">+ Add control</button>
+          </div>
+        </div>
+
+        <div class="mg-panel">
+          <h2>In-game purchases</h2>
+          <div class="mg-field">
+            <label for="fInGamePurchases">In-game purchases</label>
+            <select id="fInGamePurchases">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+              <option value="planned">Planned</option>
+            </select>
+          </div>
+          <div class="mg-field" id="fInGamePurchaseDetailsField" hidden>
+            <label for="fInGamePurchaseDetails">Purchase details</label>
+            <input type="text" id="fInGamePurchaseDetails" maxlength="1000">
+          </div>
+        </div>
+
+        <p class="mg-message" id="mgSubmitMessage"></p>
+        <button type="submit" class="mg-btn" id="mgSubmitBtn">Submit for review</button>
+      </form>
+
+      <div class="mg-panel" style="margin-top:32px;">
+        <h2>Your update requests</h2>
+        <div id="mgRequestsList"><p class="mg-sub" style="margin:0;">No requests yet.</p></div>
+      </div>
+    </div>
+
+    <div id="mgNoGame" class="mg-sub" hidden>Open a game's page and click "Manage this game" to get started.</div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+  <script src="/js/game-manage-client.js" defer></script>
+  <script type="module">
+    const params = new URLSearchParams(window.location.search);
+    const gameId = params.get('id');
+
+    const $ = (id) => document.getElementById(id);
+
+    function setMsg(id, text, isError) {
+      const el = $(id);
+      el.textContent = text || '';
+      el.className = 'mg-message' + (text ? (isError ? ' mg-error' : ' mg-ok') : '');
+    }
+
+    function waitForClient() {
+      return new Promise((resolve) => {
+        if (window.GRManage) return resolve();
+        const check = setInterval(() => { if (window.GRManage) { clearInterval(check); resolve(); } }, 30);
+      });
+    }
+
+    const EDITABLE_FIELDS = [
+      'title', 'description', 'extendedDescription', 'howToPlay', 'coverImageUrl', 'screenshots',
+      'playUrl', 'gameEmbedUrl', 'trailerUrl', 'tags', 'ageRating', 'badge', 'platformSupport',
+      'controls', 'inGamePurchases', 'inGamePurchaseDetails',
+    ];
+
+    let screenshots = [];
+    let controls = [];
+    let coverThumbUrl = '';
+
+    function renderShots() {
+      $('fShotsGrid').innerHTML = '';
+      screenshots.forEach((url, i) => {
+        const div = document.createElement('div');
+        div.className = 'mg-shot';
+        const img = document.createElement('img');
+        img.src = url;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => { screenshots.splice(i, 1); renderShots(); });
+        div.append(img, btn);
+        $('fShotsGrid').append(div);
+      });
+    }
+
+    function renderControls() {
+      const list = $('fControlsList');
+      list.innerHTML = '';
+      controls.forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'mg-controls-row';
+        const actionInput = document.createElement('input');
+        actionInput.type = 'text';
+        actionInput.placeholder = 'Action (e.g. Jump)';
+        actionInput.maxLength = 60;
+        actionInput.value = c.action || '';
+        actionInput.addEventListener('input', () => { controls[i].action = actionInput.value; });
+        const keysInput = document.createElement('input');
+        keysInput.type = 'text';
+        keysInput.placeholder = 'Keys (e.g. Spacebar)';
+        keysInput.maxLength = 60;
+        keysInput.value = c.keys || '';
+        keysInput.addEventListener('input', () => { controls[i].keys = keysInput.value; });
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'mg-btn mg-btn-danger mg-btn-sm';
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', () => { controls.splice(i, 1); renderControls(); });
+        row.append(actionInput, keysInput, removeBtn);
+        list.append(row);
+      });
+    }
+
+    $('fControlsAdd').addEventListener('click', () => {
+      if (controls.length >= 20) return;
+      controls.push({ action: '', keys: '' });
+      renderControls();
+    });
+
+    function fillForm(data) {
+      $('fTitle').value = data.title || '';
+      $('fDescription').value = data.description || '';
+      $('fExtendedDescription').value = data.extendedDescription || '';
+      $('fHowToPlay').value = data.howToPlay || '';
+      $('fPlayUrl').value = data.playUrl || '';
+      $('fGameEmbedUrl').value = data.gameEmbedUrl || '';
+      $('fTrailerUrl').value = data.trailerUrl || '';
+      $('fTags').value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
+      $('fAgeRating').value = data.ageRating || 'unrated';
+      $('fPlatformSupport').value = data.platformSupport || 'desktop';
+      $('fBadge').value = data.badge || '';
+      $('fInGamePurchases').value = data.inGamePurchases || 'no';
+      $('fInGamePurchaseDetails').value = data.inGamePurchaseDetails || '';
+      $('fInGamePurchaseDetailsField').hidden = $('fInGamePurchases').value === 'no';
+
+      if (data.coverImageUrl) {
+        $('fCoverPreview').src = data.coverImageUrl;
+        $('fCoverPreview').hidden = false;
+      }
+      coverThumbUrl = data.coverThumbUrl || '';
+      screenshots = Array.isArray(data.screenshots) ? [...data.screenshots] : [];
+      renderShots();
+      controls = Array.isArray(data.controls) ? data.controls.map((c) => ({ ...c })) : [];
+      renderControls();
+    }
+
+    function collectForm() {
+      return {
+        title: $('fTitle').value.trim(),
+        description: $('fDescription').value.trim(),
+        extendedDescription: $('fExtendedDescription').value.trim(),
+        howToPlay: $('fHowToPlay').value.trim(),
+        coverImageUrl: $('fCoverPreview').src && !$('fCoverPreview').hidden ? $('fCoverPreview').src : '',
+        coverThumbUrl: $('fCoverPreview').src && !$('fCoverPreview').hidden ? coverThumbUrl : '',
+        screenshots,
+        playUrl: $('fPlayUrl').value.trim(),
+        gameEmbedUrl: $('fGameEmbedUrl').value.trim(),
+        trailerUrl: $('fTrailerUrl').value.trim(),
+        tags: $('fTags').value.split(',').map((t) => t.trim()).filter(Boolean),
+        ageRating: $('fAgeRating').value,
+        badge: $('fBadge').value,
+        platformSupport: $('fPlatformSupport').value,
+        controls,
+        inGamePurchases: $('fInGamePurchases').value,
+        inGamePurchaseDetails: $('fInGamePurchaseDetails').value.trim(),
+      };
+    }
+
+    $('fInGamePurchases').addEventListener('change', () => {
+      $('fInGamePurchaseDetailsField').hidden = $('fInGamePurchases').value === 'no';
+    });
+
+    $('fCoverFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      setMsg('fCoverMessage', 'Uploading…', false);
+      try {
+        const dataUrl = await window.GRManage.fileToDataUrl(file);
+        const result = await window.GRManage.uploadImage(gameId, dataUrl);
+        $('fCoverPreview').src = result.url;
+        $('fCoverPreview').hidden = false;
+        coverThumbUrl = result.thumbUrl || '';
+        setMsg('fCoverMessage', 'Uploaded.', false);
+      } catch (err) {
+        setMsg('fCoverMessage', err.message || 'Upload failed.', true);
+      }
+    });
+
+    $('fShotFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (screenshots.length >= 10) { setMsg('fShotMessage', 'Maximum of 10 screenshots.', true); return; }
+      setMsg('fShotMessage', 'Uploading…', false);
+      try {
+        const dataUrl = await window.GRManage.fileToDataUrl(file);
+        const result = await window.GRManage.uploadImage(gameId, dataUrl);
+        screenshots.push(result.url);
+        renderShots();
+        setMsg('fShotMessage', 'Uploaded.', false);
+        e.target.value = '';
+      } catch (err) {
+        setMsg('fShotMessage', err.message || 'Upload failed.', true);
+      }
+    });
+
+    function statusLabel(status) {
+      return { pending: 'Pending review', approved: 'Approved', rejected: 'Rejected', revisions_requested: 'Revisions requested' }[status] || status;
+    }
+
+    function renderRequests(requests) {
+      const list = $('mgRequestsList');
+      if (!requests.length) {
+        list.innerHTML = '<p class="mg-sub" style="margin:0;">No requests yet.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      for (const r of requests) {
+        const changed = EDITABLE_FIELDS.filter((f) => JSON.stringify(r.original?.[f] ?? null) !== JSON.stringify(r.proposed?.[f] ?? undefined) && Object.prototype.hasOwnProperty.call(r.proposed || {}, f));
+        const card = document.createElement('div');
+        card.className = 'mg-request-card';
+        card.innerHTML = `
+          <div class="mg-request-head">
+            <span class="mg-status-badge mg-status-${r.status}">${statusLabel(r.status)}</span>
+            <span class="mg-request-meta">Submitted ${new Date(r.createdAt).toLocaleDateString()}${r.decidedAt ? ' · Decided ' + new Date(r.decidedAt).toLocaleDateString() : ''}</span>
+          </div>
+          <div class="mg-request-fields">Changed: ${changed.length ? changed.join(', ') : '—'}</div>
+          ${r.adminNote ? `<div class="mg-request-note">${r.adminNote.replace(/</g, '&lt;')}</div>` : ''}
+        `;
+        list.append(card);
+      }
+    }
+
+    async function loadEditor() {
+      try {
+        const data = await window.GRManage.getSession(gameId);
+        if (!data) return showGate();
+
+        $('mgLoading').hidden = true;
+        $('mgEditor').hidden = false;
+        $('mgTitle').textContent = `Manage: ${data.game.title}`;
+        $('mgGameStatus').textContent = data.game.status === 'published' ? 'Live on GlitchRealm' : 'Not yet published';
+        $('mgViewLink').href = data.game.slug ? `/game/${data.game.slug}/` : `/game-detail.html?id=${encodeURIComponent(gameId)}`;
+
+        fillForm(data.editable);
+        renderRequests(data.requests || []);
+
+        const pendingRevision = (data.requests || []).find((r) => r.id === data.pendingRequestId && r.status === 'revisions_requested');
+        if (pendingRevision) {
+          $('mgPendingNotice').hidden = false;
+          $('mgPendingNote').textContent = pendingRevision.adminNote || 'The admin team asked for changes. Update the form below and resubmit.';
+        }
+      } catch (err) {
+        showGate();
+      }
+    }
+
+    function showGate() {
+      $('mgLoading').hidden = true;
+      $('mgGate').hidden = false;
+    }
+
+    let gateEmail = '';
+    $('mgGateEmailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('mgGateEmail').value.trim();
+      $('mgGateEmailSubmit').disabled = true;
+      setMsg('mgGateEmailMessage', '', false);
+      try {
+        const result = await window.GRManage.startVerification(gameId, email);
+        gateEmail = email;
+        if (result && result.manualReview) {
+          setMsg('mgGateEmailMessage', result.message, false);
+        } else {
+          $('mgGateSub').textContent = 'Check your inbox for a 6-digit code. It expires in 10 minutes.';
+          $('mgGateEmailForm').hidden = true;
+          $('mgGateCodeForm').hidden = false;
+          $('mgGateCode').focus();
+        }
+      } catch (err) {
+        setMsg('mgGateEmailMessage', err.message || 'Something went wrong.', true);
+      } finally {
+        $('mgGateEmailSubmit').disabled = false;
+      }
+    });
+
+    $('mgGateBack').addEventListener('click', () => {
+      $('mgGateCodeForm').hidden = true;
+      $('mgGateEmailForm').hidden = false;
+    });
+
+    $('mgGateCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('mgGateCodeSubmit').disabled = true;
+      setMsg('mgGateCodeMessage', '', false);
+      try {
+        await window.GRManage.verifyCode(gameId, gateEmail, $('mgGateCode').value.trim());
+        $('mgGate').hidden = true;
+        $('mgLoading').hidden = false;
+        await loadEditor();
+      } catch (err) {
+        setMsg('mgGateCodeMessage', err.message || 'Invalid or expired code.', true);
+      } finally {
+        $('mgGateCodeSubmit').disabled = false;
+      }
+    });
+
+    $('mgSignOut').addEventListener('click', () => {
+      window.GRManage.clearSession(gameId);
+      window.location.reload();
+    });
+
+    $('mgForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('mgSubmitBtn').disabled = true;
+      setMsg('mgSubmitMessage', '', false);
+      try {
+        const result = await window.GRManage.submitUpdate(gameId, collectForm());
+        setMsg('mgSubmitMessage', 'Submitted for review. The admin team will email you when there\u2019s a decision.', false);
+        const data = await window.GRManage.getSession(gameId);
+        renderRequests(data.requests || []);
+      } catch (err) {
+        setMsg('mgSubmitMessage', err.message || 'Could not submit. Please try again.', true);
+      } finally {
+        $('mgSubmitBtn').disabled = false;
+      }
+    });
+
+    (async function init() {
+      await waitForClient();
+      if (!gameId) {
+        $('mgLoading').hidden = true;
+        $('mgNoGame').hidden = false;
+        return;
+      }
+      await loadEditor();
+    })();
+  </script>
+
+<!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "892ed403e03340bea2db911f5d5ceb5c"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

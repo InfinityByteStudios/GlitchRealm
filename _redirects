@@ -253,6 +253,8 @@ https://legal.glitchrealm.ca/*     /sites/legal/:splat      200
 /games                                  /sites/main/pages/games/games.html   200
 /leaderboards.html                      /sites/main/pages/games/leaderboards.html   200
 /leaderboards                           /sites/main/pages/games/leaderboards.html   200
+/manage-game.html                       /sites/main/pages/games/manage-game.html   200
+/manage-game                            /sites/main/pages/games/manage-game.html   200
 # The on-site submission form is retired - the official submission website is
 # the only public way to submit a game.
 /submit-game.html                       https://forms.glitchrealm.ca/   301
