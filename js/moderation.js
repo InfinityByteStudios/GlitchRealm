@@ -32,7 +32,7 @@
   async function getFS(){
     if (_fsMod) return _fsMod;
     if (window.firebaseFirestore && window.firestoreDoc) {
-      const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
       _fsMod = {
         getFirestore: () => window.firebaseFirestore,
         collection: window.firestoreCollection,
@@ -52,7 +52,7 @@
         serverTimestamp: window.firestoreServerTimestamp,
       };
     } else {
-      _fsMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      _fsMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
     }
     return _fsMod;
   }
@@ -410,16 +410,7 @@
                   reviewerId: auth?.currentUser?.uid || null
                 });
                 
-                // Create notification for the verified user
-                const { addDoc, collection } = vmod;
-                await addDoc(collection(db, 'notifications'), {
-                  userId: uid,
-                  title: '✨ Creator Verification Approved',
-                  message: 'Your creator verification badge has been approved! Your profile now shows the verified creator badge.',
-                  read: false,
-                  createdAt: serverTimestamp()
-                });
-                
+                // The onUserVerified server trigger sends the notification.
               } else if (deny) {
                 await updateDoc(doc(db, 'verification_requests', uid), {
                   status: 'denied',

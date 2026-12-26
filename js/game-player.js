@@ -17,10 +17,15 @@
 
   var LOAD_TIMEOUT_MS = 20000;
   var CHECK_TIMEOUT_MS = 6000;
-  var SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups '
-    + 'allow-popups-to-escape-sandbox allow-pointer-lock allow-modals '
-    + 'allow-orientation-lock allow-downloads';
-  var ALLOW = 'fullscreen; autoplay; gamepad; encrypted-media; clipboard-write';
+  var SANDBOX = 'allow-scripts allow-pointer-lock';
+  var ALLOW = 'fullscreen; gamepad';
+
+  function gameSandbox(frameUrl) {
+    var url = new URL(frameUrl, window.location.href);
+    var trustedGodot = url.origin === window.location.origin &&
+      /^\/Games\/UnderYourSkin\/(?:index\.html)?$/.test(url.pathname);
+    return trustedGodot ? SANDBOX + ' allow-same-origin' : SANDBOX;
+  }
 
   var ICONS = {
     gamepad: '<path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/>',
@@ -329,7 +334,7 @@
 
       var next = el('iframe', 'gr-player-frame');
       next.title = game.title;
-      next.setAttribute('sandbox', SANDBOX);
+      next.setAttribute('sandbox', gameSandbox(frameUrl));
       next.setAttribute('allow', ALLOW);
       next.setAttribute('allowfullscreen', '');
       next.referrerPolicy = 'strict-origin-when-cross-origin';

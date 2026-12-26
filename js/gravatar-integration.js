@@ -169,7 +169,7 @@ export async function enrichProfileWithGravatar(uid, email) {
     
     
     // Import Firestore functions dynamically
-    const { getFirestore, doc, getDoc, setDoc, Timestamp } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+    const { getFirestore, doc, getDoc, setDoc, Timestamp } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
     
     const db = getFirestore(window.firebaseApp);
     if (!db) {
@@ -286,7 +286,7 @@ export function initGravatarIntegration() {
         
         try {
           // Import Firestore functions
-          const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+          const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
           const db = getFirestore(window.firebaseApp);
           
           if (db) {
@@ -331,7 +331,7 @@ export async function testGravatarEnrichment() {
   
   // Force enrichment even if already done
   try {
-    const { getFirestore, doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+    const { getFirestore, doc, setDoc } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
     const db = getFirestore(window.firebaseApp);
     const userRef = doc(db, 'users', user.uid);
     

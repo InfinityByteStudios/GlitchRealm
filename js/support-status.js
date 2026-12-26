@@ -12,8 +12,8 @@
   var panel = document.querySelector('[data-staff-status]');
   if (!panel) return;
 
-  var FIREBASE_APP = 'https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js';
-  var FIREBASE_FIRESTORE = 'https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js';
+  var FIREBASE_APP = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+  var FIREBASE_FIRESTORE = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
   // The same project the admin console writes system/status to, and the one the
   // rest of the site reads (see js/firebase-core.js). Firebase client config is public.
   var FIREBASE_CONFIG = {

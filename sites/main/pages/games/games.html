@@ -69,13 +69,13 @@
         <!-- Wishlist manager -->
         <script type="module" src="js/wishlist-manager.js"></script>
         <!-- Enhanced auth redirect handler -->
-        <script src="js/auth-redirect-handler.js"></script>
+        <script src="js/auth-redirect-handler.js" defer></script>
             <!-- Firebase SDK (page-specific usage; reuses shared app/auth if present) -->
-        <script type="module">        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-        import { getAuth, deleteUser } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-        import { getStorage } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
-        import { getFirestore, collection, addDoc, query, where, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
-        import { getAnalytics } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js';
+        <script type="module">        import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+        import { getAuth, deleteUser } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+        import { getStorage } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
+        import { getFirestore, collection, addDoc, query, where, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+        import { getAnalytics } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js';
         
         const firebaseConfig = {
             apiKey: "AIzaSyCo5hr7ULHLL_0UAAst74g8ePZxkB7OHFQ",
@@ -239,7 +239,7 @@
     </script>
     <style>
     /* Performance: avoid rendering offscreen cards until scrolled into view */
-    .game-card { content-visibility: auto; contain-intrinsic-size: 400px 1px; cursor: pointer; transition: transform 0.2s ease; }
+    .game-card { content-visibility: auto; contain-intrinsic-block-size: auto 24rem; cursor: pointer; transition: transform 0.2s ease; }
     .game-card:hover { transform: translateY(-4px); }
     .game-card .card-image { position: relative; }
     .game-card-link { text-decoration: none; color: inherit; display: block; }
@@ -2062,7 +2062,7 @@
             }
 
             try {
-                const { signInAnonymously } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+                const { signInAnonymously } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
                 await signInAnonymously(window.firebaseAuth);
                 logger.log('✅ Anonymous review session established');
                 showSubmissionForm();
@@ -2752,7 +2752,7 @@
                 // Firestore 'in' supports up to 10 ids per query, so chunk the ids.
                 // No orderBy: avoids the composite index requirement — replies are
                 // sorted in memory (oldest first) after each snapshot.
-                const f = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                const f = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                 const repliesRef = window.firestoreCollection(window.firebaseFirestore, 'review_replies');
                 const replyTs = (v) => {
                     if (!v) return 0;
@@ -2806,7 +2806,7 @@
                 __modalReviews.repliesMap = new Map();
                 showLoadingModalReviewsUI();
 
-                const f = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                const f = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                 const reviewsRef = window.firestoreCollection(window.firebaseFirestore, 'reviews');
 
                 // Common helper to normalize timestamp to millis for UI sorting/formatting
@@ -2907,7 +2907,7 @@
                 if (listElement) listElement.innerHTML = '<div class="reviews-loading">Loading reviews...</div>';
                 
                 // Import query functions
-                const { query, where, orderBy, limit, getDocs } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                const { query, where, orderBy, limit, getDocs } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                 
                 // Build query: by default only approved reviews. If current user is a developer/admin, include pending too.
                 const reviewsRef = window.firestoreCollection(window.firebaseFirestore, 'reviews');
@@ -2986,7 +2986,7 @@
         async function loadRepliesForReviews(reviews) {
             try {
                 // Import query functions
-                const { query, where, getDocs } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                const { query, where, getDocs } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                 
                 // Get all review IDs
                 const reviewIds = reviews.map(review => review.id);
@@ -3181,7 +3181,7 @@
                         // Use Auth reload pattern only for current user; for others attempt Firestore profile doc if exists
                         (async () => {
                             try {
-                                const f = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                                const f = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                                 const db = f.getFirestore();
                                 // Assume optional profile doc at users/{uid}
                                 const docRef = f.doc(db, 'users', reviewerId);
@@ -3641,6 +3641,7 @@
         const catalogTagsSeen = new Set();
         let catalogLastList = [];
         let catalogRequestSeq = 0;
+        let bakedLibrary = false;
 
         function catalogContainer() {
             return document.querySelector('.game-cards');
@@ -3656,11 +3657,22 @@
             const container = catalogContainer();
             if (!container) return;
             container.querySelectorAll('.game-card:not(.is-submission), .game-card.is-submission[data-prerendered]').forEach(card => {
-                if (card.classList.contains('is-submission') && !isInHouseCard(card)) return;
+                if (!bakedLibrary && card.classList.contains('is-submission') && !isInHouseCard(card)) return;
                 const tagOk = !catalogFilter.tag || cardTags(card).includes(catalogFilter.tag);
                 const ratingOk = !catalogFilter.rating || cardRating(card) === catalogFilter.rating;
                 card.style.display = tagOk && ratingOk ? '' : 'none';
             });
+            if (bakedLibrary) {
+                const visible = Array.from(container.querySelectorAll('.game-card:not(.coming-soon)'))
+                    .some(card => card.style.display !== 'none');
+                let empty = container.querySelector('.catalog-empty');
+                if (!visible && !empty) {
+                    empty = document.createElement('p');
+                    empty.className = 'catalog-empty';
+                    empty.textContent = 'No games match these filters.';
+                    container.appendChild(empty);
+                } else if (visible) empty?.remove();
+            }
         }
 
         function ensureStaticRatingBadges() {
@@ -3774,19 +3786,30 @@
                 tagSelect.addEventListener('change', () => {
                     catalogFilter.tag = tagSelect.value;
                     applyStaticCardFilters();
-                    loadCatalogSubmissions();
+                    if (!bakedLibrary) loadCatalogSubmissions();
                 });
             }
             if (ratingSelect) {
                 ratingSelect.addEventListener('change', () => {
                     catalogFilter.rating = ratingSelect.value;
                     applyStaticCardFilters();
-                    renderCatalogList().catch(err => console.error('[games grid] render failed:', err));
+                    if (!bakedLibrary) renderCatalogList().catch(err => console.error('[games grid] render failed:', err));
                 });
             }
         }
 
         function startRealtimePublishedIntoMainGrid(){
+            const container = catalogContainer();
+            if (!container || container.dataset.communityLoaded === '1') return;
+            container.dataset.communityLoaded = '1';
+            bakedLibrary = Boolean(container.querySelector('.game-card[data-prerendered]'));
+            ensureStaticRatingBadges();
+            refreshTagOptions();
+            setupCatalogFilters();
+            applyStaticCardFilters();
+            refreshTagOptions();
+            if (bakedLibrary) return;
+
             (async function init(){
                 try{
                     // Wait for Firebase core to finish initializing all globals
@@ -3795,23 +3818,13 @@
                         logger.log('[games grid] Firestore not ready after firebaseReady – aborting');
                         return;
                     }
-                    const container = catalogContainer();
-                    if(!container) return;
-                    if(container.dataset.communityLoaded === '1') return; // prevent duplicate polling
-                    container.dataset.communityLoaded = '1';
-
                     // Ensure getDocs is available
                     if (!window.firestoreGetDocs) {
-                        const f = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                        const f = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                         window.firestoreGetDocs = f.getDocs;
                         window.firestoreGetDoc = window.firestoreGetDoc || f.getDoc;
                         window.firestoreDoc = window.firestoreDoc || f.doc;
                     }
-
-                    ensureStaticRatingBadges();
-                    setupCatalogFilters();
-                    applyStaticCardFilters();
-                    refreshTagOptions();
 
                     // Initial load, then poll every 30 seconds with the active filters
                     await loadCatalogSubmissions();

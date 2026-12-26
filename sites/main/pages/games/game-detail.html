@@ -36,7 +36,6 @@
   
   
   
-  <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="/css/game-player.css">
@@ -141,7 +140,7 @@
       color: #0b0b0f; background: var(--cyan); padding: 4px 10px;
     }
     .screenshots-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; }
-    .screenshot { grid-column: span 2; overflow: hidden; cursor: zoom-in; aspect-ratio: 16/10; border: 1px solid var(--line); }
+    .screenshot { grid-column: span 2; overflow: hidden; cursor: zoom-in; aspect-ratio: 16/10; border: 1px solid var(--line); padding: 0; background: transparent; }
     .screenshot:first-child { grid-column: span 4; grid-row: span 2; aspect-ratio: auto; }
     .screenshot:only-child { grid-column: span 6; aspect-ratio: 16/9; }
     .screenshot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
@@ -276,6 +275,21 @@
   <script src="js/script.js" defer></script>
   <script src="/js/game-player.js" defer></script>
   <script type="module">
+    import { renderMarkdown, safeMediaUrl, trailerEmbedUrl } from '/js/game-markdown.mjs';
+
+    document.getElementById('trailerContainer')?.addEventListener('click', (event) => {
+      const link = event.target.closest('a[data-load-trailer]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const url = trailerEmbedUrl(link.href);
+      if (!url) return;
+      event.preventDefault();
+      const frame = document.createElement('iframe');
+      frame.src = url;
+      frame.title = 'Game trailer';
+      frame.allowFullscreen = true;
+      link.replaceWith(frame);
+      frame.focus();
+    });
     // Build-time cover thumbnails (see scripts/generate-cover-thumbs.js). Supabase
     // serves the originals with `private, no-cache` at up to several MB, so the
     // hero image prefers the 960px WebP when one exists.
@@ -306,7 +320,7 @@
     const firebaseReady = window.firebaseReady
       || new Promise(r => window.addEventListener('firebaseCoreReady', r, { once: true }));
     firebaseReady.then(async () => {
-      const { getAuth, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+      const { getAuth, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
       const auth = getAuth(window.firebaseApp);
       onAuthStateChanged(auth, (user) => {
         currentUser = user;
@@ -402,21 +416,22 @@
     async function fetchGameData(id) {
       try {
         const res = await fetch(`/assets/game-data/${encodeURIComponent(id)}.json`, { cache: 'no-cache' });
+        if (res.status === 410 || res.status === 503) return null;
         if (res.ok) {
           const snapshot = await res.json();
           if (snapshot && typeof snapshot === 'object' && snapshot.title) {
-            return { id, ...snapshot };
+            return { ...snapshot, id };
           }
         }
       } catch (error) {
         /* fall through to Firestore */
       }
 
-      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
       try {
         // Drafts and delisted games are denied to anonymous readers; that means unavailable.
         const snap = await getDoc(doc(getFirestore(window.firebaseApp), 'game_submissions', id));
-        return snap.exists() ? { id, ...snap.data() } : null;
+        return snap.exists() ? { ...snap.data(), id } : null;
       } catch (error) {
         console.info('[game-detail] game not readable:', error && error.code);
         return null;
@@ -558,24 +573,20 @@
         const trailerContainer = document.getElementById('trailerContainer');
         let hasTrailer = false;
         if (game.trailerUrl && trailerContainer) {
-          const embedUrl = getTrailerEmbedUrl(game.trailerUrl);
+          const embedUrl = trailerEmbedUrl(game.trailerUrl);
           if (embedUrl) {
-            trailerContainer.innerHTML = `
-              <iframe
-                src="${embedUrl}"
-                frameborder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowfullscreen
-                loading="lazy"
-                title="Game Trailer">
-              </iframe>
-            `;
+            const link = document.createElement('a');
+            link.className = 'play-btn';
+            link.setAttribute('data-load-trailer', '');
+            link.href = embedUrl;
+            link.textContent = 'Watch trailer';
+            trailerContainer.replaceChildren(link);
             trailerFeature.style.display = '';
             hasTrailer = true;
           }
         }
         if (game.extendedDescription) {
-          extDescContent.innerHTML = formatContent(game.extendedDescription);
+          extDescContent.innerHTML = renderMarkdown(game.extendedDescription);
         }
         if (hasTrailer || game.extendedDescription) {
           extDescSection.style.display = '';
@@ -585,19 +596,27 @@
         const howToPlaySection = document.getElementById('howToPlaySection');
         const howToPlayContent = document.getElementById('howToPlay');
         if (game.howToPlay) {
-          howToPlayContent.innerHTML = formatContent(game.howToPlay);
+          howToPlayContent.innerHTML = renderMarkdown(game.howToPlay, { breaks: true });
           howToPlaySection.style.display = '';
         }
 
         // Screenshots
         const screenshotsSection = document.getElementById('screenshotsSection');
         const screenshotsGrid = document.getElementById('screenshotsGrid');
-        if (game.screenshots && Array.isArray(game.screenshots) && game.screenshots.length > 0) {
-          screenshotsGrid.innerHTML = game.screenshots.map((url, index) => 
-            `<div class="screenshot" onclick="openLightbox('${url}')">
-              <img src="${url}" alt="Screenshot ${index + 1}" loading="lazy">
-            </div>`
-          ).join('');
+        const screenshots = Array.isArray(game.screenshots) ? game.screenshots.map(safeMediaUrl).filter(Boolean).slice(0, 6) : [];
+        if (screenshots.length) {
+          screenshotsGrid.replaceChildren(...screenshots.map((url, index) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'screenshot';
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = `Screenshot ${index + 1}`;
+            image.loading = 'lazy';
+            item.append(image);
+            item.addEventListener('click', () => window.openLightbox(url));
+            return item;
+          }));
           screenshotsSection.style.display = '';
         }
 
@@ -769,112 +788,13 @@
       }
     }
 
-    // Convert YouTube/Vimeo URL to embed URL
-    function getTrailerEmbedUrl(url) {
-      if (!url) return null;
-      
-      // YouTube patterns
-      const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
-      if (youtubeMatch) {
-        return `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
-      }
-      
-      // Vimeo patterns
-      const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-      if (vimeoMatch) {
-        return `https://player.vimeo.com/video/${vimeoMatch[1]}?dnt=1`;
-      }
-      
-      return null;
-    }
-
-    // Direct video file URL (mp4/webm/ogg/mov)
-    function isVideoFileUrl(url) {
-      return /^https?:\/\/[^\s?#]+\.(mp4|webm|ogg|ogv|mov|m4v)(?:[?#].*)?$/i.test(url || '');
-    }
-
-    function buildVideoEmbed(url) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'trailer-container desc-video';
-      const embedUrl = getTrailerEmbedUrl(url);
-      if (embedUrl) {
-        const iframe = document.createElement('iframe');
-        iframe.src = embedUrl;
-        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-        iframe.setAttribute('allowfullscreen', '');
-        iframe.setAttribute('loading', 'lazy');
-        iframe.title = 'Game video';
-        wrapper.appendChild(iframe);
-        return wrapper;
-      }
-      if (isVideoFileUrl(url)) {
-        const video = document.createElement('video');
-        video.src = url;
-        video.controls = true;
-        video.preload = 'metadata';
-        video.setAttribute('playsinline', '');
-        wrapper.appendChild(video);
-        return wrapper;
-      }
-      return null;
-    }
-
-    // Turn YouTube/Vimeo/video-file links placed on their own line (or as ![](url)) into players
-    function embedDescriptionVideos(html) {
-      const container = document.createElement('div');
-      container.innerHTML = html;
-
-      container.querySelectorAll('img').forEach(img => {
-        const embed = buildVideoEmbed(img.getAttribute('src'));
-        if (embed) img.replaceWith(embed);
-      });
-
-      container.querySelectorAll('p').forEach(p => {
-        const links = p.querySelectorAll('a');
-        if (links.length !== 1) return;
-        const link = links[0];
-        if (p.textContent.trim() !== link.textContent.trim()) return;
-        const embed = buildVideoEmbed(link.getAttribute('href'));
-        if (embed) p.replaceWith(embed);
-      });
-
-      // Pasted <video>/<iframe> tags: make sure they size nicely
-      container.querySelectorAll('iframe, video').forEach(el => {
-        if (el.closest('.trailer-container')) return;
-        const wrapper = document.createElement('div');
-        wrapper.className = 'trailer-container desc-video';
-        el.removeAttribute('width');
-        el.removeAttribute('height');
-        el.parentNode.insertBefore(wrapper, el);
-        wrapper.appendChild(el);
-      });
-
-      return container.innerHTML;
-    }
-
-    function formatContent(content) {
-      // Parse markdown to HTML
-      if (typeof marked !== 'undefined') {
-        marked.setOptions({
-          breaks: true,
-          gfm: true,
-          headerIds: false,
-          mangle: false
-        });
-        return embedDescriptionVideos(marked.parse(content));
-      }
-      // Fallback: Convert line breaks to paragraphs
-      return content
-        .split('\n\n')
-        .map(para => `<p>${para.replace(/\n/g, '<br>')}</p>`)
-        .join('');
-    }
-
     // Lightbox functionality
     window.openLightbox = function(imageUrl) {
+      const safeUrl = safeMediaUrl(imageUrl);
+      if (!safeUrl) return;
       const lightbox = document.getElementById('lightbox');
       const lightboxImage = document.getElementById('lightboxImage');
-      lightboxImage.src = imageUrl;
+      lightboxImage.src = safeUrl;
       lightbox.classList.add('active');
     };
 
@@ -918,96 +838,6 @@
       });
     }
     
-    function initPlayModeSelector(playUrl) {
-      const newTabBtn = document.getElementById('newTabBtn');
-      const embeddedBtn = document.getElementById('embeddedBtn');
-      const playButton = document.getElementById('playButton');
-      const embeddedGameContainer = document.getElementById('embeddedGameContainer');
-      const embeddedGameIframe = document.getElementById('embeddedGameIframe');
-      const closeEmbeddedBtn = document.getElementById('closeEmbeddedBtn');
-      
-      let currentMode = 'newtab';
-      
-      // Handle mode switching
-      function switchMode(mode) {
-        currentMode = mode;
-        
-        // Update button states
-        newTabBtn.classList.toggle('active', mode === 'newtab');
-        embeddedBtn.classList.toggle('active', mode === 'embedded');
-        
-        if (mode === 'newtab') {
-          // Hide embedded container if switching back
-          embeddedGameContainer.style.display = 'none';
-          embeddedGameIframe.src = '';
-        }
-        // Play button always stays visible
-      }
-      
-      // Mode button click handlers
-      newTabBtn.addEventListener('click', function() {
-        switchMode('newtab');
-      });
-      
-      embeddedBtn.addEventListener('click', function() {
-        switchMode('embedded');
-      });
-      
-      function launchUrl() {
-        return playUrl;
-      }
-
-      // Load the game in the embedded iframe (extracted so the notice gate can reuse it)
-      function loadEmbeddedGame() {
-        embeddedGameIframe.src = launchUrl();
-        embeddedGameContainer.style.display = 'block';
-        
-        // Request fullscreen after iframe loads
-        embeddedGameIframe.addEventListener('load', function() {
-          // Try to enter fullscreen
-          if (embeddedGameIframe.requestFullscreen) {
-            embeddedGameIframe.requestFullscreen().catch(err => {
-              console.log('Fullscreen request failed:', err);
-            });
-          } else if (embeddedGameIframe.webkitRequestFullscreen) {
-            embeddedGameIframe.webkitRequestFullscreen();
-          } else if (embeddedGameIframe.msRequestFullscreen) {
-            embeddedGameIframe.msRequestFullscreen();
-          }
-        }, { once: true });
-        
-        // Scroll to embedded player
-        setTimeout(() => {
-          embeddedGameContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 100);
-      }
-      
-      // Play button click handler
-      playButton.addEventListener('click', function(e) {
-        if (window.GRPlayNotices && window.GRPlayNotices.hasNotice(gameId)) {
-          e.preventDefault();
-          const proceed = currentMode === 'embedded'
-            ? loadEmbeddedGame
-            : () => window.open(launchUrl(), '_blank', 'noopener');
-          window.GRPlayNotices.showNotice(gameId, proceed);
-          return;
-        }
-        if (currentMode === 'embedded') {
-          e.preventDefault();
-          loadEmbeddedGame();
-        } else {
-          // New tab: stamp attribution params before the default navigation
-          playButton.href = launchUrl();
-        }
-      });
-      
-      // Close embedded player
-      closeEmbeddedBtn.addEventListener('click', function() {
-        embeddedGameContainer.style.display = 'none';
-        embeddedGameIframe.src = '';
-      });
-    }
-
     // Load game details on page load
     loadGameDetails();
     

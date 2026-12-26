@@ -5,16 +5,16 @@
  * null when it cannot tell.
  */
 
-const MAX_REDIRECTS = 5;
+const FRAME_CHECK_ORIGINS = new Set([
+  'https://glitchrealm.ca',
+  'https://coderunner.glitchrealm.ca',
+  'https://bytesurge.glitchrealm.ca',
+  'https://neurocore.glitchrealm.ca',
+]);
 
-/** https URLs on a public DNS name only: no IP literals or internal hosts. */
+/** Probe only first-party hosting; other titles are tried by the browser. */
 export function isPublicHttps(url) {
-  const host = url.hostname;
-  return url.protocol === 'https:'
-    && host.includes('.')
-    && !host.startsWith('[')
-    && !/^[\d.]+$/.test(host)
-    && !/\.(local|internal|localhost)$/i.test(host);
+  return FRAME_CHECK_ORIGINS.has(url.origin) && !url.username && !url.password;
 }
 
 function sourceAllows(source, origin) {
@@ -50,25 +50,15 @@ function headersAllowFraming(headers, gameOrigin, siteOrigin) {
 }
 
 export async function check(frameUrl, siteOrigin) {
-  let url = new URL(frameUrl);
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    if (!isPublicHttps(url)) return null;
-    const response = await fetch(url, {
-      redirect: 'manual',
-      headers: { accept: 'text/html' },
-      signal: AbortSignal.timeout(5000),
-    });
-    await response.body?.cancel();
-
-    const location = response.headers.get('location');
-    if (response.status >= 300 && response.status < 400 && location) {
-      url = new URL(location, url);
-      continue;
-    }
-    if (response.status === 404 || response.status === 410) return false;
-    // Bot protection and temporary errors say nothing about framing.
-    if (!response.ok) return null;
-    return headersAllowFraming(response.headers, url.origin, siteOrigin);
-  }
-  return null;
+  const url = new URL(frameUrl);
+  if (!isPublicHttps(url)) return null;
+  const response = await fetch(url, {
+    redirect: 'manual',
+    headers: { accept: 'text/html' },
+    signal: AbortSignal.timeout(3500),
+  });
+  await response.body?.cancel();
+  if (response.status === 404 || response.status === 410) return false;
+  if (!response.ok) return null;
+  return headersAllowFraming(response.headers, url.origin, siteOrigin);
 }

@@ -1,7 +1,7 @@
 {
   "functions": {
     "source": "backend/firebase/functions",
-    "runtime": "nodejs20"
+    "runtime": "nodejs22"
   },
   "firestore": {
     "rules": "backend/firebase/rules/firestore.rules",

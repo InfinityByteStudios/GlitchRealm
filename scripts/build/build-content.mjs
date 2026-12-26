@@ -19,6 +19,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { trailerEmbedUrl } from '../../js/game-markdown.mjs';
 
 import {
   ORIGIN,
@@ -293,24 +294,6 @@ function absoluteAssetUrls(html) {
   });
 }
 
-// Mirrors the client-side getTrailerEmbedUrl() in game-detail.html so a
-// trailer plays the same way whether the page is baked or hydrated live.
-function getTrailerEmbedUrl(url) {
-  if (!url) return null;
-
-  const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
-  if (youtubeMatch) {
-    return `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
-  }
-
-  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeoMatch) {
-    return `https://player.vimeo.com/video/${vimeoMatch[1]}?dnt=1`;
-  }
-
-  return null;
-}
-
 // Price row: "Paid" (yes), "Planned" (planned) or "Free" (anything else),
 // followed by the developer's purchase details when there are any.
 function priceText(game) {
@@ -472,6 +455,18 @@ function renderGamePage(template, game, games, options = {}) {
   );
 
   // --- hero -------------------------------------------------------------
+  const coverUrl = escapeAttr(game.cover || '');
+  const coverSizes = '(max-width: 900px) calc(100vw - 40px), 360px';
+  const responsiveCover = game.coverSrcset
+    ? ` srcset="${escapeAttr(game.coverSrcset)}" sizes="${coverSizes}"`
+    : '';
+  if (game.cover?.startsWith('/') && !game.cover.startsWith('//')) {
+    const responsivePreload = game.coverSrcset
+      ? ` imagesrcset="${escapeAttr(game.coverSrcset)}" imagesizes="${coverSizes}"`
+      : '';
+    html = html.replace('</head>',
+      `<link rel="preload" as="image" href="${coverUrl}"${responsivePreload} fetchpriority="high"></head>`);
+  }
   html = replaceOnce(
     html,
     '<h1 id="gameTitle" itemprop="name">Game Title</h1>',
@@ -481,7 +476,7 @@ function renderGamePage(template, game, games, options = {}) {
   html = replaceOnce(
     html,
     '<img id="gameCover" src="" alt="Game Cover" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">',
-    `<img id="gameCover" src="${escapeAttr(game.cover)}" alt="${escapeAttr(game.title)} cover art" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">`,
+    `<img id="gameCover" src="${coverUrl}"${responsiveCover} alt="${escapeAttr(game.title)} cover art" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">`,
     'game cover'
   );
   html = replaceOnce(
@@ -542,7 +537,7 @@ function renderGamePage(template, game, games, options = {}) {
 
   // --- long-form content ------------------------------------------------
   const extended = renderMarkdown(game.extendedDescription);
-  const trailerEmbedUrl = getTrailerEmbedUrl(game.trailerUrl);
+  const trailer = trailerEmbedUrl(game.trailerUrl);
   if (extended) {
     html = replaceOnce(
       html,
@@ -551,7 +546,7 @@ function renderGamePage(template, game, games, options = {}) {
       'extended description'
     );
   }
-  if (trailerEmbedUrl) {
+  if (trailer) {
     html = replaceOnce(
       html,
       '<div id="trailerFeature" class="trailer-feature" style="display:none;">',
@@ -561,7 +556,7 @@ function renderGamePage(template, game, games, options = {}) {
     html = replaceOnce(
       html,
       '<div id="trailerContainer" class="trailer-container"></div>',
-      `<div id="trailerContainer" class="trailer-container"><iframe src="${escapeAttr(trailerEmbedUrl)}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" title="${escapeAttr(game.title)} trailer"></iframe></div>`,
+      `<div id="trailerContainer" class="trailer-container"><a class="play-btn" data-load-trailer href="${escapeAttr(trailer)}">Watch trailer</a></div>`,
       'trailer container'
     );
   }

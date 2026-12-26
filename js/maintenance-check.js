@@ -23,10 +23,10 @@
 
   try {
     const docFn = window.firestoreDoc || (await import(
-      'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'
+      'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'
     )).doc;
     const getDocFn = window.firestoreGetDoc || (await import(
-      'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'
+      'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'
     )).getDoc;
 
     const snap = await getDocFn(docFn(db, 'site_config', 'maintenance'));

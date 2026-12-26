@@ -1,6 +1,6 @@
 // Auth subdomain sign-in logic
 
-const FIREBASE_CDN = 'https://www.gstatic.com/firebasejs/10.7.1/';
+const FIREBASE_CDN = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyCo5hr7ULHLL_0UAAst74g8ePZxkB7OHFQ',
   authDomain: 'shared-sign-in.firebaseapp.com',

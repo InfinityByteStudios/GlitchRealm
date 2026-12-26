@@ -68,7 +68,7 @@ const rewrites = loadRewrites();
 // Lighthouse report ~200 KiB of fake "enable text compression" savings.
 const COMPRESSIBLE = new Set([
   '.html', '.css', '.js', '.mjs', '.json',
-  '.webmanifest', '.svg', '.txt', '.xml',
+  '.webmanifest', '.svg', '.txt', '.xml', '.wasm',
 ]);
 const compressedCache = new Map();
 
@@ -101,7 +101,15 @@ function resolveFile(pathname) {
   candidates.push(pathname);
 
   for (const candidate of candidates) {
-    let file = path.join(BASE, decodeURIComponent(candidate));
+    let decoded;
+    try {
+      decoded = decodeURIComponent(candidate);
+    } catch {
+      continue;
+    }
+    const resolved = path.resolve(BASE, `.${decoded}`);
+    if (resolved !== BASE && !resolved.startsWith(BASE + path.sep)) continue;
+    let file = resolved;
     if (file.endsWith('/')) file = path.join(file, 'index.html');
 
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
@@ -158,6 +166,6 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log(`Preview serving ${path.relative(ROOT, BASE) || '.'} on http://localhost:${PORT}`);
 });

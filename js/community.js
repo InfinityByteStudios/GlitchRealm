@@ -106,12 +106,13 @@
       mfs.setDoc = window.firestoreSetDoc;
       mfs.onSnapshot = window.firestoreOnSnapshot;
       // startAfter, increment, Timestamp not on window — import only those
-      const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
       mfs.startAfter = mod.startAfter;
       mfs.increment = mod.increment;
+      mfs.writeBatch = mod.writeBatch;
       mfs.Timestamp = mod.Timestamp;
     } else {
-      const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
       const { getFirestore, collection, query, where, orderBy, startAfter, limit, getDocs, addDoc, deleteDoc, doc, updateDoc, Timestamp, getDoc, setDoc, increment, onSnapshot } = mod;
       mfs.db = getFirestore();
       mfs.collection = collection;
@@ -119,6 +120,7 @@
       mfs.where = where;
       mfs.orderBy = orderBy;
       mfs.startAfter = startAfter;
+      mfs.writeBatch = mod.writeBatch;
       mfs.limit = limit;
       mfs.getDocs = getDocs;
       mfs.addDoc = addDoc;
@@ -859,15 +861,17 @@
           const snap = await mfs.getDoc(likeDocRef);
           const postRef = mfs.doc(mfs.db, `community_posts/${postId}`);
           const current = parseInt(countEl.textContent || '0', 10) || 0;
+          const batch = mfs.writeBatch(mfs.db);
           if (snap.exists()) {
-            // Remove like
-            await mfs.deleteDoc(likeDocRef);
-            await mfs.updateDoc(postRef, { likesCount: mfs.increment(-1) });
+            batch.delete(likeDocRef);
+            batch.update(postRef, { likesCount: mfs.increment(-1) });
+            await batch.commit();
             countEl.textContent = Math.max(0, current - 1);
             likeEl.setAttribute('aria-pressed', 'false');
           } else {
-            await mfs.setDoc(likeDocRef, { userId: uid, createdAt: mfs.Timestamp.fromDate(new Date()) });
-            await mfs.updateDoc(postRef, { likesCount: mfs.increment(1) });
+            batch.set(likeDocRef, { userId: uid, createdAt: mfs.Timestamp.fromDate(new Date()) });
+            batch.update(postRef, { likesCount: mfs.increment(1) });
+            await batch.commit();
             countEl.textContent = current + 1;
             likeEl.setAttribute('aria-pressed', 'true');
           }
@@ -1002,7 +1006,6 @@
       if (!auth || !auth.currentUser) { alert('Please sign in to reply.'); return; }
       try {
         const f = await ensureModFirestore();
-        const postRef = mfs.doc(mfs.db, `community_posts/${postId}`);
         await mfs.addDoc(
           mfs.collection(mfs.db, `community_posts/${postId}/comments`),
           {
@@ -1014,8 +1017,6 @@
             likesCount: 0
           }
         );
-        // Increment comments count on the post
-        await mfs.updateDoc(postRef, { commentsCount: mfs.increment(1) });
         input.value = '';
         // Ensure list is visible and reload comments
         const list = wrap.querySelector('.comments-list');
@@ -1057,11 +1058,8 @@
       const confirmMsg = 'Delete this comment? This cannot be undone.';
       if (!commentId || !confirm(confirmMsg)) return;
       try {
-        const f = await ensureModFirestore();
-        const postRef = mfs.doc(mfs.db, `community_posts/${postId}`);
+        await ensureModFirestore();
         await mfs.deleteDoc(mfs.doc(mfs.db, `community_posts/${postId}/comments/${commentId}`));
-        // Decrement comments count on the post
-        try { await mfs.updateDoc(postRef, { commentsCount: mfs.increment(-1) }); } catch(_){}
         const list = card.querySelector(`#comments-${postId} .comments-list`);
         await loadCommentsFor(postId, list);
         // Update toggle UI immediately
@@ -1606,7 +1604,7 @@
         if (reportsUnsub) { try { reportsUnsub(); } catch(e){} reportsUnsub = null; }
         reportsUnsub = window.firestoreOnSnapshot(q, (snap) => renderReportsList(snap));
       } else {
-        const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+        const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
         const { getFirestore, collection, query, orderBy, limit, onSnapshot } = mod;
         db = getFirestore();
         q = query(collection(db, 'community_post_reports'), orderBy('createdAt','desc'), limit(50));

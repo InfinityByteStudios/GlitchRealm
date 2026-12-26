@@ -16,8 +16,8 @@
   // even before init() completes
   let _resolveFirebaseReady;
   window.firebaseReady = new Promise((resolve) => { _resolveFirebaseReady = resolve; });
-  const APP_URL = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
-  const AUTH_URL = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+  const APP_URL = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+  const AUTH_URL = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
   const config = {
     apiKey: "AIzaSyCo5hr7ULHLL_0UAAst74g8ePZxkB7OHFQ",
     authDomain: "shared-sign-in.firebaseapp.com",
@@ -30,7 +30,7 @@
 
   async function init(){
     try{
-      const FIRESTORE_URL = 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+      const FIRESTORE_URL = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
       const [{ initializeApp }, authMod, firestoreMod] = await Promise.all([
         import(APP_URL),
         import(AUTH_URL),

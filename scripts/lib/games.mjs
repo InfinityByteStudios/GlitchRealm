@@ -13,7 +13,6 @@ import path from 'node:path';
 
 import { GAME_CONTENT, computeContentReady } from './game-content.mjs';
 import {
-  escapeHtml,
   escapeAttr,
   markdownToText,
   publicCreatorName,
@@ -33,6 +32,7 @@ import {
 // Card markup and text helpers live in game-cards.mjs (no Node built-ins) so
 // the live-catalog edge function renders byte-identical cards.
 export { escapeAttr, markdownToText, publicCreatorName, buildNewestGameCard, buildGameCard };
+export { renderMarkdown } from '../../js/game-markdown.mjs';
 
 /** In-house games that are authored directly in games.html. */
 export const FEATURED_GAMES = [
@@ -244,93 +244,6 @@ export function loadGames(root) {
   return games;
 }
 
-// ---------------------------------------------------------------------------
-// Markdown (a small, safe subset: headings, bold, italics, lists, links, code)
-// ---------------------------------------------------------------------------
-
-function renderInline(text) {
-  let out = escapeHtml(text);
-  out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
-  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  out = out.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" rel="noopener">$1</a>');
-  return out;
-}
-
-/** Renders the Markdown used in game descriptions. Headings are demoted so a
- *  game page keeps exactly one <h1> (its title) and section <h2>s. */
-export function renderMarkdown(markdown, { breaks = false } = {}) {
-  if (!markdown) return '';
-  const lines = String(markdown).replace(/\r\n/g, '\n').split('\n');
-  const out = [];
-  let list = null;
-  let paragraph = [];
-
-  const flushParagraph = () => {
-    if (paragraph.length) {
-      out.push(`<p>${paragraph.map(renderInline).join(breaks ? '<br>' : ' ')}</p>`);
-      paragraph = [];
-    }
-  };
-  const closeList = () => {
-    if (list) {
-      out.push(`</${list}>`);
-      list = null;
-    }
-  };
-
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    if (!line.trim()) {
-      flushParagraph();
-      closeList();
-      continue;
-    }
-
-    const heading = line.match(/^(#{1,6})\s+(.*)$/);
-    if (heading) {
-      flushParagraph();
-      closeList();
-      const source = heading[1].length;
-      const level = source <= 2 ? 3 : Math.min(6, source + 1);
-      out.push(`<h${level}>${renderInline(heading[2])}</h${level}>`);
-      continue;
-    }
-
-    const bullet = line.match(/^\s*[-*+]\s+(.*)$/);
-    if (bullet) {
-      flushParagraph();
-      if (list !== 'ul') {
-        closeList();
-        out.push('<ul>');
-        list = 'ul';
-      }
-      out.push(`<li>${renderInline(bullet[1])}</li>`);
-      continue;
-    }
-
-    const ordered = line.match(/^\s*\d+[.)]\s+(.*)$/);
-    if (ordered) {
-      flushParagraph();
-      if (list !== 'ol') {
-        closeList();
-        out.push('<ol>');
-        list = 'ol';
-      }
-      out.push(`<li>${renderInline(ordered[1])}</li>`);
-      continue;
-    }
-
-    closeList();
-    paragraph.push(line.trim());
-  }
-
-  flushParagraph();
-  closeList();
-  return out.join('\n');
-}
-
-// ---------------------------------------------------------------------------
 // Catalog cards
 // ---------------------------------------------------------------------------
 

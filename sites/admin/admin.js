@@ -172,16 +172,16 @@ function handleLogin(e) {
             }
 
             // Import signInWithEmailAndPassword dynamically (Firebase auth helper)
-            const authMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+            const authMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
             const { signInWithEmailAndPassword, signOut } = authMod;
 
             // Attempt sign-in to establish Firebase auth session
-            await signInWithEmailAndPassword(window.firebaseAuth, email, password);
+            const credentials = await signInWithEmailAndPassword(window.firebaseAuth, email, password);
 
             // Ensure current user is the expected admin
-            const activeUser = window.currentFirebaseUser || (window.firebaseAuth && window.firebaseAuth.currentUser);
-            if (!activeUser || !DEV_UIDS.has(activeUser.uid)) {
-                // Unexpected: sign-in succeeded but user isn't in DEV_UIDS
+            const activeUser = credentials.user;
+            const { claims } = await activeUser.getIdTokenResult(true);
+            if (activeUser.uid !== uidInput || (claims.admin !== true && claims.developer !== true)) {
                 try { await signOut(window.firebaseAuth); } catch(e){}
                 errorEl.textContent = 'Signed in but not authorized as admin.';
                 errorEl.style.display = 'block';
@@ -489,10 +489,8 @@ async function loadGames() {
 window.approveGame = async function(id) {
     if (!confirm('Publish this game submission? It will be visible on the Games page.')) return;
     try {
-        await window.firestoreUpdateDoc(docRef('game_submissions', id), {
-            status: 'published',
-            updatedAt: window.firestoreServerTimestamp()
-        });
+        const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js');
+        await httpsCallable(getFunctions(window.firebaseDb.app), 'moderateSubmission')({ id, action: 'publish' });
         showToast('Game published successfully', 'success');
         loadGames();
         loadDashboard();
@@ -1207,7 +1205,7 @@ document.getElementById('maint-save-btn').addEventListener('click', async () => 
         }
     } else {
         try {
-            const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+            const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
             payload.expiresAt = mod.deleteField();
         } catch (e) { payload.expiresAt = null; }
     }

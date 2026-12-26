@@ -203,8 +203,8 @@ async function fetchCatalog(): Promise<LiveCatalog | null> {
           ],
         },
       },
-      orderBy: [{ field: { fieldPath: "featuredAt" }, direction: "DESCENDING" }],
-      limit: 5,
+      // The homepage picker sorts this small, admin-curated set locally. A
+      // Firestore orderBy needs a composite index and omits missing timestamps.
     }),
   ]);
   // Never act on a failed or empty read: that is an outage, not "no games".
@@ -284,12 +284,15 @@ function updateHomepage(html: string, catalog: LiveCatalog): string {
   if (!pick) return html;
   const featured = pick.featured === true;
   const liveCover = escapeAttr(pick.coverImageUrl || "");
-  if (pick.id === bakedId && featured === bakedFeatured && bakedCover === liveCover) return html;
+  const heading = newestSlotHeading(featured);
+  if (pick.id === bakedId && featured === bakedFeatured && bakedCover === liveCover) {
+    return html.replace(NEWEST_HEADING_PATTERN, heading);
+  }
 
   const end = elementEnd(html, start, "div");
   if (end === -1) return html;
   const updated = html.slice(0, start) + buildNewestGameCard(pick) + html.slice(end);
-  return updated.replace(NEWEST_HEADING_PATTERN, newestSlotHeading(featured));
+  return updated.replace(NEWEST_HEADING_PATTERN, heading);
 }
 
 const CARD_PATTERN = /<div class="game-card is-submission" data-prerendered="1" data-game="([^"]*)"/g;
@@ -364,11 +367,12 @@ export default async (request: Request, context: Context) => {
   if (!response) response = await context.next();
   if (!isHtmlResponse(response)) return response;
 
+  const catalog = await catalogPromise;
+  if (!catalog) return response;
   const baked = await response.text();
   let html = baked;
   try {
-    const catalog = await catalogPromise;
-    if (catalog) html = page === "home" ? updateHomepage(baked, catalog) : updateGamesPage(baked, catalog);
+    html = page === "home" ? updateHomepage(baked, catalog) : updateGamesPage(baked, catalog);
   } catch {
     html = baked;
   }

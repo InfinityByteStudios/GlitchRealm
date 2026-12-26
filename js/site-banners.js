@@ -24,7 +24,7 @@
     // Get Firestore instance — prefer window globals, fallback to dynamic import
     let db, collection, query, where, getDocs, orderBy, Timestamp, mod;
     try {
-        mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+        mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
         collection = window.firestoreCollection || mod.collection;
         query = window.firestoreQuery || mod.query;
         where = mod.where;

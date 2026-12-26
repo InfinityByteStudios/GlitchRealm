@@ -2,7 +2,7 @@
 	"name": "glitchrealm-site",
 	"description": "GlitchRealm site build, validation and tooling",
 	"engines": {
-		"node": "20.x"
+		"node": "22.x"
 	},
 	"main": "index.js",
 	"scripts": {
@@ -28,11 +28,8 @@
 		"build:images": "npm run optimize:images && npm run update:html && npm run add:preloads"
 	},
 	"dependencies": {
-		"cors": "^2.8.5",
-		"express": "^4.19.2",
-		"firebase-admin": "^12.5.0",
-		"firebase-functions": "^5.1.1",
-		"sharp": "^0.33.0"
+		"firebase-admin": "^14.7.0",
+		"sharp": "^0.35.6"
 	},
 	"devDependencies": {
 		"@lhci/cli": "^0.12.0",
