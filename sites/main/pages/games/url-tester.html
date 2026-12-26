@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GlitchRealm Player Test - GlitchRealm</title>
-  <meta name="description" content="Test whether a game URL works inside the GlitchRealm Player.">
+  <title>GlitchRealm Player Tester - GlitchRealm</title>
+  <meta name="description" content="Test a public game URL in the GlitchRealm Player and learn best practices for a reliable, same-tab game experience.">
   <meta name="robots" content="noindex, nofollow">
   <link rel="canonical" href="https://glitchrealm.ca/game/url-tester/">
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
@@ -13,39 +13,169 @@
   <link rel="stylesheet" href="/css/game-player.css">
   <noscript><link rel="stylesheet" href="/css/styles.css"></noscript>
   <style>
-    .url-tester { max-width: 960px; margin: 0 auto; padding: 120px 20px 60px; color: #e6e6f0; }
-    .url-tester h1 { font: 700 1.6rem 'Orbitron', sans-serif; letter-spacing: .08em; margin: 0 0 8px; }
-    .url-tester .lede { color: #a7b2bd; margin: 0 0 24px; line-height: 1.5; }
-    .url-tester form { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .url-tester input[type="url"] { flex: 1 1 420px; min-width: 0; padding: 12px 14px; border-radius: 8px;
-      border: 1px solid rgba(25,230,230,.3); background: #0b0f17; color: #fff; font: inherit; }
-    .url-tester button { padding: 12px 22px; border-radius: 8px; border: 1px solid rgba(25,230,230,.5);
-      background: transparent; color: #19e6e6; font: 600 .95rem system-ui, sans-serif; cursor: pointer; }
-    .url-tester button:hover { background: rgba(25,230,230,.08); }
-    .url-tester .result { min-height: 1.5em; margin: 0 0 20px; padding: 12px 14px; border-radius: 8px;
-      border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); line-height: 1.5; }
-    .url-tester .result[data-state="ok"] { border-color: rgba(74,222,128,.5); }
-    .url-tester .result[data-state="bad"] { border-color: rgba(255,42,138,.6); }
-    .url-tester .result[data-state="unknown"] { border-color: rgba(251,191,36,.5); }
-    .url-tester .hint { color: #a7b2bd; font-size: .9rem; margin: 0 0 18px; }
-    #testerPlayer { min-height: 200px; }
+    .detail-wrapper {
+      --cyan: #19e6e6; --magenta: #ff2a8a; --panel: rgba(14,15,20,.9);
+      --line: rgba(25,230,230,.18); --text: #eef4f6; --mute: #a7b2bd;
+      max-width: 1280px; margin: 82px auto 96px; padding: 0 28px;
+      color: var(--text); font-family: 'Rajdhani', 'Rajdhani Fallback', sans-serif;
+    }
+    .detail-wrapper > nav { margin-bottom: 26px; }
+    .detail-wrapper > nav ol { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; font-size: .82rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .detail-wrapper > nav a { color: var(--mute); text-decoration: none; }
+    .detail-wrapper > nav a:hover { color: var(--cyan); }
+    .detail-wrapper > nav li[aria-hidden="true"] { color: rgba(255,255,255,.4); }
+    .detail-header { display: grid; grid-template-columns: minmax(0,360px) minmax(0,1fr); gap: 48px; align-items: center; margin-bottom: 40px; }
+    .detail-cover { position: relative; isolation: isolate; }
+    .detail-cover::before, .detail-cover::after { content: ''; position: absolute; inset: 0; z-index: -1; border: 2px solid var(--cyan); transform: translate(-9px,-9px); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+    .detail-cover::after { border-color: var(--magenta); transform: translate(9px,9px); }
+    .detail-cover:hover::before { transform: translate(-13px,-13px); }
+    .detail-cover:hover::after { transform: translate(13px,13px); }
+    .tester-cover { display: grid; aspect-ratio: 16/9; place-items: center; background: radial-gradient(ellipse at 75% 25%, rgba(255,42,138,.25), transparent 42%), linear-gradient(135deg, #101117, #07070a 70%); border: 1px solid var(--line); }
+    .tester-cover-content { display: grid; justify-items: center; gap: 10px; text-align: center; text-transform: uppercase; }
+    .tester-cover-brand { color: var(--cyan); font-size: .78rem; font-weight: 700; letter-spacing: .24em; }
+    .tester-cover-content strong { color: #fff; font: 900 clamp(1.7rem,4vw,2.7rem)/1 'Orbitron', sans-serif; text-shadow: 3px 0 rgba(255,42,138,.75), -3px 0 rgba(25,230,230,.75); }
+    .tester-cover-content span:last-child { color: var(--mute); font-size: .78rem; font-weight: 700; letter-spacing: .16em; }
+    .detail-info h1 { margin: 0 0 6px; font: 900 clamp(1.9rem,3.6vw,3rem)/1.08 'Orbitron', sans-serif; text-transform: uppercase; overflow-wrap: anywhere; color: #fff; text-shadow: 3px 0 rgba(255,42,138,.75), -3px 0 rgba(25,230,230,.75); }
+    .detail-creator { margin: 0 0 18px; font-size: 1.25rem; font-weight: 600; color: var(--mute); }
+    .detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .detail-badge { padding: 2px 10px; font-size: .8rem; font-weight: 700; letter-spacing: .18em; background: var(--magenta); color: #0b0b0f; }
+    .detail-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .detail-tag { padding: 3px 12px; font-size: .95rem; font-weight: 600; color: var(--cyan); background: var(--panel); border: 1px solid var(--line); }
+    .detail-tag::before { content: '#'; margin-right: 2px; opacity: .55; }
+    .game-info { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; margin-bottom: 24px; }
+    .game-info-main { padding: 36px 40px; background: var(--panel); border: 1px solid var(--line); }
+    .game-info-side { position: sticky; top: 96px; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--magenta); }
+    .game-info .detail-section { margin: 0; padding: 0; border: 0; background: none; }
+    .game-info-main .detail-section + .detail-section { margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+    .game-info-side .detail-section + .detail-section { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .detail-section h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: 700 1.05rem 'Orbitron', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+    .detail-section h2::before { content: ''; width: 6px; height: 18px; background: var(--cyan); box-shadow: 4px 0 0 var(--magenta); margin-right: 4px; }
+    .detail-section p, .detail-section li { font-size: 1.12rem; line-height: 1.7; color: var(--mute); }
+    .detail-section p, .detail-section ul { max-width: 72ch; margin: 0 0 12px; }
+    .detail-section ul { padding-left: 1.2em; }
+    .detail-section li::marker { color: var(--magenta); }
+    .detail-section strong { color: var(--text); }
+    .detail-section a { color: var(--cyan); }
+    .tester-form { display: flex; align-items: end; gap: 12px; margin: 22px 0 14px; }
+    .tester-field { flex: 1 1 420px; min-width: 0; }
+    .tester-field label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+    .tester-field input { width: 100%; box-sizing: border-box; padding: 11px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); color: var(--text); font: 600 1.05rem 'Rajdhani', sans-serif; }
+    .tester-field input:focus { outline: none; border-color: var(--cyan); }
+    .tester-form button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 700 .8rem 'Orbitron', sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+    .tester-form button:hover { background: var(--cyan); color: #0b0b0f; }
+    .tester-form button:focus-visible, .tester-field input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .tester-result { min-height: 1.5em; margin: 0 0 20px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); line-height: 1.5; color: var(--mute); }
+    .tester-result[data-state="ok"] { border-color: rgba(74,222,128,.5); }
+    .tester-result[data-state="bad"] { border-color: rgba(255,42,138,.6); }
+    .tester-result[data-state="unknown"] { border-color: rgba(251,191,36,.5); }
+    #testerPlayer { margin-top: 28px; }
+    .game-details-list { margin: 0; }
+    .game-details-list dt { font-size: .76rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
+    .game-details-list dd { margin: 2px 0 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--line); font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+    .game-details-list dd:last-child { margin-bottom: 0; padding-bottom: 0; border: 0; }
+    @media (max-width: 900px) {
+      .detail-wrapper { padding: 0 20px; margin-top: 84px; }
+      .detail-header, .game-info { grid-template-columns: 1fr; }
+      .detail-cover { max-width: 560px; }
+      .game-info-side { position: static; }
+      .game-info-main { padding: 24px 20px; }
+    }
+    @media (max-width: 560px) {
+      .tester-form { align-items: stretch; flex-direction: column; }
+      .tester-form button { width: 100%; }
+    }
   </style>
 </head>
 <body>
+  <div class="background-animation"></div>
   <div id="header-placeholder"></div>
 
-  <main class="url-tester">
-    <h1>GlitchRealm Player Test</h1>
-    <p class="lede">Paste the public https address of a game. The check reads the site's embedding rules, then loads the game in the GlitchRealm Player below. Nothing you enter is saved.</p>
+  <main class="detail-wrapper">
+    <nav aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/index.html">Home</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/games.html">Games</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page">Player Tester</li>
+      </ol>
+    </nav>
 
-    <form id="testerForm" novalidate>
-      <input id="testerUrl" type="url" placeholder="https://example.com/game/" autocomplete="off" required aria-label="Game URL">
-      <button type="submit">Test URL</button>
-    </form>
-    <p id="testerResult" class="result" role="status" data-state="idle">Enter a URL to test it.</p>
-    <p class="hint">A result of "Allows embedding" means the site does not block the frame. Games that need their own account sign-in or sound may still fail inside the player; use "Open game in a new tab" to compare.</p>
+    <article aria-labelledby="testerTitle">
+      <div class="detail-header">
+        <div class="detail-cover tester-cover" aria-hidden="true">
+          <div class="tester-cover-content">
+            <span class="tester-cover-brand">GlitchRealm Player</span>
+            <strong>URL Tester</strong>
+            <span>In-browser compatibility tool</span>
+          </div>
+        </div>
+        <div class="detail-info">
+          <h1 id="testerTitle">GlitchRealm Player Tester</h1>
+          <p class="detail-creator">Preview a public game URL and check whether it can run inside the player.</p>
+          <div class="detail-meta"><span class="detail-badge">PLAYER TOOL</span></div>
+          <div class="detail-tags" aria-label="Tool features">
+            <span class="detail-tag">Compatibility</span>
+            <span class="detail-tag">Same-tab flow</span>
+          </div>
+        </div>
+      </div>
 
-    <div id="testerPlayer"></div>
+      <div class="game-info">
+        <div class="game-info-main">
+          <section class="detail-section" aria-labelledby="testerFormTitle">
+            <h2 id="testerFormTitle">Test a Game URL</h2>
+            <p>Enter the game's direct, public HTTPS address. The tester checks whether the site allows embedding and then loads it below. Your address is not saved.</p>
+            <form id="testerForm" class="tester-form" novalidate>
+              <div class="tester-field">
+                <label for="testerUrl">Public game URL</label>
+                <input id="testerUrl" type="url" placeholder="https://example.com/game/" autocomplete="url" spellcheck="false" required>
+              </div>
+              <button type="submit">Test in Player</button>
+            </form>
+            <p id="testerResult" class="tester-result" role="status" data-state="idle">Enter a public HTTPS game URL to begin.</p>
+          </section>
+
+          <div id="testerPlayer"></div>
+
+          <section class="detail-section" aria-labelledby="bestPracticesTitle">
+            <h2 id="bestPracticesTitle">Best Practices</h2>
+            <ul>
+              <li><strong>Keep Play Now in the same tab.</strong> Do not set Play Now links to open a new tab or window. This keeps sign-in, playtime tracking, and the return path together in one player flow.</li>
+              <li>Use a direct, public HTTPS game URL rather than a homepage, sign-in screen, or temporary link.</li>
+              <li>Keep in-game navigation in the same tab where possible. Avoid pop-ups and unexpected new tabs during play.</li>
+              <li>Make sure the game host permits embedding. Its security headers must allow the GlitchRealm site to display the game in an iframe.</li>
+            </ul>
+          </section>
+
+          <section class="detail-section" aria-labelledby="resultsTitle">
+            <h2 id="resultsTitle">Understanding the Results</h2>
+            <p>An embedding check can tell whether the host blocks an iframe, but it cannot guarantee every game feature will work. Games that require a separate sign-in, special cookies, sound permissions, or pop-ups may behave differently in the player.</p>
+            <p>Test the complete Play Now journey—from launch through returning to the game page—and keep that journey in one tab.</p>
+          </section>
+        </div>
+
+        <aside class="game-info-side" aria-label="Tester details">
+          <section class="detail-section">
+            <h2>Tester Details</h2>
+            <dl class="game-details-list">
+              <dt>Purpose</dt>
+              <dd>Preview a game in the GlitchRealm Player</dd>
+              <dt>Accepted address</dt>
+              <dd>Public HTTPS URL</dd>
+              <dt>New tabs</dt>
+              <dd>Not recommended for Play Now</dd>
+              <dt>Storage</dt>
+              <dd>Submitted URL is not saved</dd>
+            </dl>
+          </section>
+          <section class="detail-section">
+            <h2>Play Now Flow</h2>
+            <p>Launch with a normal same-tab link. Avoid <code>target="_blank"</code> for Play Now so the game, sign-in, and playtime flow stay together.</p>
+          </section>
+        </aside>
+      </div>
+    </article>
   </main>
 
   <div id="footer-placeholder"></div>
@@ -77,7 +207,7 @@
           say('bad', 'Enter a full https:// address with a public domain, for example https://example.com/game/.');
           return;
         }
-        say('unknown', 'Try the player below. If the site does not appear, open the game in a new tab.');
+        say('unknown', 'Loading the game in the player below. Keep testing and Play Now in this same tab.');
 
         // A fresh element each time, so the player mounts again for the new URL.
         var root = document.createElement('div');

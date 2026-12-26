@@ -18,6 +18,20 @@ body:has(#gr-cookie-bar.visible) .gr-player { --grp-banner: 66px; }
 .gr-player[hidden] { display: none; }
 .gr-icon { width: 19px; height: 19px; flex: none; }
 
+.gr-player:fullscreen {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box;
+  width: 100vw; height: 100vh; max-width: none; margin: 0; padding: 0;
+  overflow: hidden; background: #07070a;
+}
+.gr-player:fullscreen .gr-player-stage { flex: 1; min-height: 0; width: 100%; aspect-ratio: auto; }
+.gr-player:fullscreen .gr-player-bar {
+  position: absolute; right: 0; bottom: 0; left: 0; z-index: 5;
+  transform: translateY(100%); opacity: 0; pointer-events: none;
+  transition: transform .2s ease, opacity .2s ease;
+}
+.gr-player:fullscreen.gr-player-bar-visible .gr-player-bar { transform: none; opacity: 1; pointer-events: auto; }
+.gr-player:fullscreen .gr-player-reveal-zone { position: absolute; right: 0; bottom: 0; left: 0; z-index: 4; height: 12px; }
+
 .gr-player-bar {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   height: 52px; padding: 0 10px 0 16px; background: #101117;

@@ -152,6 +152,8 @@
 
     // Bottom bar
     var bar = el('div', 'gr-player-bar');
+    var revealZone = el('div', 'gr-player-reveal-zone');
+    revealZone.setAttribute('aria-hidden', 'true');
     var label = el('div', 'gr-player-label');
     var brand = el('span', 'gr-player-brand');
     brand.title = 'GlitchRealm Player';
@@ -239,6 +241,29 @@
     var toast = el('span', 'gr-player-toast');
     toast.setAttribute('role', 'status');
     var toastTimer = 0;
+    var barHideTimer = 0;
+    function scheduleBarHide() {
+      if (!root.classList.contains('is-fullscreen')) return;
+      clearTimeout(barHideTimer);
+      barHideTimer = setTimeout(function () {
+        if (bar.matches(':hover') || bar.contains(document.activeElement)) {
+          scheduleBarHide();
+          return;
+        }
+        root.classList.remove('gr-player-bar-visible');
+      }, 1800);
+    }
+    function revealBar() {
+      if (!root.classList.contains('is-fullscreen')) return;
+      root.classList.add('gr-player-bar-visible');
+      scheduleBarHide();
+    }
+    revealZone.addEventListener('pointermove', revealBar);
+    bar.addEventListener('pointermove', revealBar);
+    bar.addEventListener('pointerleave', scheduleBarHide);
+    bar.addEventListener('focusin', revealBar);
+    bar.addEventListener('focusout', scheduleBarHide);
+
     function notify(message) {
       toast.textContent = message;
       clearTimeout(toastTimer);
@@ -265,7 +290,7 @@
     bindLaunchLink(external, game);
     var fullscreen = control('button', 'fullscreen', 'Fullscreen (press Esc to exit)');
     bar.append(label, controls, toast);
-    root.append(stage, bar);
+    root.append(stage, bar, revealZone);
 
     if (window.ResizeObserver) {
       new ResizeObserver(function () { if (frame) fitFrame(stage, frame); }).observe(stage);
@@ -369,11 +394,14 @@
     });
     fullscreen.addEventListener('click', function () {
       if (!frame) return;
-      var target = frame;
-      var request = target.requestFullscreen();
+      if (document.fullscreenElement === root) {
+        document.exitFullscreen().catch(function () {});
+        return;
+      }
+      var request = root.requestFullscreen();
       if (request) {
         request.then(function () {
-          target.focus();
+          frame.focus();
           if (isMobileGame) lockLandscape();
         }).catch(function () {});
       }
@@ -393,6 +421,11 @@
       }
     }
     document.addEventListener('fullscreenchange', function () {
+      var isFullscreen = document.fullscreenElement === root;
+      root.classList.toggle('is-fullscreen', isFullscreen);
+      clearTimeout(barHideTimer);
+      if (isFullscreen) revealBar();
+      else root.classList.remove('gr-player-bar-visible');
       if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
         screen.orientation.unlock();
       }
