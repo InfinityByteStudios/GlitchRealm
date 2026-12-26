@@ -7,7 +7,7 @@
 [![Live Site](https://img.shields.io/badge/Live-glitchrealm.ca-00fff9?style=for-the-badge&logo=netlify&logoColor=white)](https://glitchrealm.ca)
 [![License: MIT](https://img.shields.io/badge/Code-MIT-blue?style=flat-square)](LICENSE)
 [![Assets: ARR](https://img.shields.io/badge/Assets-All%20Rights%20Reserved-red?style=flat-square)](LICENSE-ASSETS)
-[![Firebase](https://img.shields.io/badge/Firebase-10.7.1-FFCA28?style=flat-square&logo=firebase&logoColor=white)](https://firebase.google.com/)
+[![Firebase](https://img.shields.io/badge/Firebase-13.5.1-FFCA28?style=flat-square&logo=firebase&logoColor=white)](https://firebase.google.com/)
 [![Netlify Status](https://img.shields.io/badge/Deployed%20on-Netlify-00C7B7?style=flat-square&logo=netlify&logoColor=white)](https://glitchrealm.ca)
 
 **Discover, play, and track HTML5 games — all in one place.**
@@ -84,11 +84,11 @@ GlitchRealm is a browser-based gaming platform with a distinctive cyberpunk aest
 | Layer | Technology |
 |-------|------------|
 | **Frontend** | HTML5, CSS3, ES6+ JavaScript (no framework) |
-| **Auth** | Firebase Authentication v10.7.1 |
+| **Auth** | Firebase Authentication v13.5.1 |
 | **Database** | Cloud Firestore |
 | **File Storage** | Supabase Storage |
 | **Hosting** | Netlify (CDN + Edge Functions) |
-| **Backend** | Firebase Cloud Functions (Node.js 20) |
+| **Backend** | Firebase Cloud Functions (Node.js 22) |
 
 ### Key Patterns
 
@@ -119,7 +119,7 @@ Security rules enforce a three-tier update model (owner, owner-content-only, adm
 |-------------|---------|
 | Web browser | Chrome 90+, Firefox 88+, Safari 14+, Edge 90+ |
 | Git | 2.x+ |
-| Node.js | 18+ (development only) |
+| Node.js | 22 for the site and Functions; 24 for Firestore rules tests |
 | Netlify CLI | Latest (development only) |
 
 ### Local Development
@@ -157,7 +157,7 @@ The site will be available at `http://localhost:8888`.
 ```
 ├── assets/                    # Static assets (images, icons, fonts)
 ├── components/                # Reusable HTML partials (header, footer)
-├── backend/firebase/          # Firebase Cloud Functions (Node.js 20) + rules/indexes
+├── backend/firebase/          # Firebase Cloud Functions (Node.js 22) + rules/indexes
 ├── config/                    # Lighthouse budgets, game slug registry
 ├── css/                       # Stylesheets
 │   └── styles.css             #   Global cyberpunk theme & CSS variables
@@ -182,8 +182,6 @@ The site will be available at `http://localhost:8888`.
 | `firebase-core.js` | Initializes Firebase and exposes services globally |
 | `backend/firebase/rules/firestore.rules` | Firestore security rules |
 | `js/game-launcher.js` | Game window management and playtime events |
-| `js/analytics/index.js` | First-party analytics + playtime tracking (consent-gated) |
-| `js/analytics/playtime.js` | Play-session timing, heartbeats, and Firestore write-back |
 | `css/styles.css` | Global theme with CSS custom properties |
 | `netlify.toml` | Netlify build settings, headers, and redirects |
 
@@ -205,17 +203,6 @@ Key utility classes: `.glitch` (animated text effect), `.neural-button` (primary
 ---
 
 ## Game Integration
-
-Playtime is tracked automatically by the site's first-party analytics for every
-game launched through the Play flow (attribution params `?gr_sid=...&gr_pid=...`
-are stamped onto the game URL). Same-origin games hosted under `/Games/` only
-need to include the tracker to report a precise in-game heartbeat:
-
-```html
-<script type="module">
-  import '/js/analytics/index.js';
-</script>
-```
 
 **Hosting options:**
 - **External** — host your game anywhere and link it via the submission form

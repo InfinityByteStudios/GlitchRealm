@@ -191,6 +191,10 @@ const GAME_DATA_FIELDS = [
 ];
 
 function toSnapshot(game) {
+  return { ...publicSnapshot(game), coverThumbUrl: coverSrc(game, 'w960') };
+}
+
+function publicSnapshot(game) {
   const data = { id: game.id };
   for (const field of GAME_DATA_FIELDS) {
     if (game[field] !== undefined) data[field] = game[field];
@@ -198,11 +202,13 @@ function toSnapshot(game) {
   // Some submissions store the submitter's e-mail as the username. The snapshot
   // directory is served publicly, so an address must not be copied into it.
   if (/\S+@\S+\.\S+/.test(String(data.ownerUsername || ''))) delete data.ownerUsername;
-  data.coverThumbUrl = coverSrc(game, 'w960');
+  if (typeof game.coverThumbUrl === 'string') data.coverThumbUrl = game.coverThumbUrl;
   return data;
 }
 
 function writeGameDataJson(snapshots) {
+  snapshots = snapshots.filter(({ id }) => /^[A-Za-z0-9_-]{1,128}$/.test(id)).map(publicSnapshot);
+  if (!snapshots.length) fail('no valid public snapshots to write');
   fs.mkdirSync(GAME_DATA_DIR, { recursive: true });
   const keep = new Set(snapshots.map((data) => `${data.id}.json`));
   for (const file of fs.readdirSync(GAME_DATA_DIR)) {
@@ -256,7 +262,8 @@ function useFallback(reason) {
 
   const existing = readExistingSnapshots();
   if (existing.length) {
-    warn(`STALE DATA IN USE: keeping ${existing.length} snapshot(s) already in ${path.relative(ROOT, GAME_DATA_DIR)}`);
+    warn(`STALE DATA IN USE: rebuilding ${existing.length} snapshot(s) already in ${path.relative(ROOT, GAME_DATA_DIR)}`);
+    writeGameDataJson(existing);
     return;
   }
   const lastGood = readLastGood();

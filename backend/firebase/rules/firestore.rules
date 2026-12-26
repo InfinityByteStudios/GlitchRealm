@@ -107,8 +107,8 @@ service cloud.firestore {
     }
 
     // ================================
-    // Game Analytics (aggregate counters, written server-side by
-    // netlify/functions/analytics-collect.mjs via Admin SDK — Admin SDK
+    // Game Analytics (legacy aggregate counters; no longer written
+    // by the site — Admin SDK
     // writes bypass these rules, so only reads are allowed here)
     // ================================
     match /game_analytics/{gameId} {
@@ -291,6 +291,10 @@ service cloud.firestore {
     // Anonymous list queries must filter on status == 'published' (Firestore
     // checks the rule against the query), so an unfiltered listing is denied.
     match /game_submissions/{id} {
+      match /private/{document=**} {
+        allow read: if request.auth != null && isDeveloper(request.auth.uid);
+        allow write: if false;
+      }
       allow read: if resource.data.status == 'published' ||
                      (request.auth != null && request.auth.uid == resource.data.ownerId) ||
                      isAdmin(request.auth.uid) ||
@@ -321,6 +325,8 @@ service cloud.firestore {
                         request.resource.data.ownerId == resource.data.ownerId &&
                         request.resource.data.createdAt == resource.data.createdAt &&
                         request.resource.data.status == resource.data.status &&
+                        (resource.data.status != 'published' ||
+                          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['playUrl','gameEmbedUrl','extendedDescription','howToPlay','trailerUrl','screenshots'])) &&
                         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['featured','featuredAt','delistedAt','delistedBy','delistReason','unpublishedAt','unpublishedBy','unpublishReason','relistedAt','relistedBy','relistReason','catalogUpdatedAt','catalogUpdatedBy']) &&
                         isValidCatalogFields(request.resource.data) &&
                         request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120 &&
@@ -383,18 +389,21 @@ service cloud.firestore {
                    (request.auth != null && request.auth.uid == resource.data.userId) ||
                    isAdmin(request.auth.uid);
 
-  // Loosened: any authenticated user can create valid posts (owner check removed)
   allow create: if request.auth != null &&
+         request.resource.data.userId == request.auth.uid &&
+         request.resource.data.get('likesCount', 0) == 0 &&
+         request.resource.data.get('commentsCount', 0) == 0 &&
+         !request.resource.data.keys().hasAny(['pinned']) &&
          isValidCommunityPost(request.resource.data);
 
   // Only the owner can update their post (admins may use delete for moderation)
   allow update: if request.auth != null &&
          request.auth.uid == resource.data.userId &&
-         isValidCommunityPost(request.resource.data) &&
-         (!request.resource.data.keys().hasAny(['pinned']) || request.resource.data.pinned == resource.data.pinned);
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','body','status','tags','updatedAt','authorName','authorPhotoUrl']) &&
+         isValidCommunityPost(request.resource.data);
 
   // Allow safe likesCount-only updates by any authenticated user (for upvotes)
-  allow update: if request.auth != null && isLikesCountOnlyUpdate();
+  allow update: if request.auth != null && resource.data.status == 'published' && isLikesCountOnlyUpdate(postId);
 
   // Admins can toggle only the 'pinned' flag
   allow update: if request.auth != null && isAdmin(request.auth.uid) && isPinOnlyUpdate();
@@ -404,12 +413,15 @@ service cloud.firestore {
 
       // Comments subcollection under each post
       match /comments/{commentId} {
-        // Publicly readable
-        allow read: if true;
-        // Create: authenticated users can comment with valid data
-        allow create: if request.auth != null && isValidComment(request.resource.data);
-        // Update/Delete: only author or admin
-        allow update, delete: if request.auth != null && (request.auth.uid == resource.data.userId || isAdmin(request.auth.uid));
+        allow read: if canReadCommunityPost(postId);
+        allow create: if request.auth != null && canReadCommunityPost(postId) &&
+                       request.resource.data.userId == request.auth.uid && isValidComment(request.resource.data);
+        allow update: if request.auth != null && canReadCommunityPost(postId) &&
+                       (request.auth.uid == resource.data.userId || isAdmin(request.auth.uid)) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['body','updatedAt']) &&
+                       isValidComment(request.resource.data);
+        allow delete: if request.auth != null && canReadCommunityPost(postId) &&
+                       (request.auth.uid == resource.data.userId || isAdmin(request.auth.uid));
       }
 
       // Likes (Upvotes) subcollection under each post
@@ -421,9 +433,9 @@ service cloud.firestore {
                        request.auth.uid == uid &&
                        request.resource.data.keys().hasOnly(['userId','createdAt']) &&
                        request.resource.data.userId == uid &&
-                       request.resource.data.createdAt is timestamp;
-        // Delete: user can remove their own like; admins too
-        allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin(request.auth.uid));
+                       request.resource.data.createdAt is timestamp &&
+                       hasMatchingPostVote(postId, 1);
+        allow delete: if request.auth != null && request.auth.uid == uid && hasMatchingPostVote(postId, -1);
         // No updates to like docs (delete/recreate)
         allow update: if false;
       }
@@ -490,31 +502,14 @@ service cloud.firestore {
     }
     
     function isAdmin(userId) {
-      return request.auth != null && (
-        request.auth.token.admin == true ||
-        userId in [
-          '6iZDTXC78aVwX22qrY43BOxDRLt1',
-          'YR3c4TBw09aK7yYxd7vo0AmI6iG3',
-          'g14MPDZzUzR9ELP7TD6IZgk3nzx2',
-          '4oGjihtDjRPYI0LsTDhpXaQAJjk1',
-          'ZEkqLM6rNTZv1Sun0QWcKYOIbon1'
-        ]
-      );
+      return request.auth != null && userId == request.auth.uid &&
+             request.auth.token.get('admin', false) == true;
     }
     
     // Developer accounts allowed to moderate/reply to reviews
     function isDeveloper(userId) {
-      return request.auth != null && (
-        request.auth.token.admin == true ||
-        request.auth.token.developer == true ||
-        userId in [
-          '6iZDTXC78aVwX22qrY43BOxDRLt1',
-          'YR3c4TBw09aK7yYxd7vo0AmI6iG3',
-          'g14MPDZzUzR9ELP7TD6IZgk3nzx2',
-          '4oGjihtDjRPYI0LsTDhpXaQAJjk1',
-          'ZEkqLM6rNTZv1Sun0QWcKYOIbon1'
-        ]
-      );
+      return isAdmin(userId) || (request.auth != null && userId == request.auth.uid &&
+             request.auth.token.get('developer', false) == true);
     }
     
     function isValidGameId(gameId) {
@@ -539,16 +534,34 @@ service cloud.firestore {
              !commentData.keys().hasAny(['admin','isAdmin','role','permissions']);
     }
 
-    // Allow only likesCount field to change, keeping it >= 0
-    function isLikesCountOnlyUpdate() {
-      return request.resource.data.diff(resource.data).changedKeys().hasOnly(['likesCount']) &&
-             request.resource.data.likesCount is int &&
-             request.resource.data.likesCount >= 0;
+    function canReadCommunityPost(postId) {
+      let parent = get(/databases/$(database)/documents/community_posts/$(postId)).data;
+      return parent.status == 'published' ||
+             (request.auth != null && (parent.userId == request.auth.uid || isAdmin(request.auth.uid)));
+    }
+
+    function hasMatchingPostVote(postId, delta) {
+      let parent = /databases/$(database)/documents/community_posts/$(postId);
+      let before = get(parent).data;
+      let after = getAfter(parent).data;
+      return before.status == 'published' &&
+             after.diff(before).affectedKeys().hasOnly(['likesCount']) &&
+             after.likesCount == before.get('likesCount', 0) + delta &&
+             after.likesCount >= 0;
+    }
+
+    function isLikesCountOnlyUpdate(postId) {
+      let vote = /databases/$(database)/documents/community_posts/$(postId)/likes/$(request.auth.uid);
+      let delta = request.resource.data.likesCount - resource.data.get('likesCount', 0);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']) &&
+             request.resource.data.likesCount is int && request.resource.data.likesCount >= 0 &&
+             ((delta == 1 && !exists(vote) && existsAfter(vote)) ||
+              (delta == -1 && exists(vote) && !existsAfter(vote)));
     }
 
     // Allow only 'pinned' to change (admin-controlled)
     function isPinOnlyUpdate() {
-      return request.resource.data.diff(resource.data).changedKeys().hasOnly(['pinned']) &&
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned']) &&
              request.resource.data.pinned is bool;
     }
 
@@ -784,6 +797,10 @@ service cloud.firestore {
     // their defaults in the client: tags [], ageRating "unrated", featured false.
     function isValidCatalogFields(d) {
       return (!d.keys().hasAny(['status']) || d.status in ['draft', 'published', 'delisted']) &&
+        (d.get('status', 'draft') != 'published' ||
+          (!d.keys().hasAny(['externalOwnerId','internalNotes','moderatorNotes','contactEmail','delistReason','unpublishReason','delistedBy','unpublishedBy','relistedBy','catalogUpdatedBy']) &&
+           d.get('ownerUsername', '') is string &&
+           !d.get('ownerUsername', '').matches('.*[^ ]+@[^ ]+[.][^ ]+.*'))) &&
         (!d.keys().hasAny(['tags']) || isValidCatalogTags(d.tags)) &&
         (!d.keys().hasAny(['ageRating']) || isValidAgeRating(d.ageRating)) &&
         (!d.keys().hasAny(['featured']) || d.featured is bool) &&
@@ -974,14 +991,8 @@ service cloud.firestore {
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
                        request.resource.data.read is bool;
       
-      // Developers can create notifications (for moderation actions)
-      // Cloud Functions can also create notifications
-      allow create: if (request.auth != null && isDeveloper(request.auth.uid)) || 
-                       (request.auth != null &&
-                       request.resource.data.userId is string &&
-                       request.resource.data.title is string &&
-                       request.resource.data.message is string &&
-                       request.resource.data.read is bool);
+      // Only trusted Cloud Functions using the Admin SDK create notifications.
+      allow create: if false;
       
       // Users can delete their own notifications
       allow delete: if request.auth != null && 

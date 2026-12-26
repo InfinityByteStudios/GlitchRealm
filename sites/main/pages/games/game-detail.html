@@ -36,7 +36,6 @@
   
   
   
-  <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="/css/game-player.css">
@@ -80,6 +79,39 @@
     a.detail-tag:hover { background: var(--cyan); color: #0b0b0f; }
     .game-website-link { display: inline-block; margin-top: 20px; font-size: 1.05rem; font-weight: 700; letter-spacing: .06em; color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--line); }
     .game-website-link:hover { color: var(--magenta); border-color: var(--magenta); }
+
+    /* Discreet developer entry point, directly under the "By <developer>" line. */
+    .manage-game-link {
+      display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 14px; padding: 0;
+      background: none; border: 0; font: 600 .82rem 'Rajdhani', sans-serif; letter-spacing: .04em;
+      color: var(--mute); opacity: .75; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .manage-game-link:hover { color: var(--cyan); opacity: 1; }
+
+    .mtg-modal { position: fixed; inset: 0; z-index: 10001; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6,7,10,.88); }
+    .mtg-modal.active { display: flex; }
+    .mtg-modal-content { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--cyan); padding: 28px 28px 24px; }
+    .mtg-modal-content h3 { margin: 0 0 6px; font: 700 1.1rem 'Orbitron', sans-serif; color: #fff; text-transform: uppercase; letter-spacing: .06em; }
+    .mtg-modal-content p.mtg-sub { margin: 0 0 18px; font-size: .95rem; color: var(--mute); }
+    .mtg-field { margin-bottom: 14px; }
+    .mtg-field label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+    .mtg-field input { width: 100%; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); color: var(--text); font: 600 1.05rem 'Rajdhani', sans-serif; }
+    .mtg-field input:focus { outline: none; border-color: var(--cyan); }
+    .mtg-field input.mtg-code-input { letter-spacing: .5em; text-align: center; font-size: 1.3rem; }
+    .mtg-actions { display: flex; gap: 10px; margin-top: 18px; }
+    .mtg-btn { flex: 1; padding: 11px 14px; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 700 .85rem 'Orbitron', sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+    .mtg-btn:hover { background: var(--cyan); color: #0b0b0f; }
+    .mtg-btn:disabled { opacity: .5; cursor: default; background: none; color: var(--cyan); }
+    .mtg-btn.mtg-btn-ghost { border-color: var(--line); color: var(--mute); }
+    .mtg-btn.mtg-btn-ghost:hover { background: var(--line); color: #fff; }
+    .mtg-close { position: absolute; top: 14px; right: 16px; background: none; border: 0; color: var(--mute); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+    .mtg-close:hover { color: #fff; }
+    .mtg-message { margin-top: 2px; font-size: .88rem; }
+    .mtg-message.mtg-error { color: var(--magenta); }
+    .mtg-message.mtg-ok { color: var(--cyan); }
+    .mtg-resend { background: none; border: 0; padding: 0; margin-top: 10px; font-size: .82rem; color: var(--mute); text-decoration: underline; cursor: pointer; }
+    .mtg-resend:disabled { opacity: .5; cursor: default; text-decoration: none; }
+    .mtg-step[hidden] { display: none; }
 
     .gr-player { margin-bottom: 28px; }
 
@@ -134,8 +166,14 @@
     .trailer-container { overflow: hidden; background: #0a0a0a; }
     .trailer-container video, .trailer-container iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
     .trailer-container.desc-video { margin: 16px 0; }
+    .trailer-feature { margin-bottom: 28px; }
+    .trailer-feature-label {
+      display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+      font: 700 .72rem 'Orbitron', sans-serif; letter-spacing: .18em; text-transform: uppercase;
+      color: #0b0b0f; background: var(--cyan); padding: 4px 10px;
+    }
     .screenshots-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; }
-    .screenshot { grid-column: span 2; overflow: hidden; cursor: zoom-in; aspect-ratio: 16/10; border: 1px solid var(--line); }
+    .screenshot { grid-column: span 2; overflow: hidden; cursor: zoom-in; aspect-ratio: 16/10; border: 1px solid var(--line); padding: 0; background: transparent; }
     .screenshot:first-child { grid-column: span 4; grid-row: span 2; aspect-ratio: auto; }
     .screenshot:only-child { grid-column: span 6; aspect-ratio: 16/9; }
     .screenshot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
@@ -174,8 +212,6 @@
   <script type="module" src="js/firebase-core.js"></script>
   <!-- Cookie consent (must run before analytics so consent is available at boot) -->
   <script src="/js/cookie-consent.js" defer></script>
-  <!-- First-party analytics (consent-gated) -->
-  <script type="module" src="js/analytics/index.js"></script>
     <link rel="stylesheet" href="/css/editorial.css">
 </head>
 <body>
@@ -225,17 +261,21 @@
         <div class="detail-info">
           <h1 id="gameTitle" itemprop="name">Game Title</h1>
           <p id="gameCreator" class="detail-creator"></p>
+          <button type="button" id="manageGameLink" class="manage-game-link" hidden>Manage this game →</button>
           <div class="detail-meta"><span id="gameBadge" class="detail-badge" style="display:none;"></span></div>
           <div id="gameTags" class="detail-tags" itemprop="genre"></div>
           <a id="gameWebsiteLink" class="game-website-link" data-gr-launch target="_blank" rel="noopener" style="display:none;">↗ Open Game Website</a>
         </div>
       </div>
-
       <div class="game-info">
         <div class="game-info-main">
           <section id="extendedDescSection" class="detail-section">
             <h2>About This Game</h2>
             <p id="gameDescription" itemprop="description"></p>
+            <div id="trailerFeature" class="trailer-feature" style="display:none;">
+              <span class="trailer-feature-label">▶ Official Trailer</span>
+              <div id="trailerContainer" class="trailer-container"></div>
+            </div>
             <div id="extendedDescription"></div>
           </section>
           <section id="howToPlaySection" class="detail-section" style="display:none;">
@@ -250,12 +290,6 @@
           </section>
         </aside>
       </div>
-
-      <section id="trailerSection" class="detail-section" style="display:none;">
-        <h2>Trailer</h2>
-        <div id="trailerContainer" class="trailer-container"></div>
-      </section>
-
       <section id="screenshotsSection" class="detail-section" style="display:none;">
         <h2>Screenshots</h2>
         <div id="screenshotsGrid" class="screenshots-grid"></div>
@@ -268,13 +302,77 @@
     <span class="lightbox-close">&times;</span>
     <img id="lightboxImage" src="" alt="Screenshot">
   </div>
-  
+
+  <!-- "Manage This Game" ownership verification. Editing itself happens on
+       the dedicated /manage-game page once a session token is issued. -->
+  <div id="mtgModal" class="mtg-modal">
+    <div class="mtg-modal-content">
+      <button type="button" class="mtg-close" id="mtgClose" aria-label="Close">&times;</button>
+
+      <div class="mtg-step" id="mtgStepEmail">
+        <h3>Manage this game</h3>
+        <p class="mtg-sub">Enter the email address used when this game was submitted. We'll send a 6-digit code to confirm it's you.</p>
+        <form id="mtgEmailForm">
+          <div class="mtg-field">
+            <label for="mtgEmailInput">Developer email</label>
+            <input type="email" id="mtgEmailInput" required autocomplete="email" placeholder="you@example.com">
+          </div>
+          <p class="mtg-message" id="mtgEmailMessage"></p>
+          <div class="mtg-actions">
+            <button type="submit" class="mtg-btn" id="mtgEmailSubmit">Send code</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="mtg-step" id="mtgStepCode" hidden>
+        <h3>Enter your code</h3>
+        <p class="mtg-sub" id="mtgCodeSub">Check your inbox for a 6-digit code. It expires in 10 minutes.</p>
+        <form id="mtgCodeForm">
+          <div class="mtg-field">
+            <label for="mtgCodeInput">6-digit code</label>
+            <input type="text" id="mtgCodeInput" class="mtg-code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code">
+          </div>
+          <p class="mtg-message" id="mtgCodeMessage"></p>
+          <div class="mtg-actions">
+            <button type="button" class="mtg-btn mtg-btn-ghost" id="mtgCodeBack">Back</button>
+            <button type="submit" class="mtg-btn" id="mtgCodeSubmit">Verify</button>
+          </div>
+          <button type="button" class="mtg-resend" id="mtgResend">Resend code</button>
+        </form>
+      </div>
+
+      <div class="mtg-step" id="mtgStepClaim" hidden>
+        <h3>Sent for manual review</h3>
+        <p class="mtg-sub" id="mtgClaimMessage">This game doesn't have a verified contact on file yet. We've sent your claim to our team for manual review.</p>
+        <div class="mtg-actions">
+          <button type="button" class="mtg-btn" id="mtgClaimClose">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="footer-placeholder"></div>
+  <script src="/js/game-manage-client.js" defer></script>
   <script src="/js/game-play-notices.js" defer></script>
   <script src="/js/game-media-fallback.js" defer></script>
   <script src="js/script.js" defer></script>
   <script src="/js/game-player.js" defer></script>
   <script type="module">
+    import { renderMarkdown, safeMediaUrl, trailerEmbedUrl } from '/js/game-markdown.mjs';
+
+    document.getElementById('trailerContainer')?.addEventListener('click', (event) => {
+      const link = event.target.closest('a[data-load-trailer]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const url = trailerEmbedUrl(link.href);
+      if (!url) return;
+      event.preventDefault();
+      const frame = document.createElement('iframe');
+      frame.src = url;
+      frame.title = 'Game trailer';
+      frame.allowFullscreen = true;
+      link.replaceWith(frame);
+      frame.focus();
+    });
     // Build-time cover thumbnails (see scripts/generate-cover-thumbs.js). Supabase
     // serves the originals with `private, no-cache` at up to several MB, so the
     // hero image prefers the 960px WebP when one exists.
@@ -305,7 +403,7 @@
     const firebaseReady = window.firebaseReady
       || new Promise(r => window.addEventListener('firebaseCoreReady', r, { once: true }));
     firebaseReady.then(async () => {
-      const { getAuth, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+      const { getAuth, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
       const auth = getAuth(window.firebaseApp);
       onAuthStateChanged(auth, (user) => {
         currentUser = user;
@@ -401,21 +499,22 @@
     async function fetchGameData(id) {
       try {
         const res = await fetch(`/assets/game-data/${encodeURIComponent(id)}.json`, { cache: 'no-cache' });
+        if (res.status === 410 || res.status === 503) return null;
         if (res.ok) {
           const snapshot = await res.json();
           if (snapshot && typeof snapshot === 'object' && snapshot.title) {
-            return { id, ...snapshot };
+            return { ...snapshot, id };
           }
         }
       } catch (error) {
         /* fall through to Firestore */
       }
 
-      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
       try {
         // Drafts and delisted games are denied to anonymous readers; that means unavailable.
         const snap = await getDoc(doc(getFirestore(window.firebaseApp), 'game_submissions', id));
-        return snap.exists() ? { id, ...snap.data() } : null;
+        return snap.exists() ? { ...snap.data(), id } : null;
       } catch (error) {
         console.info('[game-detail] game not readable:', error && error.code);
         return null;
@@ -438,6 +537,7 @@
         gameData = BAKED_GAME;
         applyCatalogExtras(BAKED_GAME);
         checkOwnership();
+        setupManageGameLink();
         return;
       }
 
@@ -550,49 +650,57 @@
         document.getElementById('gameCreator').textContent = `By ${developer}`;
         renderDetails(game, developer, gameTags);
 
-                // Extended description
+        // "About This Game": trailer (if present) is featured above the description copy
+        const extDescSection = document.getElementById('extendedDescSection');
         const extDescContent = document.getElementById('extendedDescription');
+        const trailerFeature = document.getElementById('trailerFeature');
+        const trailerContainer = document.getElementById('trailerContainer');
+        let hasTrailer = false;
+        if (game.trailerUrl && trailerContainer) {
+          const embedUrl = trailerEmbedUrl(game.trailerUrl);
+          if (embedUrl) {
+            const link = document.createElement('a');
+            link.className = 'play-btn';
+            link.setAttribute('data-load-trailer', '');
+            link.href = embedUrl;
+            link.textContent = 'Watch trailer';
+            trailerContainer.replaceChildren(link);
+            trailerFeature.style.display = '';
+            hasTrailer = true;
+          }
+        }
         if (game.extendedDescription) {
-          extDescContent.innerHTML = formatContent(game.extendedDescription);
+          extDescContent.innerHTML = renderMarkdown(game.extendedDescription);
+        }
+        if (hasTrailer || game.extendedDescription) {
+          extDescSection.style.display = '';
         }
 
         // How to play
         const howToPlaySection = document.getElementById('howToPlaySection');
         const howToPlayContent = document.getElementById('howToPlay');
         if (game.howToPlay) {
-          howToPlayContent.innerHTML = formatContent(game.howToPlay);
+          howToPlayContent.innerHTML = renderMarkdown(game.howToPlay, { breaks: true });
           howToPlaySection.style.display = '';
-        }
-
-        // Trailer video
-        const trailerSection = document.getElementById('trailerSection');
-        const trailerContainer = document.getElementById('trailerContainer');
-        if (game.trailerUrl && trailerContainer) {
-          const embedUrl = getTrailerEmbedUrl(game.trailerUrl);
-          if (embedUrl) {
-            trailerContainer.innerHTML = `
-              <iframe 
-                src="${embedUrl}" 
-                frameborder="0" 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                allowfullscreen
-                loading="lazy"
-                title="Game Trailer">
-              </iframe>
-            `;
-            trailerSection.style.display = '';
-          }
         }
 
         // Screenshots
         const screenshotsSection = document.getElementById('screenshotsSection');
         const screenshotsGrid = document.getElementById('screenshotsGrid');
-        if (game.screenshots && Array.isArray(game.screenshots) && game.screenshots.length > 0) {
-          screenshotsGrid.innerHTML = game.screenshots.map((url, index) => 
-            `<div class="screenshot" onclick="openLightbox('${url}')">
-              <img src="${url}" alt="Screenshot ${index + 1}" loading="lazy">
-            </div>`
-          ).join('');
+        const screenshots = Array.isArray(game.screenshots) ? game.screenshots.map(safeMediaUrl).filter(Boolean).slice(0, 6) : [];
+        if (screenshots.length) {
+          screenshotsGrid.replaceChildren(...screenshots.map((url, index) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'screenshot';
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = `Screenshot ${index + 1}`;
+            image.loading = 'lazy';
+            item.append(image);
+            item.addEventListener('click', () => window.openLightbox(url));
+            return item;
+          }));
           screenshotsSection.style.display = '';
         }
 
@@ -613,6 +721,7 @@
         
         // Check ownership for edit button
         checkOwnership();
+        setupManageGameLink();
 
       } catch (error) {
         console.error('Error loading game details:', error);
@@ -751,126 +860,144 @@
 
     function checkOwnership() {
       if (!currentUser || !gameData) return;
-      
+
       const isDeveloper = DEV_UIDS.has(currentUser.uid);
       const isOwner = gameData.ownerId === currentUser.uid;
-      
+
       if (isDeveloper || isOwner) {
         const menuContainer = document.getElementById('menuContainer');
-        
+
         menuContainer.style.display = '';
-        
+
         // Set up menu functionality
         setupMenu();
       }
     }
 
-    // Convert YouTube/Vimeo URL to embed URL
-    function getTrailerEmbedUrl(url) {
-      if (!url) return null;
-      
-      // YouTube patterns
-      const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
-      if (youtubeMatch) {
-        return `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?rel=0&modestbranding=1`;
-      }
-      
-      // Vimeo patterns
-      const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-      if (vimeoMatch) {
-        return `https://player.vimeo.com/video/${vimeoMatch[1]}?dnt=1`;
-      }
-      
-      return null;
+    // ---- "Manage This Game" ownership verification -------------------------
+    // No Firebase sign-in and no Netlify Identity here: a developer proves
+    // ownership with the email on file for this game plus a one-time code,
+    // then is sent to /manage-game to actually edit anything.
+    function setupManageGameLink() {
+      const link = document.getElementById('manageGameLink');
+      if (!link || !gameId) return;
+      link.hidden = false;
+      link.addEventListener('click', openManageModal);
     }
 
-    // Direct video file URL (mp4/webm/ogg/mov)
-    function isVideoFileUrl(url) {
-      return /^https?:\/\/[^\s?#]+\.(mp4|webm|ogg|ogv|mov|m4v)(?:[?#].*)?$/i.test(url || '');
+    let mtgLastEmail = '';
+
+    function openManageModal() {
+      const modal = document.getElementById('mtgModal');
+      modal.classList.add('active');
+      document.getElementById('mtgEmailInput').focus();
     }
 
-    function buildVideoEmbed(url) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'trailer-container desc-video';
-      const embedUrl = getTrailerEmbedUrl(url);
-      if (embedUrl) {
-        const iframe = document.createElement('iframe');
-        iframe.src = embedUrl;
-        iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
-        iframe.setAttribute('allowfullscreen', '');
-        iframe.setAttribute('loading', 'lazy');
-        iframe.title = 'Game video';
-        wrapper.appendChild(iframe);
-        return wrapper;
+    function closeManageModal() {
+      document.getElementById('mtgModal').classList.remove('active');
+    }
+
+    function showMtgStep(step) {
+      for (const id of ['mtgStepEmail', 'mtgStepCode', 'mtgStepClaim']) {
+        document.getElementById(id).hidden = id !== step;
       }
-      if (isVideoFileUrl(url)) {
-        const video = document.createElement('video');
-        video.src = url;
-        video.controls = true;
-        video.preload = 'metadata';
-        video.setAttribute('playsinline', '');
-        wrapper.appendChild(video);
-        return wrapper;
+    }
+
+    function setMtgMessage(id, text, isError) {
+      const el = document.getElementById(id);
+      el.textContent = text || '';
+      el.className = 'mtg-message' + (text ? (isError ? ' mtg-error' : ' mtg-ok') : '');
+    }
+
+    document.getElementById('mtgClose').addEventListener('click', closeManageModal);
+    document.getElementById('mtgClaimClose').addEventListener('click', closeManageModal);
+    document.getElementById('mtgModal').addEventListener('click', (e) => {
+      if (e.target.id === 'mtgModal') closeManageModal();
+    });
+    document.getElementById('mtgCodeBack').addEventListener('click', () => showMtgStep('mtgStepEmail'));
+
+    let mtgResendTimer = null;
+    function startResendCooldown(seconds) {
+      const btn = document.getElementById('mtgResend');
+      let remaining = seconds;
+      btn.disabled = true;
+      const tick = () => {
+        btn.textContent = remaining > 0 ? `Resend code (${remaining}s)` : 'Resend code';
+        if (remaining <= 0) {
+          btn.disabled = false;
+          clearInterval(mtgResendTimer);
+          return;
+        }
+        remaining -= 1;
+      };
+      clearInterval(mtgResendTimer);
+      tick();
+      mtgResendTimer = setInterval(tick, 1000);
+    }
+
+    document.getElementById('mtgEmailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('mtgEmailInput').value.trim();
+      const submitBtn = document.getElementById('mtgEmailSubmit');
+      setMtgMessage('mtgEmailMessage', '', false);
+      submitBtn.disabled = true;
+      try {
+        const result = await window.GRManage.startVerification(gameId, email);
+        mtgLastEmail = email;
+        if (result && result.manualReview) {
+          document.getElementById('mtgClaimMessage').textContent = result.message;
+          showMtgStep('mtgStepClaim');
+        } else {
+          document.getElementById('mtgCodeSub').textContent = 'Check your inbox for a 6-digit code. It expires in 10 minutes.';
+          document.getElementById('mtgCodeInput').value = '';
+          setMtgMessage('mtgCodeMessage', '', false);
+          showMtgStep('mtgStepCode');
+          startResendCooldown(60);
+          document.getElementById('mtgCodeInput').focus();
+        }
+      } catch (err) {
+        setMtgMessage('mtgEmailMessage', err.message || 'Something went wrong. Please try again.', true);
+      } finally {
+        submitBtn.disabled = false;
       }
-      return null;
-    }
+    });
 
-    // Turn YouTube/Vimeo/video-file links placed on their own line (or as ![](url)) into players
-    function embedDescriptionVideos(html) {
-      const container = document.createElement('div');
-      container.innerHTML = html;
-
-      container.querySelectorAll('img').forEach(img => {
-        const embed = buildVideoEmbed(img.getAttribute('src'));
-        if (embed) img.replaceWith(embed);
-      });
-
-      container.querySelectorAll('p').forEach(p => {
-        const links = p.querySelectorAll('a');
-        if (links.length !== 1) return;
-        const link = links[0];
-        if (p.textContent.trim() !== link.textContent.trim()) return;
-        const embed = buildVideoEmbed(link.getAttribute('href'));
-        if (embed) p.replaceWith(embed);
-      });
-
-      // Pasted <video>/<iframe> tags: make sure they size nicely
-      container.querySelectorAll('iframe, video').forEach(el => {
-        if (el.closest('.trailer-container')) return;
-        const wrapper = document.createElement('div');
-        wrapper.className = 'trailer-container desc-video';
-        el.removeAttribute('width');
-        el.removeAttribute('height');
-        el.parentNode.insertBefore(wrapper, el);
-        wrapper.appendChild(el);
-      });
-
-      return container.innerHTML;
-    }
-
-    function formatContent(content) {
-      // Parse markdown to HTML
-      if (typeof marked !== 'undefined') {
-        marked.setOptions({
-          breaks: true,
-          gfm: true,
-          headerIds: false,
-          mangle: false
-        });
-        return embedDescriptionVideos(marked.parse(content));
+    document.getElementById('mtgResend').addEventListener('click', async () => {
+      const btn = document.getElementById('mtgResend');
+      btn.disabled = true;
+      try {
+        await window.GRManage.startVerification(gameId, mtgLastEmail);
+        setMtgMessage('mtgCodeMessage', 'Code resent.', false);
+        startResendCooldown(60);
+      } catch (err) {
+        setMtgMessage('mtgCodeMessage', err.message || 'Could not resend right now.', true);
+        btn.disabled = false;
       }
-      // Fallback: Convert line breaks to paragraphs
-      return content
-        .split('\n\n')
-        .map(para => `<p>${para.replace(/\n/g, '<br>')}</p>`)
-        .join('');
-    }
+    });
+
+    document.getElementById('mtgCodeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('mtgCodeInput').value.trim();
+      const submitBtn = document.getElementById('mtgCodeSubmit');
+      setMtgMessage('mtgCodeMessage', '', false);
+      submitBtn.disabled = true;
+      try {
+        await window.GRManage.verifyCode(gameId, mtgLastEmail, code);
+        setMtgMessage('mtgCodeMessage', 'Verified! Opening the editor…', false);
+        window.location.href = `/manage-game?id=${encodeURIComponent(gameId)}`;
+      } catch (err) {
+        setMtgMessage('mtgCodeMessage', err.message || 'Invalid or expired code.', true);
+        submitBtn.disabled = false;
+      }
+    });
 
     // Lightbox functionality
     window.openLightbox = function(imageUrl) {
+      const safeUrl = safeMediaUrl(imageUrl);
+      if (!safeUrl) return;
       const lightbox = document.getElementById('lightbox');
       const lightboxImage = document.getElementById('lightboxImage');
-      lightboxImage.src = imageUrl;
+      lightboxImage.src = safeUrl;
       lightbox.classList.add('active');
     };
 

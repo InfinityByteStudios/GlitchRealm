@@ -57,12 +57,10 @@
     
     <!-- Unified Firebase core (loads app+auth+firestore once, sets local persistence) -->
     <script type="module" src="js/firebase-core.js"></script>
-    <!-- First-party analytics (consent-gated; mirrors events to GA4/Firebase too) -->
-    <script type="module" src="js/analytics/index.js"></script>
     <!-- Lazy-load Analytics only when browser is idle -->
     <script type="module">
         const loadAnalytics = () => {
-            import('https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js').then(({ getAnalytics }) => {
+            import('https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js').then(({ getAnalytics }) => {
                 if (window.firebaseApp) getAnalytics(window.firebaseApp);
             }).catch(() => {});
         };
@@ -122,7 +120,7 @@
                     <div class="featured-info" id="newest-game-info">
                         <h3>No Map Home</h3>
                         <p class="featured-description">No Map Home is a free cooperative fantasy RPG that runs in a web browser. Adventurers vanished beneath the world, and their families are still waiting. Cross a shared wilderness drawn in ink and watercolour, descend twenty-five dungeon depths alone or in a party of up to eight, and bring the missing home.</p>
-                        <p class="featured-developer">Made by <strong>nomaphome@webgrid.com</strong></p>
+                        <p class="featured-developer">Made by <strong>Community Creator</strong></p>
                         <a href="/game-detail.html?id=gRYDA3jNsTOEASUxSHJx" class="play-btn featured-play-btn">
                             <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" style="flex-shrink: 0;">
                                 <polygon points="0,0 10,6 0,12"/>
@@ -216,11 +214,12 @@
         const NEWEST_GAME_EXCLUDED_IDS = new Set(['YxnZNN7g1gT0ih5Q1wqo']);
         const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-        // Cover URL -> build-time thumbnail map. Fetched in parallel with Firebase
-        // and never blocks the prerendered (baked) card from painting.
-        const coverThumbsPromise = fetch('/assets/cover-thumbs/manifest.json', { cache: 'no-cache' })
-            .then(r => r.ok ? r.json() : {})
-            .catch(() => ({}));
+        const bakedCatalog = Boolean(document.getElementById('newest-game-card')?.dataset.slot);
+        // A baked page already has a thumbnail and the edge handles refreshes.
+        const coverThumbsPromise = bakedCatalog ? Promise.resolve({}) :
+            fetch('/assets/cover-thumbs/manifest.json', { cache: 'no-cache' })
+                .then(r => r.ok ? r.json() : {})
+                .catch(() => ({}));
 
         function resolveCover(game, thumbs) {
             // An explicit thumbnailUrl is the card image (same rule as the build).
@@ -290,7 +289,7 @@
             infoDiv.innerHTML = `
                 <h3>${escapeHtml(game.title || 'Untitled Game')}</h3>
                 <p class="featured-description">${escapeHtml(game.description || 'No description available.')}</p>
-                <p class="featured-developer">Made by <strong>${escapeHtml(game.ownerUsername || 'Community Creator')}</strong></p>
+                <p class="featured-developer">Made by <strong>${escapeHtml(publicCreator(game.ownerUsername))}</strong></p>
                 <a href="${detailUrl}" class="play-btn featured-play-btn">
                     <svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" style="flex-shrink: 0;">
                         <polygon points="0,0 10,6 0,12"/>
@@ -307,12 +306,18 @@
             };
         }
 
+        function publicCreator(name) {
+            const trimmed = String(name || '').trim();
+            return trimmed && !/\S+@\S+\.\S+/.test(trimmed) ? trimmed : 'Community Creator';
+        }
+
         // Paint the last-known newest game immediately (improves LCP/CLS for returning
         // visitors), then refresh from Firestore in the background.
         let renderedFromCache = false;
         try {
             const cached = JSON.parse(localStorage.getItem(NEWEST_GAME_CACHE_KEY) || 'null');
-            if (cached && cached.id) {
+            const bakedSlot = document.getElementById('newest-game-card')?.dataset.slot;
+            if (cached && cached.id && !bakedSlot) {
                 if (NEWEST_GAME_EXCLUDED_IDS.has(cached.id)) {
                     // Cached game is excluded from the "Newest Game" slot; drop the cache.
                     try { localStorage.removeItem(NEWEST_GAME_CACHE_KEY); } catch (e) {}
@@ -350,17 +355,17 @@
             
             try {
                 // Use globals from firebase-core.js, fallback to dynamic import
-                let collection, query, where, orderBy, limit, getDocs, getFirestore;
+                let collection, query, where, limit, getDocs, getFirestore;
                 if (window.firestoreCollection && window.firestoreQuery) {
                     collection = window.firestoreCollection;
                     query = window.firestoreQuery;
                     getDocs = window.firestoreGetDocs;
-                    const fs = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-                    where = fs.where; orderBy = fs.orderBy; limit = fs.limit;
+                    const fs = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+                    where = fs.where; limit = fs.limit;
                     getFirestore = fs.getFirestore;
                 } else {
-                    const fs = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
-                    ({ getFirestore, collection, query, where, orderBy, limit, getDocs } = fs);
+                    const fs = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+                    ({ getFirestore, collection, query, where, limit, getDocs } = fs);
                 }
                 const db = window.firebaseFirestore || getFirestore(window.firebaseApp);
                 
@@ -382,44 +387,24 @@
                     return;
                 }
                 
-                // A featured game takes the slot ahead of the newest game. Uses the
-                // status + featured + featuredAt index; if that lookup fails, the
-                // newest game is shown as before.
+                // Fetch the admin-curated featured set separately so older games
+                // aren't missed. Sort locally to include missing timestamps and
+                // avoid requiring a deployed status + featured + featuredAt index.
+                const pickFeatured = (docs) => docs
+                    .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
+                    .sort((a, b) => (b.data()?.featuredAt?.toMillis?.() || 0) - (a.data()?.featuredAt?.toMillis?.() || 0))[0] || null;
                 let featuredDoc = null;
-                let featuredLookupFailed = false;
                 try {
                     const featuredSnapshot = await getDocs(query(
                         collection(db, 'game_submissions'),
                         where('status', '==', 'published'),
-                        where('featured', '==', true),
-                        orderBy('featuredAt', 'desc'),
-                        limit(5)
+                        where('featured', '==', true)
                     ));
-                    featuredDoc = featuredSnapshot.docs.find(d => !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
-                    // Featured games without a featuredAt are missing from the ordered query;
-                    // pick them up from the published list (newest featuredAt first).
-                    if (!featuredDoc) {
-                        const ft = (d) => d.data()?.featuredAt?.toMillis?.() || 0;
-                        featuredDoc = snapshot.docs
-                            .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
-                            .sort((a, b) => ft(b) - ft(a))[0] || null;
-                    }
+                    featuredDoc = pickFeatured(featuredSnapshot.docs);
                 } catch (featuredErr) {
-                    featuredLookupFailed = true;
-                    featuredDoc = snapshot.docs
-                        .filter(d => d.data()?.featured === true && !NEWEST_GAME_EXCLUDED_IDS.has(d.id))
-                        .sort((a, b) => (b.data()?.featuredAt?.toMillis?.() || 0) - (a.data()?.featuredAt?.toMillis?.() || 0))[0] || null;
-                    console.warn('Featured game lookup failed; keeping the last known featured game:', featuredErr);
-                }
-                // A failed lookup must not drop the featured game for this visit: reuse the
-                // featured game from the last successful render if it is still published.
-                if (!featuredDoc && featuredLookupFailed) {
-                    try {
-                        const last = JSON.parse(localStorage.getItem(NEWEST_GAME_CACHE_KEY) || 'null');
-                        if (last && last.featured === true) {
-                            featuredDoc = snapshot.docs.find(d => d.id === last.id && !NEWEST_GAME_EXCLUDED_IDS.has(d.id)) || null;
-                        }
-                    } catch (e) {}
+                    console.warn('Featured game lookup failed:', featuredErr);
+                    featuredDoc = pickFeatured(snapshot.docs);
+                    if (!featuredDoc && document.getElementById('newest-game-card')?.dataset.slot === 'featured') return;
                 }
 
                 // Skip games excluded from the "Newest Game" slot
@@ -441,7 +426,7 @@
                     id: gameDoc.id,
                     title: data.title || '',
                     description: data.description || '',
-                    ownerUsername: data.ownerUsername || '',
+                    ownerUsername: publicCreator(data.ownerUsername),
                     coverImageUrl: data.coverImageUrl || '',
                     coverThumbUrl: data.coverThumbUrl || '',
                     thumbnailUrl: data.thumbnailUrl || '',
@@ -466,8 +451,15 @@
             }
         }
         
-        // Start loading when DOM is ready
-        if (document.readyState === 'loading') {
+        // Raw source previews still need Firestore; built pages do not.
+        if (bakedCatalog) {
+            const card = document.getElementById('newest-game-card');
+            card?.addEventListener('click', (event) => {
+                if (!event.target.closest('a, button') && card.dataset.detailPath) {
+                    window.location.assign(card.dataset.detailPath);
+                }
+            });
+        } else if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', loadNewestGame);
         } else {
             loadNewestGame();

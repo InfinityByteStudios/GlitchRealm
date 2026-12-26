@@ -7,7 +7,7 @@
  * cache-busting, client-side header/footer injection).
  *
  * This build produces `dist/`:
- *   1. copies the deployable site (skipping dev/tooling files)
+ *   1. copies only the published site roots and public configuration files
  *   2. inlines components/header.html + components/footer.html into each page
  *      (removes 2 requests, the header CLS and the script.js -> fetch chain)
  *   3. dedupes duplicate script/stylesheet tags created by inlining
@@ -36,34 +36,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
 const DIST = path.join(ROOT, 'dist');
 
-const SKIP_TOP_LEVEL = new Set([
-  '.git',
-  '.github',
-  '.kiro',
-  '.vscode',
-  '.netlify',
-  'node_modules',
-  'dist',
-  'scripts',
-  'docs',
-  'config',
-  'supabase',
-  'netlify',
-  'functions',
-  'backend',
-  'emails',
-  'package.json',
-  'package-lock.json',
-  'deno.lock',
-  '.nvmrc',
-  '.gitignore',
-  '.firebaserc',
-  'firebase.json',
-  'README.md',
-  'LICENSE',
-  'LICENSE-ASSETS',
-  'LICENSED',
-  'NOTICE',
+const PUBLIC_TOP_LEVEL = new Set([
+  'assets', 'components', 'content', 'css', 'Games', 'js', 'sites', 'utilities',
+  '_headers', '_redirects', 'ads.txt', 'favicon.ico', 'manifest.json',
+  'robots.txt', 'sitemap.xml', 'sw.js', '.well-known',
+  '06a965f6ee081157c87d0ad51dcc734e.html', 'google45e7c06578ec8df3.html',
+  'index.html', '404.html', 'blank.html', 'maintenance.html', 'offline.html',
 ]);
 
 const stats = { files: 0, html: 0, css: 0, js: 0, inlined: 0, deduped: 0, cssInlined: 0, bytesBefore: 0, bytesAfter: 0 };
@@ -78,7 +56,7 @@ async function copyTree(source, target) {
 
   for (const entry of entries) {
     if (entry.name.startsWith('.') && entry.name !== '.well-known') continue;
-    if (source === ROOT && SKIP_TOP_LEVEL.has(entry.name)) continue;
+    if (source === ROOT && !PUBLIC_TOP_LEVEL.has(entry.name)) continue;
 
     const from = path.join(source, entry.name);
     const to = path.join(target, entry.name);
@@ -268,7 +246,7 @@ function hashBuildId(files) {
 function addVersion(html, buildId) {
   // src/href attributes (skip external URLs)
   html = html.replace(
-    /(\b(?:src|href)=)(["'])([^"':]+?\.(?:css|js))(\?[^"']*)?\2/gi,
+    /(\b(?:src|href)=)(["'])([^"':]+?\.(?:css|m?js))(\?[^"']*)?\2/gi,
     (match, attr, quote, url, query) => {
       if (/^(?:https?:)?\/\//i.test(url) || url.startsWith('data:')) return match;
       return `${attr}${quote}${url}?v=${buildId}${quote}`;
@@ -277,7 +255,7 @@ function addVersion(html, buildId) {
 
   // Module specifiers inside inline scripts: import './x.js' / import('./x.js')
   html = html.replace(
-    /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"']+?\.js)(\?[^"']*)?\2/g,
+    /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])((?:\.{1,2}\/|\/(?!\/))[^"']+?\.m?js)(\?[^"']*)?\2/g,
     (match, lead, quote, url) => `${lead}${quote}${url}?v=${buildId}${quote}`
   );
 
@@ -292,7 +270,7 @@ function versionAssetStrings(code, buildId) {
   // Runtime-created tags (script.src = '/js/x.js') bypass HTML attribute
   // rewriting, and /js/* is served immutable, so those strings need the build id.
   return code.replace(
-    /(["'])((?:\.{1,2}\/|\/)?js\/[A-Za-z0-9._-]+\.js)(\?[^"']*)?\1/g,
+    /(["'])((?:\.{1,2}\/|\/)?js\/[A-Za-z0-9._-]+\.m?js)(\?[^"']*)?\1/g,
     (match, quote, url) => `${quote}${url}?v=${buildId}${quote}`
   );
 }
@@ -365,6 +343,28 @@ async function minifyHtmlFile(file) {
   if (Buffer.byteLength(result) > before) result = html;
   fs.writeFileSync(file, result);
   return before - Buffer.byteLength(result);
+}
+
+// The game pages render creator material. Keep the main deployment policy,
+// but replace inline-script permission on those pages with build-time hashes.
+function hardenGameDetailScripts(file, scriptPolicy) {
+  const html = readText(file);
+  if (!html.includes('id="gameDetailsList"')) return;
+  const originals = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attrs, code]) => !/\bsrc\s*=/i.test(attrs) && code.trim())
+    .map(([, , code]) => code);
+  const hash = (value) => `'sha256-${crypto.createHash('sha256').update(value.replace(/\r\n?/g, '\n')).digest('base64')}'`;
+  const handlers = [
+    "this.onload=null;this.rel='stylesheet'",
+    'openGlitchSettings()',
+    'closeGlitchSettings()',
+    'saveGlitchSettings()',
+    'window.openConsentManager && window.openConsentManager(); return false;',
+  ];
+  const policy = `${scriptPolicy} ${[...new Set(originals.map(hash))].join(' ')}; script-src-attr 'unsafe-hashes' ${handlers.map(hash).join(' ')}`;
+  writeText(file, html.replace(/<meta\s+charset="[^"]+"\s*>/i, '').replace(/<head\b[^>]*>/i, (head) =>
+    `${head}<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">`
+  ));
 }
 
 // ---------------------------------------------------------------------------
@@ -480,6 +480,7 @@ async function main() {
   const buildId = hashBuildId([
     ...sourceCss,
     ...sourceJs,
+    ...(await listFiles(path.join(ROOT, 'js'), '.mjs')),
     path.join(ROOT, 'components', 'header.html'),
     path.join(ROOT, 'components', 'footer.html'),
   ]);
@@ -531,9 +532,14 @@ async function main() {
   for (const file of htmlFiles) inlineSmallStylesheets(file);
 
   log('minifying HTML');
+  const scriptPolicy = readText(path.join(ROOT, 'netlify.toml'))
+    .match(/Content-Security-Policy = "default-src 'self'; (script-src [^;]+);/)?.[1]
+    ?.replace(/ '(?:unsafe-inline|unsafe-eval|wasm-unsafe-eval)'/g, '');
+  if (!scriptPolicy) throw new Error('Main script policy not found in netlify.toml');
   let htmlSaved = 0;
   for (const file of htmlFiles) {
     htmlSaved += await minifyHtmlFile(file);
+    hardenGameDetailScripts(file, scriptPolicy);
     stats.html += 1;
   }
 

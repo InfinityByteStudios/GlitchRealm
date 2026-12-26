@@ -1,44 +1,32 @@
 // GlitchRealm Firebase Cloud Functions
-// Runtime: Node.js 20
+// Runtime: Node.js 22
 
-const functions = require("firebase-functions");
-const admin = require("firebase-admin");
+const functions = require("firebase-functions/v1");
+const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
 const express = require("express");
 const cors = require("cors");
 const crypto = require("crypto");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { protectPublicSubmission } = require("./public-catalog");
 
 try {
-  admin.initializeApp({
+  initializeApp({
     storageBucket: "shared-sign-in.appspot.com",
   });
 } catch (e) {
   // no-op in emulator cold starts
 }
 
-const db = admin.firestore();
-const storage = admin.storage();
+const db = getFirestore();
+const storage = getStorage();
 
 // Helpers
-const FALLBACK_DEV_UIDS = [
-  '6iZDTXC78aVwX22qrY43BOxDRLt1',
-  'YR3c4TBw09aK7yYxd7vo0AmI6iG3',
-  'g14MPDZzUzR9ELP7TD6IZgk3nzx2',
-  '4oGjihtDjRPYI0LsTDhpXaQAJjk1',
-  'ZEkqLM6rNTZv1Sun0QWcKYOIbon1',
-];
-const envUids = (process.env.GLITCHREALM_ADMIN_UIDS || "")
-  .split(",")
-  .map((uid) => uid.trim())
-  .filter(Boolean);
-const DEV_UIDS = new Set([...(envUids.length ? envUids : []), ...FALLBACK_DEV_UIDS]);
-
-function isAdmin(context) {
-  return Boolean(context.auth?.token?.admin) || false;
-}
-
-function isDeveloper(uid) {
-  return DEV_UIDS.has(uid);
+function isDeveloper(token) {
+  return token?.admin === true || token?.developer === true;
 }
 
 // Callable: moderate game submissions (publish/unpublish/delete)
@@ -46,8 +34,7 @@ exports.moderateSubmission = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError("unauthenticated", "Sign in required");
   }
-  const uid = context.auth.uid;
-  if (!(isAdmin(context) || isDeveloper(uid))) {
+  if (!isDeveloper(context.auth.token)) {
     throw new functions.https.HttpsError(
       "permission-denied",
       "Insufficient permissions",
@@ -67,14 +54,14 @@ exports.moderateSubmission = functions.https.onCall(async (data, context) => {
     throw new functions.https.HttpsError("not-found", "Submission not found");
 
   if (action === "publish") {
-    await ref.update({
+    if (!await protectPublicSubmission(db, ref, {
       status: "published",
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
+      updatedAt: FieldValue.serverTimestamp(),
+    })) throw new functions.https.HttpsError("not-found", "Submission not found");
   } else if (action === "unpublish") {
     await ref.update({
       status: "draft",
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
   } else if (action === "delete") {
     await ref.delete();
@@ -85,10 +72,10 @@ exports.moderateSubmission = functions.https.onCall(async (data, context) => {
 });
 
 // Scheduled cleanup for expired community_post_reports
-exports.cleanupExpiredReports = functions.scheduler.onSchedule(
+exports.cleanupExpiredReports = onSchedule(
   "every 60 minutes",
   async () => {
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     const q = await db
       .collection("community_post_reports")
       .where("status", "==", "closed")
@@ -122,7 +109,7 @@ async function decodeAuth(req, res, next) {
     return next();
   }
   try {
-    const token = await admin.auth().verifyIdToken(m[1]);
+    const token = await getAuth().verifyIdToken(m[1], true);
     req.user = token;
   } catch (e) {
     req.user = null;
@@ -138,8 +125,7 @@ function requireAuth(req, res, next) {
 function requireMod(req, res, next) {
   const uid = req.user?.uid;
   if (!uid) return res.status(401).json({ error: "Unauthorized" });
-  const isAdm = Boolean(req.user.admin);
-  if (!(isAdm || isDeveloper(uid)))
+  if (!isDeveloper(req.user))
     return res.status(403).json({ error: "Forbidden" });
   next();
 }
@@ -223,7 +209,7 @@ api.get("/leaderboards/:gameId", async (req, res) => {
       // Get user display name (cached lookup for performance)
       let username = "Anonymous";
       try {
-        const userRecord = await admin.auth().getUser(userId);
+        const userRecord = await getAuth().getUser(userId);
         username = userRecord.displayName || userRecord.email?.split("@")[0] || "Player";
       } catch (e) {
         // User might not exist anymore
@@ -291,7 +277,7 @@ api.get("/leaderboards", async (req, res) => {
     for (const [userId, stats] of sorted) {
       let username = "Anonymous";
       try {
-        const userRecord = await admin.auth().getUser(userId);
+        const userRecord = await getAuth().getUser(userId);
         username = userRecord.displayName || userRecord.email?.split("@")[0] || "Player";
       } catch (e) {
         // User might not exist
@@ -337,7 +323,7 @@ api.get("/me", requireAuth, async (req, res) => {
     const verifiedDoc = await db.collection("verified_users").doc(uid).get();
     const isVerified =
       verifiedDoc.exists && verifiedDoc.data().verified === true;
-    const dev = isDeveloper(uid);
+    const dev = isDeveloper(req.user);
     const adm = Boolean(req.user.admin);
     res.json({ uid, isVerified, isDeveloper: dev, isAdmin: adm });
   } catch (e) {
@@ -346,13 +332,32 @@ api.get("/me", requireAuth, async (req, res) => {
 });
 
 // Public: list published submissions
+const PUBLIC_SUBMISSION_FIELDS = [
+  "title", "description", "extendedDescription", "howToPlay", "playUrl",
+  "gameEmbedUrl", "coverImageUrl", "coverThumbUrl", "thumbnailUrl", "bannerUrl",
+  "trailerUrl", "screenshots", "tags", "badge", "status", "ageRating", "featured",
+  "featuredAt", "developerEmail", "inGamePurchases", "inGamePurchaseDetails",
+  "platformSupport", "createdAt", "updatedAt",
+];
+
+function publicSubmission(doc) {
+  const record = doc.data();
+  const result = { id: doc.id };
+  for (const key of PUBLIC_SUBMISSION_FIELDS) {
+    if (Object.hasOwn(record, key)) result[key] = record[key];
+  }
+  const name = typeof record.ownerUsername === "string" ? record.ownerUsername.trim() : "";
+  if (name && !/\S+@\S+\.\S+/.test(name)) result.ownerUsername = name;
+  return result;
+}
+
 api.get("/submissions", async (req, res) => {
   try {
     const pageSize = Math.min(parseInt(req.query.limit || "24", 10), 50);
     const status = (req.query.status || "").toString();
     const authed = Boolean(req.user);
     const uid = req.user?.uid;
-    const moderator = authed && (isDeveloper(uid) || Boolean(req.user.admin));
+    const moderator = authed && isDeveloper(req.user);
 
     // If not moderator or no status provided, serve published list with caching
     if (!moderator || !status || status === "published") {
@@ -368,7 +373,7 @@ api.get("/submissions", async (req, res) => {
         ) {
           res.setHeader(
             "Cache-Control",
-            "public, max-age=60, s-maxage=300, stale-while-revalidate=60, stale-if-error=600",
+            "public, max-age=5, must-revalidate",
           );
           res.setHeader("ETag", cached.etag);
           res.setHeader("Last-Modified", cached.lastModified);
@@ -376,7 +381,7 @@ api.get("/submissions", async (req, res) => {
         }
         res.setHeader(
           "Cache-Control",
-          "public, max-age=60, s-maxage=300, stale-while-revalidate=60, stale-if-error=600",
+          "public, max-age=5, must-revalidate",
         );
         res.setHeader("ETag", cached.etag);
         res.setHeader("Last-Modified", cached.lastModified);
@@ -389,7 +394,7 @@ api.get("/submissions", async (req, res) => {
         .orderBy("createdAt", "desc")
         .limit(pageSize)
         .get();
-      const data = q.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const data = q.docs.map(publicSubmission);
       let latest = 0;
       for (const doc of q.docs) {
         const v = doc.get("updatedAt") || doc.get("createdAt");
@@ -409,10 +414,10 @@ api.get("/submissions", async (req, res) => {
           )
           .join("|"),
       );
-      setCache(cacheKey, data, etag, lastModified, 60_000);
+      setCache(cacheKey, data, etag, lastModified, 5_000);
       res.setHeader(
         "Cache-Control",
-        "public, max-age=60, s-maxage=300, stale-while-revalidate=60, stale-if-error=600",
+        "public, max-age=5, must-revalidate",
       );
       res.setHeader("ETag", etag);
       res.setHeader("Last-Modified", lastModified);
@@ -429,6 +434,7 @@ api.get("/submissions", async (req, res) => {
     }
     const q = await qRef.limit(pageSize).get();
     const data = q.docs.map((d) => ({ id: d.id, ...d.data() }));
+    res.setHeader("Cache-Control", "private, no-store");
     res.json(data);
   } catch (e) {
     res.status(500).json({ error: "Failed to list submissions" });
@@ -455,9 +461,9 @@ api.post("/submissions", requireAuth, async (req, res) => {
     // Verified or developer only may create submissions
     const vSnap = await db.collection("verified_users").doc(uid).get();
     const isVerified = vSnap.exists && vSnap.data().verified === true;
-    if (!(isVerified || isDeveloper(uid)))
+    if (!(isVerified || isDeveloper(req.user)))
       return res.status(403).json({ error: "Not verified" });
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     const payload = {
       title,
       description,
@@ -488,12 +494,15 @@ api.patch("/submissions/:id", requireAuth, async (req, res) => {
     const data = snap.data();
     if (
       data.ownerId !== uid &&
-      !(isAdmin({ auth: { token: req.user } }) || isDeveloper(uid))
+      !isDeveloper(req.user)
     )
       return res.status(403).json({ error: "Forbidden" });
     const patch = {};
     const { title, description, coverImageUrl, tags, status, playUrl } =
       req.body || {};
+    if (data.status === "published" && playUrl !== undefined && !isDeveloper(req.user)) {
+      return res.status(403).json({ error: "Published play URLs require moderator review" });
+    }
     if (title) patch.title = title;
     if (description) patch.description = description;
     if (typeof coverImageUrl === "string") patch.coverImageUrl = coverImageUrl;
@@ -504,18 +513,22 @@ api.patch("/submissions/:id", requireAuth, async (req, res) => {
         if (!ok) return res.status(400).json({ error: "Invalid playUrl" });
         patch.playUrl = playUrl;
       } else {
-        patch.playUrl = admin.firestore.FieldValue.delete();
+        patch.playUrl = FieldValue.delete();
       }
     }
     // status change allowed only by owner to draft or moderator to publish/draft
     if (status) {
-      const moderator = isDeveloper(uid) || req.user.admin === true;
+      const moderator = isDeveloper(req.user);
       if (status === "draft" && (uid === data.ownerId || moderator))
         patch.status = "draft";
       else if (status === "published" && moderator) patch.status = "published";
     }
-    patch.updatedAt = admin.firestore.FieldValue.serverTimestamp();
-    await ref.update(patch);
+    patch.updatedAt = FieldValue.serverTimestamp();
+    if (patch.status === "published") {
+      if (!await protectPublicSubmission(db, ref, patch)) return res.status(404).json({ error: "Not found" });
+    } else {
+      await ref.update(patch);
+    }
     invalidatePrefix("submissions?");
     res.json({ ok: true });
   } catch (e) {
@@ -529,12 +542,17 @@ api.post(
   requireAuth,
   requireMod,
   async (req, res) => {
-    await db.collection("game_submissions").doc(req.params.id).update({
-      status: "published",
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-    invalidatePrefix("submissions?");
-    res.json({ ok: true });
+    try {
+      const ref = db.collection("game_submissions").doc(req.params.id);
+      if (!await protectPublicSubmission(db, ref, { status: "published", updatedAt: FieldValue.serverTimestamp() })) {
+        return res.status(404).json({ error: "Not found" });
+      }
+      invalidatePrefix("submissions?");
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("Failed to publish submission", error);
+      res.status(500).json({ error: "Failed to publish submission" });
+    }
   },
 );
 api.post(
@@ -544,7 +562,7 @@ api.post(
   async (req, res) => {
     await db.collection("game_submissions").doc(req.params.id).update({
       status: "draft",
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     invalidatePrefix("submissions?");
     res.json({ ok: true });
@@ -565,7 +583,7 @@ api.get("/admin/user-lookup", requireAuth, requireMod, async (req, res) => {
     }
 
     // Use Firebase Admin Auth to lookup user by email
-    const userRecord = await admin.auth().getUserByEmail(email.toLowerCase().trim());
+    const userRecord = await getAuth().getUserByEmail(email.toLowerCase().trim());
     
     res.json({
       uid: userRecord.uid,
@@ -733,7 +751,7 @@ exports.deleteUserAccount = functions.https.onCall(async (data, context) => {
 
     // 3. Delete the user's authentication record
     try {
-      await admin.auth().deleteUser(uid);
+      await getAuth().deleteUser(uid);
       functions.logger.info(`Deleted authentication record for user ${uid}`);
     } catch (e) {
       functions.logger.error(
@@ -959,12 +977,11 @@ exports.exchangeAuthToken = functions.https.onCall(async (data, context) => {
 
   try {
     // Verify the ID token issued by the auth subdomain Firebase project.
-    // checkRevoked: false allows freshly-minted tokens to work immediately.
-    const decodedToken = await admin.auth().verifyIdToken(idToken, false);
+    const decodedToken = await getAuth().verifyIdToken(idToken, true);
     const uid = decodedToken.uid;
 
     // Mint a custom token the caller can use to sign into the main domain.
-    const customToken = await admin.auth().createCustomToken(uid);
+    const customToken = await getAuth().createCustomToken(uid);
 
     return { customToken };
   } catch (error) {
@@ -1015,8 +1032,8 @@ async function verifyApiKey(req, res, next) {
 
     // Update last used timestamp
     await apiKeyDoc.ref.update({
-      lastUsed: admin.firestore.FieldValue.serverTimestamp(),
-      requestCount: admin.firestore.FieldValue.increment(1),
+      lastUsed: FieldValue.serverTimestamp(),
+      requestCount: FieldValue.increment(1),
     });
 
     req.userId = userId;
@@ -1057,8 +1074,8 @@ apiApp.post("/playtime", verifyApiKey, async (req, res) => {
 
     await playtimeRef.set(
       {
-        totalPlaytime: admin.firestore.FieldValue.increment(duration),
-        lastPlayed: admin.firestore.FieldValue.serverTimestamp(),
+        totalPlaytime: FieldValue.increment(duration),
+        lastPlayed: FieldValue.serverTimestamp(),
         gameId: gameId,
         userId: userId,
       },
@@ -1133,7 +1150,7 @@ apiApp.get("/leaderboard/:gameId", verifyApiKey, async (req, res) => {
       // Get user display name
       let username = "Anonymous";
       try {
-        const userRecord = await admin.auth().getUser(userId);
+        const userRecord = await getAuth().getUser(userId);
         username = userRecord.displayName || userRecord.email || "Anonymous";
       } catch (e) {
         // User might not exist anymore
@@ -1159,6 +1176,23 @@ apiApp.get("/leaderboard/:gameId", verifyApiKey, async (req, res) => {
 
 exports.playtimeApi = functions.https.onRequest(apiApp);
 
+// Recompute from the comment documents, rather than trusting client totals or
+// applying a delta that could be delivered more than once by Firestore.
+exports.syncCommunityCommentCount = onDocumentWritten(
+  "community_posts/{postId}/comments/{commentId}",
+  async (event) => {
+    if (event.data?.before.exists === event.data?.after.exists) return;
+    const post = db.collection("community_posts").doc(event.params.postId);
+    await db.runTransaction(async (transaction) => {
+      const parent = await transaction.get(post);
+      if (!parent.exists) return;
+      const comments = await transaction.get(post.collection("comments").count());
+      const count = comments.data().count;
+      if (count !== parent.get("commentsCount")) transaction.update(post, { commentsCount: count });
+    });
+  },
+);
+
 // Firestore trigger: Notify user when they get verified (v2 syntax)
 exports.onUserVerified = onDocumentWritten(
   "verified_users/{userId}",
@@ -1181,7 +1215,7 @@ exports.onUserVerified = onDocumentWritten(
           message:
             "Congratulations! You are now a verified developer on GlitchRealm. You can now submit games, access the developer portal, and use the API.",
           read: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
           badgeType: after.badgeType || "developer",
         };
 

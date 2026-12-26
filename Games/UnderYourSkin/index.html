@@ -26,6 +26,16 @@ body {
 	outline: none;
 }
 
+#start-game:not([hidden]) {
+	position: absolute;
+	left: 50%;
+	bottom: 12%;
+	transform: translateX(-50%);
+	z-index: 1;
+	padding: .8rem 1.15rem;
+	font: 700 1rem system-ui, sans-serif;
+}
+
 #status, #status-splash, #status-progress {
 	position: absolute;
 	left: 0;
@@ -105,13 +115,12 @@ body {
 
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<button id="start-game" type="button" hidden>Play Under Your Skin</button>
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
 
 		<script src="index.js"></script>
-		<!-- First-party analytics (consent-gated; game-side heartbeat for playtime) -->
-		<script type="module" src="/js/analytics/index.js"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":12840,"index.wasm":37685705},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
@@ -121,6 +130,7 @@ const engine = new Engine(GODOT_CONFIG);
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
+	const startButton = document.getElementById('start-game');
 
 	let initializing = true;
 	let statusMode = '';
@@ -200,20 +210,25 @@ const engine = new Engine(GODOT_CONFIG);
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
+		setStatusMode('ready');
+		startButton.hidden = false;
+		startButton.addEventListener('click', () => {
+			startButton.hidden = true;
+			setStatusMode('progress');
+			engine.startGame({
+				'onProgress': function (current, total) {
+					if (current > 0 && total > 0) {
+						statusProgress.value = current;
+						statusProgress.max = total;
+					} else {
+						statusProgress.removeAttribute('value');
+						statusProgress.removeAttribute('max');
+					}
+				},
+			}).then(() => {
+				setStatusMode('hidden');
+			}, displayFailureNotice);
+		}, { once: true });
 	}
 }());
 		</script>

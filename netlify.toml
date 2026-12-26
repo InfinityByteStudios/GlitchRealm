@@ -27,6 +27,16 @@
   NETLIFY_AI_GATEWAY_ENABLED = "true"
 
 [functions]
+  # The default "zisi" dependency traversal chokes (EISDIR) on packages with
+  # conditional dual ESM/CJS "exports" maps, such as @netlify/database used by
+  # the game-manage-* functions. esbuild bundles each function into one file
+  # instead of walking node_modules, which avoids that failure mode.
+  node_bundler = "esbuild"
+
+  [functions."submit-game"]
+  # sharp ships a native addon esbuild can't compile into the bundle; keep it
+  # as a real node_modules dependency copied alongside the zipped function.
+  external_node_modules = ["sharp"]
 
   [functions.emails]
   included_files = [
@@ -56,10 +66,10 @@
 [[headers]]
   for = "/assets/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=3600, must-revalidate"
 
 # Thumbnail manifest is regenerated every build, so it must revalidate even
-# though everything else under /assets/ is immutable.
+# though other static assets can be cached for an hour.
 [[headers]]
   for = "/assets/cover-thumbs/manifest.json"
   [headers.values]
@@ -84,16 +94,16 @@
     Cross-Origin-Embedder-Policy = "require-corp"
     Content-Security-Policy = "default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: https://*.firebaseio.com https://*.googleapis.com; frame-src 'self'"
 
-# Fingerprinted by scripts/build/build.mjs (?v=<build id>) — safe to cache forever
+# Legacy callers still use unversioned URLs; let the browser revalidate.
 [[headers]]
   for = "/css/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=3600, must-revalidate"
 
 [[headers]]
   for = "/js/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=3600, must-revalidate"
 
 [[headers]]
   for = "/sw.js"
@@ -206,7 +216,16 @@
 
 [[edge_functions]]
   function = "game-availability"
+  path = "/game-detail.html"
+
+[[edge_functions]]
+  function = "game-availability"
   path = "/assets/game-data/*"
+
+[[headers]]
+  for = "/assets/game-paths.json"
+  [headers.values]
+    Cache-Control = "no-cache"
 
 # Homepage "Newest Game" card and /games grid: games published or unpublished
 # since the last deploy are applied to the baked HTML (same card markup).

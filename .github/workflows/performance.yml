@@ -7,6 +7,25 @@ on:
     branches: [ main ]
 
 jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/firebase/rules/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: backend/firebase/rules/tests/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
   performance:
     runs-on: ubuntu-latest
     steps:
@@ -16,11 +35,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Audit production lockfiles
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm --prefix backend/firebase/functions audit --omit=dev --audit-level=high
+
+      - name: Verify audit regressions
+        run: node --test scripts/checks/test-audit-remediation.mjs
 
       - name: Build site
         run: npm run build

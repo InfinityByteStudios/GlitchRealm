@@ -11,8 +11,8 @@
 /** Community games never shown in the homepage "Newest Game" slot. */
 export const NEWEST_GAME_EXCLUDED_IDS = new Set(['YxnZNN7g1gT0ih5Q1wqo']);
 
-/** Matches the homepage slot heading so the build and the edge can rewrite it. */
-export const NEWEST_HEADING_PATTERN = /<h2 class="section-title" id="newest-game-title">[^<]*<\/h2>/;
+/** Matches the homepage slot heading, including older builds without its ID. */
+export const NEWEST_HEADING_PATTERN = /<h2 class="section-title"(?: id="newest-game-title")?>(?:Newest|Featured) Game<\/h2>/;
 
 /** Heading for the homepage slot: "Featured Game" when the slot shows a featured game. */
 export function newestSlotHeading(featured) {
@@ -99,12 +99,6 @@ export function ageRatingBadge(value) {
 
 export function buildNewestGameCard(game) {
   const cover = escapeAttr(game.cover || '');
-  // Small first candidate of the srcset: used for the placeholder background so
-  // the browser never fetches the 960px cover just for the backdrop.
-  const smallCover = game.coverSrcset ? escapeAttr(String(game.coverSrcset).split(/\s+/)[0]) : cover;
-  const coverStyle = cover
-    ? `style="background-image:url('${smallCover}');background-size:cover;background-position:center;"`
-    : '';
   // The image column is ~45vw on phones and ~400px on desktop, so the 480w
   // thumbnail is enough nearly everywhere (Lighthouse "properly size images").
   const coverSrcset = game.coverSrcset
@@ -118,7 +112,7 @@ export function buildNewestGameCard(game) {
     : '';
 
   return `<div class="featured-card" id="newest-game-card" data-prerendered="1" data-slot="${game.featured === true ? 'featured' : 'newest'}" data-baked-id="${escapeAttr(game.id)}" data-cover-src="${escapeAttr(game.coverImageUrl || '')}" data-detail-path="${escapeAttr(game.detailPath)}">
-                    <div class="featured-image" id="newest-game-image" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}" ${coverStyle}>
+                    <div class="featured-image" id="newest-game-image" data-baked-id="${escapeAttr(game.id)}" data-detail-path="${escapeAttr(game.detailPath)}">
                         <a class="featured-image-link" href="${escapeAttr(game.detailPath)}" aria-label="View ${title} details" style="display:block;position:absolute;inset:0;z-index:1;">
                             ${coverImg}
                             <div class="game-badge new">NEW</div>

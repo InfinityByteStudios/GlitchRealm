@@ -281,7 +281,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 // Load Firestore if needed
                 let f;
-                try { f = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js'); } catch { return ''; }
+                try { f = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'); } catch { return ''; }
                 const db = window.firebaseFirestore || f.getFirestore();
                 const dref = (window.firestoreDoc || f.doc)(db, 'game_submissions', gameId);
                 const snap = await (window.firestoreGetDoc || f.getDoc)(dref);
@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             try {
                                 // Ensure firestore
                                 if (!window.firebaseFirestore || !window.firestoreDoc || !window.firestoreDeleteDoc) {
-                                    const f = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                                    const f = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                                     window.firebaseFirestore = window.firebaseFirestore || f.getFirestore();
                                     window.firestoreDoc = window.firestoreDoc || f.doc;
                                     window.firestoreDeleteDoc = window.firestoreDeleteDoc || f.deleteDoc;
@@ -535,13 +535,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         addDoc = window.firestoreAddDoc;
                         collection = window.firestoreCollection;
                     } else {
-                        const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                        const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                         db = mod.getFirestore();
                         addDoc = mod.addDoc;
                         collection = mod.collection;
                     }
                     // Timestamp may be absent; use Date now if not available
-                    try { Timestamp = (await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js')).Timestamp; } catch(_) { Timestamp = null; }
+                    try { Timestamp = (await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')).Timestamp; } catch(_) { Timestamp = null; }
                 } catch (err) {
                     console.error('Firestore init failed for report:', err);
                     alert('Reporting is unavailable right now.');
@@ -819,8 +819,8 @@ async function initializeAuth() {
         }
         // Attempt to initialize App Check if configured
         try {
-            const { getApp } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js');
-            const { initializeAppCheck, ReCaptchaV3Provider } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app-check.js');
+            const { getApp } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js');
+            const { initializeAppCheck, ReCaptchaV3Provider } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js');
             if (window.GR_APPCHECK_DEBUG) {
                 // Enable debug token mode; Firebase will log the token to console on first run
                 try { self.FIREBASE_APPCHECK_DEBUG_TOKEN = window.GR_APPCHECK_DEBUG === true ? true : String(window.GR_APPCHECK_DEBUG); } catch {}
@@ -842,7 +842,7 @@ async function initializeAuth() {
 
         // The Firebase authentication implementation is retained; only the
         // public sign-in / registration UI has been retired.
-        const { getRedirectResult, signInAnonymously, signOut, onAuthStateChanged, deleteUser } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+        const { getRedirectResult, signInAnonymously, signOut, onAuthStateChanged, deleteUser } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
     
     // Expose deleteUser to global scope for account deletion
     window.deleteUser = deleteUser;
@@ -1059,7 +1059,7 @@ async function initializeAuth() {
             try {
                 const appAuthReady = !!window.firebaseAuth;
                 // Import Firestore SDK (modular)
-                const firestoreMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+                const firestoreMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
                 const { getFirestore, collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, orderBy, addDoc, deleteField } = firestoreMod;
                 // Try to reuse an already initialized app via compat or prior module scripts
                 // Some pages initialize Firestore in page <script type="module"> blocks; expose helpers for reuse
@@ -1984,7 +1984,7 @@ async function showNotificationsPopup() {
     list.innerHTML = '<p style="text-align: center; color: rgba(255,255,255,0.5); padding: 30px;">Loading notifications...</p>';
     
     try {
-        const { collection, query, where, orderBy, getDocs, doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+        const { collection, query, where, orderBy, getDocs, doc, updateDoc } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
         
         const notificationsRef = collection(db, 'notifications');
         const q = query(

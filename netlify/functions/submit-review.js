@@ -11,7 +11,9 @@
 //      direct client writes to `reviews` are disabled in the rules).
 
 import crypto from 'node:crypto';
-import admin from 'firebase-admin';
+import { cert, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createContentFilter } from './lib/content-filter.mjs';
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'shared-sign-in';
@@ -41,9 +43,9 @@ function getAdminDb() {
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
       privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
     };
-    adminApp = admin.initializeApp({ credential: admin.credential.cert(serviceAccount), projectId: FIREBASE_PROJECT_ID });
+    adminApp = initializeApp({ credential: cert(serviceAccount), projectId: FIREBASE_PROJECT_ID });
   }
-  return admin.firestore(adminApp);
+  return getFirestore(adminApp);
 }
 
 function corsHeaders(origin) {
@@ -80,7 +82,7 @@ async function verifyIdToken(idToken) {
   const db = getAdminDb();
   if (db) {
     try {
-      const decoded = await admin.auth(adminApp).verifyIdToken(String(idToken), true);
+      const decoded = await getAuth(adminApp).verifyIdToken(String(idToken), true);
       return { uid: decoded.uid, name: decoded.name || null, email: decoded.email || null, provider: decoded.firebase?.sign_in_provider || 'unknown' };
     } catch (err) {
       return null;
@@ -153,8 +155,8 @@ async function recordRateLimits(db, counters) {
       await ref.set({ lastAt: now, scope: 'user-min-gap' }, { merge: true });
     } else {
       await ref.set({
-        count: admin.firestore.FieldValue.increment(1),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        count: FieldValue.increment(1),
+        updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
     }
   }
@@ -314,7 +316,7 @@ export default async (req, context) => {
     rating,
     comment,
     moderationStatus,
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    timestamp: FieldValue.serverTimestamp(),
     userId: identity.uid,
     userDisplayName: displayName,
     authorPhotoUrl: authorPhotoUrl || 'assets/icons/anonymous.png',

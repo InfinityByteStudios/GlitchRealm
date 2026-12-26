@@ -172,16 +172,16 @@ function handleLogin(e) {
             }
 
             // Import signInWithEmailAndPassword dynamically (Firebase auth helper)
-            const authMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
+            const authMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
             const { signInWithEmailAndPassword, signOut } = authMod;
 
             // Attempt sign-in to establish Firebase auth session
-            await signInWithEmailAndPassword(window.firebaseAuth, email, password);
+            const credentials = await signInWithEmailAndPassword(window.firebaseAuth, email, password);
 
             // Ensure current user is the expected admin
-            const activeUser = window.currentFirebaseUser || (window.firebaseAuth && window.firebaseAuth.currentUser);
-            if (!activeUser || !DEV_UIDS.has(activeUser.uid)) {
-                // Unexpected: sign-in succeeded but user isn't in DEV_UIDS
+            const activeUser = credentials.user;
+            const { claims } = await activeUser.getIdTokenResult(true);
+            if (activeUser.uid !== uidInput || (claims.admin !== true && claims.developer !== true)) {
                 try { await signOut(window.firebaseAuth); } catch(e){}
                 errorEl.textContent = 'Signed in but not authorized as admin.';
                 errorEl.style.display = 'block';
@@ -269,6 +269,7 @@ function setupNavigation() {
     const sectionNames = {
         dashboard: 'Dashboard',
         games: 'Game Submissions',
+        'game-updates': 'Game Update Requests',
         community: 'Community Posts',
         banners: 'Site Banners',
         reports: 'Reports',
@@ -311,6 +312,8 @@ function setupNavigation() {
     // Filters & search
     document.getElementById('games-filter').addEventListener('change', () => loadGames());
     document.getElementById('games-search').addEventListener('input', debounce(() => loadGames(), 300));
+    document.getElementById('game-updates-filter').addEventListener('change', () => loadGameUpdates());
+    document.getElementById('ownership-claims-filter').addEventListener('change', () => loadOwnershipClaims());
     document.getElementById('community-filter').addEventListener('change', () => loadCommunity());
     document.getElementById('community-search').addEventListener('input', debounce(() => loadCommunity(), 300));
     document.getElementById('reports-type-filter').addEventListener('change', () => loadReports());
@@ -346,6 +349,7 @@ function loadSection(name) {
     switch (name) {
         case 'dashboard': loadDashboard(); break;
         case 'games': loadGames(); break;
+        case 'game-updates': loadGameUpdates(); loadOwnershipClaims(); break;
         case 'community': loadCommunity(); break;
         case 'banners': loadBanners(); break;
         case 'reports': loadReports(); break;
@@ -489,10 +493,8 @@ async function loadGames() {
 window.approveGame = async function(id) {
     if (!confirm('Publish this game submission? It will be visible on the Games page.')) return;
     try {
-        await window.firestoreUpdateDoc(docRef('game_submissions', id), {
-            status: 'published',
-            updatedAt: window.firestoreServerTimestamp()
-        });
+        const { getFunctions, httpsCallable } = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-functions.js');
+        await httpsCallable(getFunctions(window.firebaseDb.app), 'moderateSubmission')({ id, action: 'publish' });
         showToast('Game published successfully', 'success');
         loadGames();
         loadDashboard();
@@ -1207,7 +1209,7 @@ document.getElementById('maint-save-btn').addEventListener('click', async () => 
         }
     } else {
         try {
-            const mod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+            const mod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
             payload.expiresAt = mod.deleteField();
         } catch (e) { payload.expiresAt = null; }
     }
@@ -1544,6 +1546,156 @@ document.getElementById('fx-save-btn').addEventListener('click', async () => {
         statusEl.style.color = '#ff4757';
     }
 });
+
+// ================================================================
+// GAME UPDATE REQUESTS ("Manage This Game")
+// ================================================================
+// These talk to Netlify Functions, not Firestore directly, because the
+// verification/update-request state lives in Netlify Database. Every call
+// is authorized with the admin's own Firebase ID token.
+async function adminAuthHeader() {
+    const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const token = await user.getIdToken();
+    return { Authorization: `Bearer ${token}` };
+}
+
+const EDITABLE_GAME_FIELDS = [
+    'title', 'description', 'extendedDescription', 'howToPlay', 'coverImageUrl', 'screenshots',
+    'playUrl', 'gameEmbedUrl', 'trailerUrl', 'tags', 'ageRating', 'badge', 'platformSupport',
+    'controls', 'inGamePurchases', 'inGamePurchaseDetails',
+];
+
+function fieldDiffHtml(original, proposed) {
+    const rows = EDITABLE_GAME_FIELDS
+        .filter((f) => Object.prototype.hasOwnProperty.call(proposed || {}, f))
+        .filter((f) => JSON.stringify(original?.[f] ?? null) !== JSON.stringify(proposed[f]))
+        .map((f) => {
+            const fmt = (v) => Array.isArray(v) ? escapeHTML(v.join(', ') || '—') : escapeHTML(String(v ?? '') || '—');
+            return `<tr><td style="padding:6px 10px;color:#7edcf0;font-weight:700;vertical-align:top;">${escapeHTML(f)}</td>
+                <td style="padding:6px 10px;opacity:.6;max-width:260px;word-break:break-word;">${fmt(original?.[f])}</td>
+                <td style="padding:6px 10px;max-width:260px;word-break:break-word;">${fmt(proposed[f])}</td></tr>`;
+        }).join('');
+    if (!rows) return '<p class="subtle-text">No field-level changes detected.</p>';
+    return `<table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+        <thead><tr><th style="text-align:left;padding:6px 10px;">Field</th><th style="text-align:left;padding:6px 10px;">Original</th><th style="text-align:left;padding:6px 10px;">Proposed</th></tr></thead>
+        <tbody>${rows}</tbody></table>`;
+}
+
+async function loadGameUpdates() {
+    const container = document.getElementById('game-updates-list');
+    const status = document.getElementById('game-updates-filter').value;
+    container.innerHTML = '<div class="loading-placeholder">Loading...</div>';
+    try {
+        const headers = await adminAuthHeader();
+        const res = await fetch(`/.netlify/functions/admin-game-update-requests?status=${encodeURIComponent(status)}`, { headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load');
+        const requests = data.requests || [];
+        if (!requests.length) {
+            container.innerHTML = '<div class="empty-state"><h3>No update requests</h3><p>Nothing in this filter right now.</p></div>';
+            return;
+        }
+        container.innerHTML = requests.map((r) => `
+            <div class="item-card" data-id="${r.id}">
+                <div class="item-card-header">
+                    <span class="item-card-title">${escapeHTML(r.proposed?.title || r.original?.title || 'Untitled')}</span>
+                    <span class="status-badge status-${r.status}">${r.status.replace('_', ' ')}</span>
+                </div>
+                <div class="item-card-meta">
+                    Developer: ${escapeHTML(r.developerEmail)} · Submitted ${formatDate(r.createdAt)}
+                    ${r.decidedAt ? ' · Decided ' + formatDate(r.decidedAt) + (r.decidedBy ? ' by ' + escapeHTML(r.decidedBy) : '') : ''}
+                </div>
+                <details style="margin-top:10px;">
+                    <summary style="cursor:pointer;color:var(--primary-cyan,#00fff9);font-size:.85rem;">Compare original vs. proposed</summary>
+                    <div style="margin-top:10px;overflow-x:auto;">${fieldDiffHtml(r.original, r.proposed)}</div>
+                </details>
+                ${r.adminNote ? `<div class="item-card-desc" style="margin-top:10px;"><strong>Note:</strong> ${escapeHTML(r.adminNote)}</div>` : ''}
+                ${r.status === 'pending' || r.status === 'revisions_requested' ? `
+                <div class="item-card-actions">
+                    <button class="btn-success btn-sm" onclick="decideGameUpdate('${r.id}','approved')">Approve</button>
+                    <button class="btn-warn btn-sm" onclick="decideGameUpdate('${r.id}','revisions_requested')">Request revisions</button>
+                    <button class="btn-danger btn-sm" onclick="decideGameUpdate('${r.id}','rejected')">Reject</button>
+                </div>` : ''}
+            </div>
+        `).join('');
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+window.decideGameUpdate = async function (id, decision) {
+    const labels = { approved: 'approve', rejected: 'reject', revisions_requested: 'send back for revisions' };
+    let note = '';
+    if (decision !== 'approved') {
+        note = prompt(`Note to the developer (shown in their email, optional) before you ${labels[decision]} this request:`) || '';
+    }
+    if (!confirm(`Are you sure you want to ${labels[decision]} this update request?`)) return;
+    try {
+        const headers = { ...(await adminAuthHeader()), 'Content-Type': 'application/json' };
+        const res = await fetch('/.netlify/functions/admin-game-update-requests', {
+            method: 'POST', headers, body: JSON.stringify({ id, decision, note }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed');
+        showToast(`Request ${decision.replace('_', ' ')}`, decision === 'approved' ? 'success' : 'info');
+        loadGameUpdates();
+    } catch (err) {
+        showToast('Failed: ' + err.message, 'error');
+    }
+};
+
+async function loadOwnershipClaims() {
+    const container = document.getElementById('ownership-claims-list');
+    const status = document.getElementById('ownership-claims-filter').value;
+    container.innerHTML = '<div class="loading-placeholder">Loading...</div>';
+    try {
+        const headers = await adminAuthHeader();
+        const res = await fetch(`/.netlify/functions/admin-ownership-claims?status=${encodeURIComponent(status)}`, { headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load');
+        const claims = data.claims || [];
+        if (!claims.length) {
+            container.innerHTML = '<div class="empty-state"><h3>No ownership claims</h3></div>';
+            return;
+        }
+        container.innerHTML = claims.map((c) => `
+            <div class="item-card" data-id="${c.id}">
+                <div class="item-card-header">
+                    <span class="item-card-title">Game ID: ${escapeHTML(c.gameId)}</span>
+                    <span class="status-badge status-${c.status}">${c.status}</span>
+                </div>
+                <div class="item-card-meta">Claimed email: ${escapeHTML(c.claimedEmail)} · ${formatDate(c.createdAt)}</div>
+                ${c.note ? `<div class="item-card-desc">${escapeHTML(c.note)}</div>` : ''}
+                ${c.status === 'pending' ? `
+                <div class="item-card-actions">
+                    <button class="btn-success btn-sm" onclick="decideOwnershipClaim('${c.id}','approved')">Approve (sets developer email)</button>
+                    <button class="btn-danger btn-sm" onclick="decideOwnershipClaim('${c.id}','rejected')">Reject</button>
+                </div>` : ''}
+            </div>
+        `).join('');
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+window.decideOwnershipClaim = async function (id, decision) {
+    if (!confirm(decision === 'approved'
+        ? 'Approve this claim? The claimed email becomes this game\'s developer email.'
+        : 'Reject this ownership claim?')) return;
+    try {
+        const headers = { ...(await adminAuthHeader()), 'Content-Type': 'application/json' };
+        const res = await fetch('/.netlify/functions/admin-ownership-claims', {
+            method: 'POST', headers, body: JSON.stringify({ id, decision }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed');
+        showToast(`Claim ${decision}`, decision === 'approved' ? 'success' : 'info');
+        loadOwnershipClaims();
+    } catch (err) {
+        showToast('Failed: ' + err.message, 'error');
+    }
+};
 
 // ================================================================
 // BOOT

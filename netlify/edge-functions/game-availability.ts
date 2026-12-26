@@ -10,8 +10,8 @@
  * - Public, published games: the page is returned unchanged.
  * - Delisted, draft or unknown ids (Firestore denies or no longer has them): 410,
  *   for the page, the dynamic detail page and the game's snapshot JSON.
- * - Firestore unreachable or slow: the page is returned unchanged; the page's own
- *   script still checks status before it shows any game content.
+ * - Firestore unreachable or slow: only the requested game returns a temporary
+ *   503; browsing the rest of the site still works and the game is not delisted.
  *
  * The neutral page never shows why a game was removed.
  */
@@ -20,23 +20,52 @@ import type { Context } from "@netlify/edge-functions";
 
 import { isPublished } from "../../scripts/lib/game-catalog.mjs";
 import { FEATURED_GAME_IDS } from "../../scripts/lib/game-cards.mjs";
-import { isHtmlResponse, isInternalRequest, rewrittenHeaders } from "../edge-lib/static-html.ts";
 
 const FIRESTORE_DOCUMENT =
   "https://firestore.googleapis.com/v1/projects/shared-sign-in/databases/(default)/documents/game_submissions/";
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
-const BAKED_ID = /window\.__GAME_DETAIL_STATIC__ = \{"id":"([A-Za-z0-9_-]{1,128})"/;
-const FRESH_MS = 60_000;
-const TIMEOUT_MS = 2500;
+const FRESH_MS = 5000;
+const MAP_TTL_MS = 15000;
+const MAX_ENTRIES = 256;
+const TIMEOUT_MS = 1500;
 
 type Access = "public" | "unavailable";
 
 const cache = new Map<string, { access: Access; at: number }>();
+const inFlight = new Map<string, Promise<Access | null>>();
+const pathMaps = new Map<string, { at: number; ids: Map<string, string> }>();
+
+function staticSlug(pathname: string): string | null {
+  try {
+    const match = decodeURIComponent(pathname).match(/^\/(?:game|games)\/([a-z0-9-]+)(?:\/index\.html|\.html|\/)?$/i);
+    return match?.[1].toLowerCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function staticGameId(url: URL, slug: string): Promise<string | undefined> {
+  const cached = pathMaps.get(url.origin);
+  if (cached && Date.now() - cached.at < MAP_TTL_MS) return cached.ids.get(slug);
+  const mapUrl = new URL("/assets/game-paths.json", url.origin);
+  const response = await fetch(mapUrl, { redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) throw new Error("Game route map unavailable");
+  const ids = new Map<string, string>();
+  const entries = await response.json() as Record<string, unknown>;
+  for (const [id, route] of Object.entries(entries)) {
+    if (!ID_PATTERN.test(id) || typeof route !== "string") continue;
+    const key = staticSlug(route);
+    if (key) ids.set(key, id);
+  }
+  if (pathMaps.size >= 8) pathMaps.clear();
+  pathMaps.set(url.origin, { at: Date.now(), ids });
+  return ids.get(slug);
+}
 
 /**
  * Anonymous read of the document. Firestore rules return 403 for anything that
  * is not published, including missing documents, so 403 and 404 both mean
- * "unavailable". Any other failure is unknown and returns null (fail open).
+ * "unavailable". Any other failure is unknown and yields a temporary outage.
  */
 async function accessFor(id: string): Promise<Access | null> {
   // In-house games (CodeRunner, ByteSurge, NeuroCore) are defined in code and
@@ -46,6 +75,15 @@ async function accessFor(id: string): Promise<Access | null> {
   const hit = cache.get(id);
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.access;
 
+  const pending = inFlight.get(id);
+  if (pending) return pending;
+  if (inFlight.size >= MAX_ENTRIES) return null;
+  const lookup = lookupAccess(id).finally(() => inFlight.delete(id));
+  inFlight.set(id, lookup);
+  return lookup;
+}
+
+async function lookupAccess(id: string): Promise<Access | null> {
   let result: Access | null = null;
   try {
     const response = await fetch(FIRESTORE_DOCUMENT + encodeURIComponent(id), {
@@ -61,7 +99,10 @@ async function accessFor(id: string): Promise<Access | null> {
     result = null;
   }
 
-  if (result) cache.set(id, { access: result, at: Date.now() });
+  if (result) {
+    if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value!);
+    cache.set(id, { access: result, at: Date.now() });
+  }
   return result;
 }
 
@@ -88,7 +129,7 @@ function unavailableResponse(): Response {
     status: 410,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=60",
+      "cache-control": "no-store",
       "x-robots-tag": "noindex",
       "x-glitchrealm-render": "unavailable",
     },
@@ -96,45 +137,49 @@ function unavailableResponse(): Response {
 }
 
 export default async (request: Request, context: Context) => {
-  if (request.method !== "GET" || isInternalRequest(request)) return;
-
+  if (request.method !== "GET" && request.method !== "HEAD") return;
   const url = new URL(request.url);
-
-  // Game snapshot the detail page fetches first: /assets/game-data/<id>.json.
-  // It is only rebuilt on deploy, so a delisted game's snapshot must be blocked here.
-  if (url.pathname.startsWith("/assets/game-data/")) {
-    const file = url.pathname.slice("/assets/game-data/".length);
-    const id = file.endsWith(".json") ? file.slice(0, -".json".length) : "";
-    if (!ID_PATTERN.test(id)) return;
-    if ((await accessFor(id)) === "unavailable") {
-      return new Response("{}", {
-        status: 410,
-        headers: {
-          "content-type": "application/json; charset=utf-8",
-          "cache-control": "no-store",
-          "x-robots-tag": "noindex",
-        },
-      });
+  const snapshot = /^\/assets\/game-data\//i.test(url.pathname);
+  const slug = staticSlug(url.pathname);
+  let id = "";
+  if (snapshot) {
+    id = url.pathname.match(/^\/assets\/game-data\/([A-Za-z0-9_-]+)\.json$/)?.[1] ?? "";
+    if (!ID_PATTERN.test(id)) return new Response(null, { status: 404 });
+  } else if (/^\/game-detail(?:\.html)?\/?$/i.test(url.pathname)) {
+    id = url.searchParams.get("id") ?? "";
+  } else if (slug && slug !== "url-tester") {
+    try {
+      id = await staticGameId(url, slug) ?? "";
+    } catch {
+      return temporarilyUnavailable();
     }
-    return;
+    if (!id) {
+      const response = await context.next();
+      // Keep legitimate redirects and 404 pages, but don't serve an HTML
+      // artifact that isn't represented in the inventory for this deploy.
+      if (!response.ok) return response;
+      return new Response("Game not found", { status: 404, headers: { "cache-control": "no-store" } });
+    }
   }
-
-  // Dynamic detail page: the id is in the query string.
-  if (url.pathname === "/game-detail") {
-    const id = url.searchParams.get("id") || "";
-    if (!ID_PATTERN.test(id)) return;
-    if ((await accessFor(id)) === "unavailable") return unavailableResponse();
-    return;
+  if (!ID_PATTERN.test(id)) return;
+  const access = await accessFor(id);
+  if (access === null) return temporarilyUnavailable();
+  if (access === "unavailable") {
+    if (!snapshot) return unavailableResponse();
+    return Response.json({}, { status: 410, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
   }
-
-  // Baked static game pages: the id is embedded in the page's hydration data.
+  // Stream the origin response and never let a cached public copy skip the
+  // takedown check on the next request.
   const response = await context.next();
-  if (!isHtmlResponse(response)) return response;
-
-  const html = await response.text();
-  const id = (html.match(BAKED_ID) || [])[1] || "";
-  if (ID_PATTERN.test(id) && (await accessFor(id)) === "unavailable") {
-    return unavailableResponse();
-  }
-  return new Response(html, { status: response.status, headers: rewrittenHeaders(response, false) });
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "no-store");
+  headers.set("netlify-cdn-cache-control", "no-store");
+  return new Response(response.body, { status: response.status, headers });
 };
+
+function temporarilyUnavailable() {
+  return new Response("Game availability could not be checked. Please try again shortly.", {
+    status: 503,
+    headers: { "cache-control": "no-store", "retry-after": "10" },
+  });
+}

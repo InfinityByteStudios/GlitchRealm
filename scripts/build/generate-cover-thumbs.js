@@ -51,7 +51,13 @@ function hashUrl(url) {
 }
 
 function isSupabaseCover(url) {
-  return typeof url === 'string' && /^https:\/\/[^/]+\/storage\/v1\/object\/public\//.test(url);
+  try {
+    const target = new URL(url);
+    return target.origin === 'https://hkogcnxmrrkxggwcrqyh.supabase.co' &&
+      !target.username && !target.password && target.pathname.startsWith('/storage/v1/object/public/game-covers/');
+  } catch {
+    return false;
+  }
 }
 
 async function fetchPublishedCoverUrls(limit = 200) {
@@ -105,16 +111,28 @@ function loadManifest() {
 
 async function fetchImage(url) {
   const resp = await fetch(url, {
-    redirect: 'follow',
+    redirect: 'error',
     signal: AbortSignal.timeout(25000),
     headers: { Accept: 'image/webp,image/png,image/jpeg,image/*' },
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const length = Number(resp.headers.get('content-length') || 0);
-  if (length > MAX_SOURCE_BYTES) throw new Error(`cover too large (${length} bytes)`);
-  const buffer = Buffer.from(await resp.arrayBuffer());
-  if (buffer.length > MAX_SOURCE_BYTES) throw new Error(`cover too large (${buffer.length} bytes)`);
-  return buffer;
+  const type = (resp.headers.get('content-type') || '').split(';')[0];
+  if (!resp.body || !['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'].includes(type)) {
+    await resp.body?.cancel();
+    throw new Error('unsupported cover image type');
+  }
+  if (Number(resp.headers.get('content-length') || 0) > MAX_SOURCE_BYTES) {
+    await resp.body.cancel();
+    throw new Error('cover too large');
+  }
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of resp.body) {
+    total += chunk.byteLength;
+    if (total > MAX_SOURCE_BYTES) throw new Error('cover too large');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, total);
 }
 
 async function processCover(url, entry) {

@@ -19,6 +19,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { trailerEmbedUrl } from '../../js/game-markdown.mjs';
 
 import {
   ORIGIN,
@@ -459,6 +460,18 @@ function renderGamePage(template, game, games, options = {}) {
   );
 
   // --- hero -------------------------------------------------------------
+  const coverUrl = escapeAttr(game.cover || '');
+  const coverSizes = '(max-width: 900px) calc(100vw - 40px), 360px';
+  const responsiveCover = game.coverSrcset
+    ? ` srcset="${escapeAttr(game.coverSrcset)}" sizes="${coverSizes}"`
+    : '';
+  if (game.cover?.startsWith('/') && !game.cover.startsWith('//')) {
+    const responsivePreload = game.coverSrcset
+      ? ` imagesrcset="${escapeAttr(game.coverSrcset)}" imagesizes="${coverSizes}"`
+      : '';
+    html = html.replace('</head>',
+      `<link rel="preload" as="image" href="${coverUrl}"${responsivePreload} fetchpriority="high"></head>`);
+  }
   html = replaceOnce(
     html,
     '<h1 id="gameTitle" itemprop="name">Game Title</h1>',
@@ -468,7 +481,7 @@ function renderGamePage(template, game, games, options = {}) {
   html = replaceOnce(
     html,
     '<img id="gameCover" src="" alt="Game Cover" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">',
-    `<img id="gameCover" src="${escapeAttr(game.cover)}" alt="${escapeAttr(game.title)} cover art" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">`,
+    `<img id="gameCover" src="${coverUrl}"${responsiveCover} alt="${escapeAttr(game.title)} cover art" itemprop="image" width="560" height="315" loading="eager" fetchpriority="high">`,
     'game cover'
   );
   html = replaceOnce(
@@ -529,12 +542,27 @@ function renderGamePage(template, game, games, options = {}) {
 
   // --- long-form content ------------------------------------------------
   const extended = renderMarkdown(game.extendedDescription);
+  const trailer = trailerEmbedUrl(game.trailerUrl);
   if (extended) {
     html = replaceOnce(
       html,
       '<div id="extendedDescription"></div>',
       `<div id="extendedDescription">${extended}</div>`,
       'extended description'
+    );
+  }
+  if (trailer) {
+    html = replaceOnce(
+      html,
+      '<div id="trailerFeature" class="trailer-feature" style="display:none;">',
+      '<div id="trailerFeature" class="trailer-feature">',
+      'trailer feature'
+    );
+    html = replaceOnce(
+      html,
+      '<div id="trailerContainer" class="trailer-container"></div>',
+      `<div id="trailerContainer" class="trailer-container"><a class="play-btn" data-load-trailer href="${escapeAttr(trailer)}">Watch trailer</a></div>`,
+      'trailer container'
     );
   }
 

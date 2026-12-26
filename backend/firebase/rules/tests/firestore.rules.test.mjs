@@ -27,6 +27,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -40,7 +41,7 @@ let env;
 
 before(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'glitchrealm-rules-test',
+    projectId: 'demo-glitchrealm-rules',
     firestore: { rules: readFileSync(RULES_FILE, 'utf8') },
   });
 });
@@ -84,6 +85,70 @@ const asOther = () => env.authenticatedContext(OTHER).firestore();
 const asAdmin = () => env.authenticatedContext(ADMIN, { admin: true }).firestore();
 
 const ref = (db, id) => doc(db, 'game_submissions', id);
+
+describe('community authorization', () => {
+  const post = (overrides = {}) => ({
+    title: 'Example post', body: 'Example text', userId: OWNER, status: 'published',
+    createdAt: Timestamp.now(), updatedAt: Timestamp.now(), likesCount: 0, commentsCount: 0,
+    ...overrides,
+  });
+
+  it('binds authorship and hides draft comments', async () => {
+    const owner = asOwner();
+    const ownerPost = doc(owner, 'community_posts/draft');
+    const comment = (db) => doc(db, 'community_posts/draft/comments/example');
+    await assertSucceeds(setDoc(ownerPost, post({ status: 'draft' })));
+    await assertFails(setDoc(doc(asOther(), 'community_posts/example'), post()));
+    await assertFails(updateDoc(ownerPost, { userId: OTHER }));
+    await assertSucceeds(setDoc(comment(owner), { userId: OWNER, body: 'Reply', createdAt: Timestamp.now() }));
+    await assertFails(getDoc(comment(anon())));
+    await assertFails(getDoc(comment(asOther())));
+    await assertSucceeds(getDoc(comment(owner)));
+  });
+
+  it('allows a vote only when the vote and its count change together', async () => {
+    await assertSucceeds(setDoc(doc(asOwner(), 'community_posts/voting'), post()));
+    const voter = asOther();
+    const parent = doc(voter, 'community_posts/voting');
+    const vote = doc(voter, 'community_posts/voting/likes', OTHER);
+    const value = { userId: OTHER, createdAt: Timestamp.now() };
+    await assertFails(setDoc(vote, value));
+    await assertFails(updateDoc(parent, { likesCount: 1 }));
+    const up = writeBatch(voter);
+    up.set(vote, value);
+    up.update(parent, { likesCount: 1 });
+    await assertSucceeds(up.commit());
+    const down = writeBatch(voter);
+    down.delete(vote);
+    down.update(parent, { likesCount: 0 });
+    await assertSucceeds(down.commit());
+  });
+
+  it('reserves notifications for server-side writes', async () => {
+    const data = { userId: OWNER, title: 'Update', message: 'Status changed', read: false };
+    await assertFails(setDoc(doc(asOther(), 'notifications/example'), data));
+    await assertFails(setDoc(doc(asAdmin(), 'notifications/example'), data));
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'notifications/example'), data);
+    });
+    await assertSucceeds(getDoc(doc(asOwner(), 'notifications/example')));
+  });
+
+  it('requires moderator review for changes to published play URLs', async () => {
+    await seed({ released: game() });
+    const playUrl = 'https://example.org/updated';
+    await assertFails(updateDoc(ref(asOwner(), 'released'), { playUrl }));
+    await assertSucceeds(updateDoc(ref(asAdmin(), 'released'), { playUrl }));
+  });
+
+  it('keeps contact and moderation fields separate when publishing', async () => {
+    await seed({ pending: game({ status: 'draft' }) });
+    const pending = ref(asAdmin(), 'pending');
+    await assertFails(updateDoc(pending, { status: 'published', internalNotes: 'private memo' }));
+    await assertFails(updateDoc(pending, { status: 'published', ownerUsername: 'account@example.org' }));
+    await assertSucceeds(updateDoc(pending, { status: 'published', developerEmail: 'studio@example.org' }));
+  });
+});
 
 describe('anonymous reads', () => {
   beforeEach(async () => {

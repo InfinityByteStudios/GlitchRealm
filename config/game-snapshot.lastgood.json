@@ -1,6 +1,188 @@
 {
- "generatedAt": "2026-12-18T05:47:43.413Z",
+ "generatedAt": "2026-12-26T18:48:09.021Z",
  "games": [
+  {
+   "id": "1oQSxyIhl66gei8lafvj",
+   "title": "Shadow Party: Puzzle Escape",
+   "description": "Make a bridge out of shade. Drag the sun, ride a passing dog’s shadow and launch yourself between rooftops. Play 15 puzzles free with a mouse or a touchscreen.",
+   "extendedDescription": "The door is just across the street. You can walk there only if you stay in the shade. Stretch a shadow until it touches the next one, or toss a ball and let a passing dog carry your path along with it.\n\nPlay 10 Sun Dodge! stages and 5 Escape stages free on desktop or mobile. The game works with a mouse or touchscreen. Share a puzzle to let a friend play it free in a browser, even when it comes from the paid set.\n\n**Recorded on iPhone 15**\n\nhttps://shadow.tapponi.com/press/gameplay.mp4\n\n[Download for iPhone and iPad](https://apps.apple.com/us/app/shadow-party-puzzle-escape/id6850093110) for the optional one-time unlock of all 90 puzzles.\n\nCreated by TapPoni.",
+   "howToPlay": "- **Sun Dodge!** Drag the sun with your mouse or finger until the shadows form a continuous path. Click or tap the door to cross.\n- **Escape** Pull back, aim and release. Collect three cinema tickets and reach the exit by landing in shade.\n- **Hints** Click or tap the light bulb to pause and get a clue.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1798043301532_poster.jpg",
+   "playUrl": "https://shadow.tapponi.com/",
+   "gameEmbedUrl": "https://shadow.tapponi.com/",
+   "screenshots": [
+    "https://shadow.tapponi.com/press/ride.jpg",
+    "https://shadow.tapponi.com/press/rooftops.jpg",
+    "https://shadow.tapponi.com/press/challenge.jpg"
+   ],
+   "tags": [
+    "puzzle",
+    "physics",
+    "casual"
+   ],
+   "badge": "new",
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-23T16:28:24.189Z",
+   "updatedAt": "2026-12-23T16:31:24.549Z",
+   "ageRating": "unrated",
+   "inGamePurchases": "yes",
+   "inGamePurchaseDetails": "The web demo offers 15 levels without payment. On iPhone and iPad, a single optional in-app purchase unlocks all 90 stages. No subscriptions or ads.",
+   "coverThumbUrl": "/assets/cover-thumbs/8df17bc678d48b3d-960.webp"
+  },
+  {
+   "id": "Ce3uTAM2kWuMGDztADfQ",
+   "title": "Bodega Catch",
+   "description": "Catch the falling groceries in this fast, casual arcade game by NOFUNNYSHXT (nofunnyarcade.com). Free to play with no in-game purchases. AI-assisted creation disclosed.",
+   "extendedDescription": "Bodega Catch is a casual arcade catching game: move your basket to catch the falling groceries and rack up your score before time runs out.\n\nCreated by NOFUNNYSHXT — more at nofunnyarcade.com. Free to play, with no in-game purchases. AI-assisted creation disclosed. Submitted for a free, non-exclusive listing.",
+   "howToPlay": "Move the basket left and right to catch falling groceries.\n\n- Desktop: move with the mouse or the left/right arrow keys.\n- Mobile: drag with your finger.\n\nCatch as many groceries as you can to build your score.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1798000383871_cover.jpeg",
+   "playUrl": "https://bodega-catch.pages.dev/",
+   "tags": [
+    "arcade",
+    "catching",
+    "casual"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-23T04:33:06.643Z",
+   "updatedAt": "2026-12-23T05:59:22.576Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/83e28eeb866dcd5c-960.webp"
+  },
+  {
+   "id": "JEBz8LQBKkTu4XsUlRyS",
+   "title": "Stratum Protocol",
+   "description": "Run a shop in a shared economy. Set prices, buy from other players and decide when to start making your own goods. Production continues while you’re away.",
+   "extendedDescription": "The last phone in your shop just sold. Your supplier has raised prices. Do you buy from another city and pay for freight, or build a factory of your own? In Stratum Protocol, other players run the companies on the other side of those deals. Start with one business, hire staff and set your prices. Expand into manufacturing, ship goods between cities or invest in other companies. Production and trade continue while you’re away. The open alpha is free to play in your browser with an account. Purchases are optional.",
+   "howToPlay": "Create a free account and open your first business. Use a mouse or touchscreen to choose products, compare suppliers and set prices. Check the delivery cost before ordering from another city. When a product sells out, decide whether to restock, raise the price or start making it yourself. Your business keeps running between visits.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1797995306678_cover.png",
+   "playUrl": "https://sgame.to/sign-in?utm_source=glitchrealm&utm_medium=referral&utm_campaign=directories",
+   "screenshots": [
+    "https://sgame.to/press/v1/screenshots/retail.png",
+    "https://sgame.to/press/v1/screenshots/factory.png",
+    "https://sgame.to/press/v1/screenshots/routes.png",
+    "https://sgame.to/press/v1/screenshots/city.png",
+    "https://sgame.to/press/v1/screenshots/stocks.png",
+    "https://sgame.to/press/v1/screenshots/alliance.png"
+   ],
+   "tags": [
+    "business",
+    "simulation",
+    "multiplayer"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-23T03:08:27.311Z",
+   "updatedAt": "2026-12-23T03:12:07.320Z",
+   "ageRating": "unrated",
+   "inGamePurchases": "yes",
+   "inGamePurchaseDetails": "The open alpha is free to play in your browser with an account. Purchases are optional.",
+   "coverThumbUrl": "/assets/cover-thumbs/5c3f09579c20873a-960.webp"
+  },
+  {
+   "id": "iWUg94vX5rB9ZA3i2Y3c",
+   "title": "Game Gacha 3D Claw Machine",
+   "description": "Line up a 3D arcade claw and try to carry a plush to the chute. Can you collect all 21 before they slip away? Play for free with unlimited tries.",
+   "extendedDescription": "A free 3D claw machine by [게임가챠](https://gamegacha.com/).\n\nLook for a plush with a clear path to the chute. The claw swings as it returns, and a toy that looks secure can fall back into the pile. Try another angle or go for a different plush that the last attempt uncovered.\n\nThere are 21 different plush toys. Open the collection book to see what you have caught in this session. You can play on desktop or mobile without coins, downloads or a sign-in. Reloading starts a new collection.",
+   "howToPlay": "1. Use the arrow keys, WASD, or drag the joystick with a mouse or finger to move the claw.\n2. Tap the cube to check your aim from the side.\n3. Press Space or tap DROP. The claw grabs automatically and carries its catch toward the chute.\n4. A plush that lands in the chute goes into your collection. If it slips away, line up another try.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1797995297756_unlimited-en.png",
+   "playUrl": "https://gamegacha.com/embedded/claw-machine/?lang=en&partner=glitchrealm",
+   "screenshots": [
+    "https://gamegacha.com/embedded/claw-machine/ready-en.png",
+    "https://gamegacha.com/embedded/claw-machine/unlimited-en.png"
+   ],
+   "tags": [
+    "arcade",
+    "simulation",
+    "physics"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-23T03:08:20.168Z",
+   "updatedAt": "2026-12-23T03:12:32.663Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/475f6b1e0e7ca438-960.webp"
+  },
+  {
+   "id": "viX8plqTVgZ6w8MMjib5",
+   "title": "Terraday",
+   "description": "Name a mystery country from its shape or use distance clues to zero in on the answer. A new country arrives at midnight UTC, with short practice puzzles available between rounds.",
+   "howToPlay": "Open today’s country puzzle. Look at the outline, then type or select a country and submit your guess. Use the distance feedback to refine the next guess.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1797872929411_share.2f8ee57bad.png",
+   "playUrl": "https://terraday.io/",
+   "tags": [
+    "geography",
+    "maps",
+    "daily puzzle"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-21T17:08:49.897Z",
+   "updatedAt": "2026-12-23T03:12:19.987Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/2624c1d9f36f4e56-960.webp"
+  },
+  {
+   "id": "mFLvgUifea185WYkYr7L",
+   "title": "MyKrillion Practice",
+   "description": "Try a seven-question sprint drawn from 60 original trivia prompts. Find a less obvious correct answer in 25 seconds to earn more depth points in this independent browser game.",
+   "howToPlay": "Expand the compact practice player and select Start practice. Type one answer for each prompt, then select Lock in before the timer runs out. Try to maximize your total depth over seven prompts.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1797872924090_practice-cover.44d6916f30.jpg",
+   "playUrl": "https://mykrillion.com/krillion-practice",
+   "tags": [
+    "trivia",
+    "quiz",
+    "timed"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-21T17:08:44.836Z",
+   "updatedAt": "2026-12-23T03:12:25.669Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/59a7525a814e21dc-960.webp"
+  },
+  {
+   "id": "gt5IboW1TteuRWiCxZKQ",
+   "title": "Miner's Crisis",
+   "description": "Escape a zombie-infested mine, hunt a monster disguised as a teammate, or summon your own horde in Team Deathmatch. Play this free first-person shooter with friends or bots. Desktop browsers only.",
+   "extendedDescription": "## Who’s the Ancient?\nOne of twelve players is a monster hiding among the crew. Watch security cameras, investigate sabotage and decide who to trust. A surviving thrall can inherit the Ancient’s powers.\n\n## Zombies\nFollow Richard on Easy, gather keys and reach the forest before the countdown ends.\n\nhttps://youtu.be/L02Ty0raN68\n\n## Team Deathmatch\nPick a suit and earn killstreak rewards like drones and monster reinforcements. Try Chaos TDM for the full reward list, or fight for the last spot standing in Battle Royale.\n\nContains stylized blood, gunfire and horror themes.",
+   "howToPlay": "Open the game on a desktop computer. Choose a mode and deploy solo with bots or host a multiplayer lobby. Use WASD to move, the mouse to look, left click to fire, R to reload, Shift to sprint and E to interact. Start with the tutorial to try the suits. In Zombies, choose Easy and follow the yellow markers.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1797872920845_cover.webp",
+   "playUrl": "https://leonardtreman.com/miners-crisis/",
+   "trailerUrl": "https://youtu.be/4-iRKPsjJ9s",
+   "tags": [
+    "fps",
+    "multiplayer",
+    "social deduction"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-21T17:08:41.481Z",
+   "updatedAt": "2026-12-23T03:12:29.341Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/061103ba4f58222c-960.webp"
+  },
+  {
+   "id": "MqHKtCaW3f8euA8ZOpYi",
+   "title": "Puzzle Snip! — Block Puzzle Torture 3D",
+   "description": "Free 3D block-puzzle game in your browser — no download. Pieces cannot be rotated; use a limited number of straight cuts along grid seams, fill the tray, then discard every leftover piece to clear the stage.",
+   "extendedDescription": "Puzzle Snip! is a free 3D toybox block-puzzle game that runs in the browser with no download. Pieces cannot be rotated, each level allows a limited number of straight cuts along grid seams, and filling the tray only unlocks the bin — you must discard every leftover piece to clear the stage. It includes a 100-level campaign from 4x4 to 7x7 boards, daily boards, and a custom level maker, with progress saved locally in the browser.",
+   "howToPlay": "Pieces cannot be rotated. Each level allows a limited number of straight cuts along grid seams. Fill the tray to unlock the bin, then discard every leftover piece to clear the stage.",
+   "coverImageUrl": "https://hkogcnxmrrkxggwcrqyh.supabase.co/storage/v1/object/public/game-covers/external/1797872914529_og-cover.png",
+   "playUrl": "https://block-puzzle-torture.me/",
+   "tags": [
+    "puzzle",
+    "3d",
+    "block-puzzle"
+   ],
+   "status": "published",
+   "ownerId": "external",
+   "createdAt": "2026-12-21T17:08:37.381Z",
+   "updatedAt": "2026-12-23T03:12:09.723Z",
+   "ageRating": "unrated",
+   "coverThumbUrl": "/assets/cover-thumbs/481748e88e21e6bf-960.webp"
+  },
   {
    "id": "zgJJf5Gor5pCqs0IevIC",
    "title": "The Little Offcuts",

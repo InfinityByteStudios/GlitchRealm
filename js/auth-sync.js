@@ -3,7 +3,7 @@
  * Syncs authentication state with main GlitchRealm site and auth.glitchrealm.ca
  */
 
-import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 const auth = getAuth(window.firebaseApp);
 

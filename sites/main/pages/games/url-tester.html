@@ -57,7 +57,6 @@
       var input = document.getElementById('testerUrl');
       var result = document.getElementById('testerResult');
       var holder = document.getElementById('testerPlayer');
-      var run = 0;
 
       function say(state, text) {
         result.dataset.state = state;
@@ -78,24 +77,13 @@
           say('bad', 'Enter a full https:// address with a public domain, for example https://example.com/game/.');
           return;
         }
-        var current = ++run;
-        say('idle', 'Checking ' + url.hostname + '...');
+        say('unknown', 'Try the player below. If the site does not appear, open the game in a new tab.');
 
         // A fresh element each time, so the player mounts again for the new URL.
         var root = document.createElement('div');
         root.id = 'testerPlayer';
         holder.replaceWith(root);
         holder = root;
-
-        fetch('/.netlify/functions/url-embed-check?url=' + encodeURIComponent(url.href))
-          .then(function (response) { return response.ok ? response.json() : { embeddable: null }; })
-          .catch(function () { return { embeddable: null }; })
-          .then(function (data) {
-            if (current !== run) return;
-            if (data.embeddable === true) say('ok', 'Allows embedding: ' + url.hostname + ' accepts being shown inside GlitchRealm.');
-            else if (data.embeddable === false) say('bad', 'Blocked: ' + url.hostname + ' refuses to be shown inside another site, so the player cannot display it. Use "Open game in a new tab".');
-            else say('unknown', 'Could not tell whether ' + url.hostname + ' allows embedding. Try the player below.');
-          });
 
         if (window.GRPlayer) {
           window.GRPlayer.mount(root, {
