@@ -1375,6 +1375,49 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator { cursor: pointe
 .db-false { color: var(--error); font-family: var(--font-mono); font-size: 0.78rem; }
 .db-obj   { color: var(--text-3); font-family: var(--font-mono); font-size: 0.78rem; }
 
+/* Developer emails table */
+.devemails-table td { white-space: normal; }
+.devemails-table .devemails-game {
+    font-weight: 500;
+    color: var(--text);
+    max-width: 280px;
+}
+.devemails-table .devemails-owner {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: var(--text-3);
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+}
+.devemails-table .devemails-id {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--accent);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.devemails-table .devemails-id:hover { text-decoration: underline; }
+.devemails-table .devemails-email {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+.devemails-table .devemails-also {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-3);
+    margin-top: 3px;
+}
+.devemails-table .devemails-missing { color: var(--text-3); font-style: italic; }
+.devemails-table .devemails-source {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-3);
+}
+
 /* ================================================================
    MODAL
    ================================================================ */
@@ -1967,7 +2010,7 @@ button:disabled,
 }
 
 /* Catalog cards: thumbnail | details | actions */
-.catalog-count-line { margin: -6px 0 14px; }
+.count-line { margin: -6px 0 14px; }
 .catalog-card {
     grid-template-columns: 96px minmax(0, 1fr) auto;
     column-gap: 20px;

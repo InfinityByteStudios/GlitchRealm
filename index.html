@@ -314,6 +314,11 @@
                     <span class="nav-text">Game Submissions</span>
                     <span class="nav-count" id="nav-count-games" hidden></span>
                 </button>
+                <button class="nav-item" data-section="developer-emails">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 6l8 6 8-6"/></svg>
+                    <span class="nav-text">Developer Emails</span>
+                    <span class="nav-count" id="nav-count-dev-emails" hidden></span>
+                </button>
                 <button class="nav-item" data-section="catalog">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
                     <span class="nav-text">Live Catalog</span>
@@ -512,13 +517,42 @@
                             <option value="all">All</option>
                             <option value="draft" selected>Draft (pending)</option>
                             <option value="published">Published</option>
+                            <option value="delisted">Delisted</option>
                         </select>
                     </div>
                     <div class="search-group">
-                        <input type="search" id="games-search" placeholder="Search by title, description or owner…" aria-label="Search games">
+                        <input type="search" id="games-search" placeholder="Search by title, description, owner, email or ID…" aria-label="Search games">
                     </div>
                 </div>
                 <div id="games-list" class="items-grid"><div class="loading-placeholder">Loading…</div></div>
+            </section>
+
+            <!-- Section: Developer Emails -->
+            <section id="sec-developer-emails" class="content-section">
+                <div class="section-controls">
+                    <div class="filter-group">
+                        <label for="devemails-status">Game status</label>
+                        <select id="devemails-status">
+                            <option value="all" selected>All</option>
+                            <option value="draft">Draft (pending)</option>
+                            <option value="published">Published</option>
+                            <option value="delisted">Delisted</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="devemails-contact">Contact</label>
+                        <select id="devemails-contact">
+                            <option value="all" selected>All submissions</option>
+                            <option value="with">With a developer email</option>
+                            <option value="without">Missing a developer email</option>
+                        </select>
+                    </div>
+                    <div class="search-group">
+                        <input type="search" id="devemails-search" placeholder="Search by game, email or submission ID…" aria-label="Search developer emails">
+                    </div>
+                </div>
+                <p class="subtle-text count-line" id="devemails-count"></p>
+                <div id="devemails-list" class="items-grid"><div class="loading-placeholder">Loading…</div></div>
             </section>
 
             <!-- Section: Live Game Catalog -->
@@ -560,7 +594,7 @@
                         <input type="search" id="catalog-search" placeholder="Search by title, description or owner…" aria-label="Search the catalog">
                     </div>
                 </div>
-                <p class="subtle-text catalog-count-line" id="catalog-count"></p>
+                <p class="subtle-text count-line" id="catalog-count"></p>
                 <div id="catalog-list" class="items-grid catalog-list"><div class="loading-placeholder">Loading…</div></div>
 
                 <!-- Edit a live game -->

@@ -393,6 +393,7 @@ function setupNavigation() {
     const sectionNames = {
         dashboard: 'Dashboard',
         games: 'Game Submissions',
+        'developer-emails': 'Developer Emails',
         catalog: 'Live Game Catalog',
         news: 'News Articles',
         community: 'Community Posts',
@@ -411,6 +412,7 @@ function setupNavigation() {
     const sectionDescs = {
         dashboard: 'A quick look at what needs your attention.',
         games: 'Review, publish and manage submitted games.',
+        'developer-emails': 'Every submission with its developer contact address, game status and submission ID.',
         catalog: 'Edit live games, tags, age ratings and featured status. Delist or unpublish with a reason.',
         news: 'Publish, unpublish and edit news articles.',
         community: 'Moderate, pin and edit community posts.',
@@ -484,6 +486,9 @@ function setupNavigation() {
     // Filters & search
     document.getElementById('games-filter').addEventListener('change', () => loadGames());
     document.getElementById('games-search').addEventListener('input', debounce(() => loadGames(), 300));
+    document.getElementById('devemails-status').addEventListener('change', () => loadDeveloperEmails());
+    document.getElementById('devemails-contact').addEventListener('change', () => loadDeveloperEmails());
+    document.getElementById('devemails-search').addEventListener('input', debounce(() => loadDeveloperEmails(), 300));
     document.getElementById('news-filter').addEventListener('change', () => loadNews());
     document.getElementById('news-search').addEventListener('input', debounce(() => loadNews(), 300));
     document.getElementById('community-filter').addEventListener('change', () => loadCommunity());
@@ -543,6 +548,7 @@ function loadSection(name) {
     switch (name) {
         case 'dashboard': loadDashboard(); break;
         case 'games': loadGames(); break;
+        case 'developer-emails': loadDeveloperEmails(); break;
         case 'catalog': loadCatalog(); break;
         case 'audit': loadAudit(true); break;
         case 'news': loadNews(); break;
@@ -586,12 +592,15 @@ async function loadDashboard() {
 
         // Pending games
         const pendingGames = [];
+        let developerEmails = 0;
         gamesSnap.forEach(d => {
             const data = d.data();
             if (data.status === 'draft') pendingGames.push({ id: d.id, ...data });
+            if (developerEmailDetails(data).email) developerEmails++;
         });
 
         setNavCount('nav-count-games', pendingGames.length);
+        setNavCount('nav-count-dev-emails', developerEmails);
         setNavCount('nav-count-reports', totalReports);
 
         const pendingEl = document.getElementById('dash-pending-games');
@@ -639,6 +648,64 @@ function setNavCount(id, count) {
 // ================================================================
 // GAME SUBMISSIONS
 // ================================================================
+// The status field on a submission document. The raw value drives the filter
+// and the badge colour, the label is what staff read.
+const SUBMISSION_STATUS_LABELS = {
+    draft: 'Pending review',
+    published: 'Published',
+    delisted: 'Delisted'
+};
+
+function submissionStatus(g) {
+    const value = String(g?.status || '').trim() || 'draft';
+    return { value, label: SUBMISSION_STATUS_LABELS[value] || value };
+}
+
+// A submission carries the developer's contact address. Current submissions
+// store it in developerEmail; older ones kept it in contactEmail. Where an
+// owner put an address straight into the owner name, that counts too.
+const DEVELOPER_EMAIL_FIELDS = [
+    { field: 'developerEmail', label: 'Developer email' },
+    { field: 'contactEmail', label: 'Legacy contact field' }
+];
+const OWNER_NAME_FIELDS = [
+    { field: 'ownerUsername', label: 'Owner name' },
+    { field: 'ownerId', label: 'Owner ID' }
+];
+// An address hiding inside a name: someone@domain.tld
+const EMAIL_LIKE_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+
+function emailFromOwnerName(g) {
+    for (const { field, label } of OWNER_NAME_FIELDS) {
+        const raw = String(g?.[field] ?? '').trim();
+        if (!raw) continue;
+        const match = raw.match(EMAIL_LIKE_PATTERN);
+        if (match) return { email: match[0], source: label };
+    }
+    return null;
+}
+
+// The developer's contact address for a submission, and where it came from.
+function developerEmailDetails(g) {
+    let fromField = null;
+    for (const { field, label } of DEVELOPER_EMAIL_FIELDS) {
+        const value = String(g?.[field] ?? '').trim();
+        if (value) {
+            fromField = { email: value, source: label };
+            break;
+        }
+    }
+
+    const fromOwner = emailFromOwnerName(g);
+    const primary = fromField || fromOwner;
+
+    return {
+        email: primary ? primary.email : '',
+        source: primary ? primary.source : 'Not found',
+        alsoInOwner: fromField && fromOwner && fromOwner.email !== fromField.email ? fromOwner.email : ''
+    };
+}
+
 async function loadGames() {
     const container = document.getElementById('games-list');
     const filter = document.getElementById('games-filter').value;
@@ -660,7 +727,9 @@ async function loadGames() {
             items = items.filter(g =>
                 (g.title || '').toLowerCase().includes(search) ||
                 (g.description || '').toLowerCase().includes(search) ||
-                (g.ownerId || '').toLowerCase().includes(search)
+                (g.ownerId || '').toLowerCase().includes(search) ||
+                (g.id || '').toLowerCase().includes(search) ||
+                developerEmailDetails(g).email.toLowerCase().includes(search)
             );
         }
 
@@ -672,10 +741,10 @@ async function loadGames() {
         container.innerHTML = items.map(g => {
             gameTitles.set(g.id, g.title || g.id);
             return `
-            <div class="item-card" data-id="${g.id}">
+            <div class="item-card" data-id="${escapeAttr(g.id)}">
                 <div class="item-card-header">
-                    <span class="item-card-title">${escapeHTML(g.title)}</span>
-                    <span class="status-badge status-${g.status || 'draft'}">${g.status || 'draft'}</span>
+                    <span class="item-card-title">${escapeHTML(g.title || 'Untitled')}</span>
+                    <span class="status-badge status-${escapeAttr(submissionStatus(g).value)}">${escapeHTML(submissionStatus(g).label)}</span>
                 </div>
                 <div class="item-card-desc">${escapeHTML(g.description || '')}</div>
                 <div class="item-card-meta">
@@ -734,6 +803,94 @@ window.unpublishGame = async function(id) {
         showToast('Failed: ' + err.message, 'error');
     }
 };
+
+// ================================================================
+// DEVELOPER EMAILS
+// Every submission with the contact address of its developer, the game's
+// status and the submission ID, so addresses can be tracked in one place.
+// ================================================================
+async function loadDeveloperEmails() {
+    const container = document.getElementById('devemails-list');
+    const countEl = document.getElementById('devemails-count');
+    const statusFilter = document.getElementById('devemails-status').value;
+    const contactFilter = document.getElementById('devemails-contact').value;
+    const search = document.getElementById('devemails-search').value.toLowerCase().trim();
+
+    container.innerHTML = '<div class="loading-placeholder">Loading...</div>';
+
+    try {
+        const snap = await window.firestoreGetDocs(col('game_submissions'));
+        const rows = [];
+        snap.forEach(d => {
+            const g = { id: d.id, ...d.data() };
+            rows.push({
+                id: g.id,
+                title: g.title || 'Untitled',
+                owner: g.ownerUsername || g.ownerId || 'Unknown',
+                status: submissionStatus(g),
+                contact: developerEmailDetails(g)
+            });
+        });
+
+        const withEmail = rows.filter(r => r.contact.email);
+        const fromOwnerName = rows.filter(r => r.contact.source === 'Owner name' || r.contact.source === 'Owner ID');
+        const missing = rows.length - withEmail.length;
+
+        let items = rows;
+        if (statusFilter !== 'all') items = items.filter(r => r.status.value === statusFilter);
+        if (contactFilter === 'with') items = items.filter(r => r.contact.email);
+        else if (contactFilter === 'without') items = items.filter(r => !r.contact.email);
+        if (search) {
+            items = items.filter(r =>
+                r.title.toLowerCase().includes(search) ||
+                r.id.toLowerCase().includes(search) ||
+                String(r.owner).toLowerCase().includes(search) ||
+                r.contact.email.toLowerCase().includes(search)
+            );
+        }
+
+        if (countEl) {
+            countEl.textContent = rows.length
+                ? `${rows.length} submission${rows.length === 1 ? '' : 's'} · ${withEmail.length} with a developer email · ${fromOwnerName.length} found in the owner name · ${missing} missing`
+                : '';
+        }
+
+        if (items.length === 0) {
+            container.innerHTML = '<div class="empty-state"><h3>No submissions found</h3><p>Try changing your filters</p></div>';
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="db-table-wrap">
+                <table class="db-table devemails-table">
+                    <thead>
+                        <tr>
+                            <th>Game</th>
+                            <th>Game status</th>
+                            <th>Submission ID</th>
+                            <th>Developer email</th>
+                            <th>Email source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${items.map(r => `
+                            <tr>
+                                <td class="devemails-game">${escapeHTML(r.title)}<span class="devemails-owner">${escapeHTML(r.owner)}</span></td>
+                                <td><span class="status-badge status-${escapeAttr(r.status.value)}">${escapeHTML(r.status.label)}</span></td>
+                                <td class="devemails-id" title="${escapeAttr(r.id)}" onclick="editDoc('game_submissions','${r.id}')">${escapeHTML(r.id)}</td>
+                                <td class="devemails-email">${r.contact.email
+                                    ? `<a class="inline-link" href="mailto:${escapeAttr(r.contact.email)}">${escapeHTML(r.contact.email)}</a>${r.contact.alsoInOwner ? `<span class="devemails-also">Also listed as owner: ${escapeHTML(r.contact.alsoInOwner)}</span>` : ''}`
+                                    : '<span class="devemails-missing">Not provided</span>'}</td>
+                                <td class="devemails-source">${escapeHTML(r.contact.source)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
 
 // ================================================================
 // NEWS ARTICLES  
