@@ -336,7 +336,6 @@
       next.title = game.title;
       next.setAttribute('sandbox', gameSandbox(frameUrl));
       next.setAttribute('allow', ALLOW);
-      next.setAttribute('allowfullscreen', '');
       next.referrerPolicy = 'strict-origin-when-cross-origin';
 
       var check = checkEmbeddable();

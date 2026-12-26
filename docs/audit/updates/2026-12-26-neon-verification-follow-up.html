@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Game-management Neon verification follow-up — 2026-12-26</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f4fa;
+      --surface: #fff;
+      --ink: #191f36;
+      --muted: #505872;
+      --line: #cdd2e3;
+      --accent: #4b3b87;
+      --mast: #21284c;
+      --accent-light: #e8e1ff;
+      --hot: #963827;
+      --warn: #795014;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+      --display: "Avenir Next", "Century Gothic", system-ui, sans-serif;
+      font: 16px/1.65 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .shell { width: min(100% - 2 * clamp(1rem, 4vw, 3rem), 76rem); margin-inline: auto; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: .25em; }
+    [id] { scroll-margin-top: 1.25rem; }
+    .skip-link { position: absolute; top: .65rem; left: .65rem; z-index: 1; padding: .45rem .75rem; background: var(--surface); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+    h1, h2, h3, p, ul, ol { margin: 0; }
+    p + p { margin-top: .85em; }
+    .masthead {
+      color: #f8f6ff;
+      background: var(--mast);
+      border-bottom: 1px solid #7f74ac;
+    }
+    .masthead .shell { padding-block: .95rem clamp(1.5rem, 4vw, 3.6rem); }
+    .masthead-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem 1.5rem; padding-bottom: .85rem; border-bottom: 1px solid #a7a5ca66; }
+    .brand { display: block; width: 3rem; height: 3rem; object-fit: contain; }
+    .masthead-bar time { color: #d7daf2; font-size: .82rem; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, .76fr); gap: clamp(1.7rem, 5vw, 5rem); align-items: center; padding-top: clamp(1.45rem, 5vw, 4rem); }
+    .classification { color: #ddd6ff; font-size: .86rem; }
+    .status-badge { display: inline-block; margin-bottom: .45rem; padding: .15rem .55rem; border: 1px solid #a8a1cf; border-radius: .25rem; color: #f8f6ff; font-size: .76rem; font-weight: 650; }
+    h1 { max-width: 16ch; font: 700 clamp(2.15rem, 4.9vw, 4.6rem)/1.02 var(--display); letter-spacing: -.05em; margin-block: .17em .35em; }
+    .baseline { max-width: 60ch; color: #e2e4f8; font-size: .8rem; }
+    .release { min-width: 0; background: var(--accent-light); color: var(--ink); padding: clamp(.9rem, 2.2vw, 1.55rem); border-top: .28rem solid #a492ea; }
+    .release h2 { font-size: clamp(1.23rem, 2.2vw, 1.75rem); margin-bottom: .45rem; }
+    .release p { font-size: .92rem; }
+    .layout { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 5rem); padding-block: clamp(1.6rem, 4vw, 3.5rem); align-items: start; }
+    .contents { position: sticky; top: 1.5rem; }
+    .contents p { color: var(--muted); font-size: .82rem; font-weight: 700; margin-bottom: .5rem; }
+    .contents a { display: block; width: fit-content; font-size: .9rem; padding-block: .44rem; color: var(--ink); }
+    .contents .register { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid var(--line); color: var(--accent); }
+    main { min-width: 0; }
+    section + section { margin-top: clamp(2.6rem, 5vw, 4.3rem); }
+    h2 { font: 700 clamp(1.8rem, 3.3vw, 2.65rem)/1.13 var(--display); letter-spacing: -.035em; margin-bottom: .9rem; }
+    h3 { font: 700 clamp(1.12rem, 2vw, 1.4rem)/1.3 var(--display); letter-spacing: -.018em; }
+    .meta { color: var(--muted); }
+    section > p, .finding p, .remediation-list { max-width: 76ch; }
+    .snapshot { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; padding-block: .65rem; margin-bottom: 1.15rem; border-block: 1px solid var(--line); font-size: .88rem; }
+    .finding { --lane: 7rem; --gutter: 1rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+    .finding h3 { display: grid; grid-template-columns: var(--lane) minmax(0, 1fr); gap: var(--gutter); align-items: baseline; }
+    .finding p { margin-left: calc(var(--lane) + var(--gutter)); }
+    .finding .meta { font-size: .84rem; margin-block: .4rem .85rem; }
+    .finding p:last-child { color: var(--muted); font-size: .83rem; }
+    .finding-id { display: block; width: fit-content; font: 700 .74rem/1.4 var(--mono); white-space: nowrap; color: var(--accent); padding: .14rem .32rem; border-left: 2px solid currentColor; }
+    .p0 { color: var(--hot); background: #fae8e2; }
+    .p1 { color: var(--warn); background: #fbefdb; }
+    .finding:target { outline: 2px solid var(--accent); outline-offset: .4rem; }
+    .table-wrap { overflow-x: auto; margin-block: .9rem 1.1rem; border: 1px solid var(--line); background: var(--surface); }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; line-height: 1.5; }
+    th, td { padding: .66rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: #e9e9f7; color: #35345c; font-size: .77rem; white-space: nowrap; }
+    tbody th { font-weight: 620; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #f7f7fd; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .over-budget { color: var(--hot); font-weight: 700; }
+    code { overflow-wrap: anywhere; font: .9em var(--mono); }
+    .remediation-list { margin-left: 1rem; padding-left: 1rem; }
+    .remediation-list li { padding: .7rem .2rem; }
+    .remediation-list li + li { border-top: 1px solid var(--line); }
+    .remediation-list li::marker { color: var(--accent); font-weight: 750; }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; font-size: .84rem; }
+    @media (max-width: 55rem) {
+      .layout { display: block; }
+      .contents { position: static; display: flex; flex-wrap: wrap; gap: .1rem 1rem; border-bottom: 1px solid var(--line); padding-bottom: .8rem; margin-bottom: 1.35rem; }
+      .contents p { flex: 0 0 100%; margin-bottom: 0; }
+      .contents .register { margin: 0; border: 0; padding-block: .44rem; }
+    }
+    @media (max-width: 40rem) {
+      .hero { grid-template-columns: 1fr; }
+      .finding h3 { display: block; }
+      .finding-id { margin-bottom: .4rem; }
+      .finding p { margin-left: 0; }
+      th, td { padding-inline: .55rem; }
+    }
+    @media print {
+      body { background: #fff; font-size: 10pt; }
+      .shell { width: 100%; }
+      .masthead { color: var(--ink); background: none; border-bottom: 2px solid var(--accent); }
+      .masthead .shell { padding-block: 0 .8rem; }
+      .masthead-bar { border-color: var(--line); }
+      .masthead-bar time, .classification, .baseline { color: var(--muted); }
+      .status-badge { color: var(--ink); }
+      .hero { display: block; padding-top: .85rem; }
+      .release { margin-top: .85rem; padding: .6rem .8rem; background: none; border: 1px solid var(--line); }
+      h1 { max-width: none; font-size: 32pt; }
+      .layout { display: block; padding-block: 1rem; }
+      .contents, .skip-link { display: none; }
+      .table-wrap { overflow: visible; }
+      .finding, .release, .snapshot, tr { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#summary">Skip to report</a>
+<header class="masthead">
+  <div class="shell">
+    <div class="masthead-bar">
+      <img class="brand" src="../../../assets/Favicon%20and%20Icons/web-app-manifest-512x512.png" alt="GlitchRealm" width="512" height="512">
+      <time datetime="2026-12-26">26 Dec 2026 (UTC)</time>
+    </div>
+    <div class="hero">
+      <div>
+        <span class="status-badge">Awaiting production deploy</span>
+        <p class="classification">Game-management verification · Neon Postgres</p>
+        <h1>Neon verification update</h1>
+        <p class="baseline">Baseline: main at <code>2bacee13b4e657a01e9c53f71ec79be44d085cc9</code>, plus a dirty local checkout. Review model: GPT 6 Luna.</p>
+      </div>
+      <div class="release" role="region" aria-labelledby="release-heading">
+        <h2 id="release-heading">Release recommendation</h2>
+        <p>The Neon database schema and connection path are verified. The updated Netlify handler has not been deployed, so the reported production verification failure is not yet confirmed fixed. Deploy and exercise the flow in a preview before relying on it in production.</p>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="shell layout">
+  <nav class="contents" aria-label="Report sections">
+    <p>On this page</p>
+    <a href="#summary">Summary</a>
+    <a href="#security">Security</a>
+    <a href="#performance">Performance</a>
+    <a href="#verification">Verification</a>
+    <a href="#remediation">Remediation plan</a>
+    <a class="register" href="README.md">Audit register and format</a>
+  </nav>
+  <main>
+    <section id="summary">
+      <h2>Summary</h2>
+      <nav class="snapshot" aria-label="Follow-up at a glance">
+        <a href="#verification">Neon database connected</a>
+        <a href="#verification">Netlify deployment pending</a>
+        <a href="#remediation">End-to-end email flow unverified</a>
+      </nav>
+      <p>This is a bounded follow-up to the developer ownership-verification failure, not a new whole-site security or performance audit. The storage helper now uses Neon through <code>DATABASE_URL</code>; the six-table game-management schema has been applied to the production Neon branch. Firestore remains the source of game submission records.</p>
+      <p><strong>Deployment status:</strong> Netlify production Functions still need a deploy to run the new handler. The Neon health Function being live does not update the separate Netlify site or its Functions.</p>
+      <p>The original <a href="./2026-12-25-security-performance.html">security and performance audit</a> remains the source of its prior findings and rollout checklist. This follow-up adds no new finding IDs.</p>
+    </section>
+
+    <section id="security">
+      <h2>Security</h2>
+      <p>No new security assessment was performed beyond the changed storage path and existing verification handler. The handler retains the same response for matching and non-matching emails, and only sends a code on a match. The database connection string must remain server-side; it is not exposed by the static client.</p>
+      <p class="meta"><strong>Evidence:</strong> <a href="../../../netlify/functions/lib/game-manage-db.js">game-manage-db.js:5-15</a>, <a href="../../../netlify/functions/game-manage-start-verification.js">game-manage-start-verification.js:30-32, 89-107</a>, <a href="../../../netlify/database/migrations/20261226190000_create-game-management/migration.sql">migration.sql:1-4</a>.</p>
+    </section>
+
+    <section id="performance">
+      <h2>Performance</h2>
+      <p>No latency, throughput, or user-facing performance measurements were taken for this change. The serverless Neon driver is used by the existing Netlify Functions; there is no client-side database connection.</p>
+      <p class="meta"><strong>Evidence:</strong> <a href="../../../package.json">package.json:30-35</a>, <a href="../../../netlify/functions/lib/game-manage-db.js">game-manage-db.js:5-15</a>.</p>
+    </section>
+
+    <section id="verification">
+      <h2>Verification</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Verification results">
+        <table aria-label="Verification results">
+          <thead><tr><th scope="col">Check</th><th scope="col">Result and limits</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Static build</th><td><code>npm run build</code> passed, including repository static checks.</td></tr>
+            <tr><th scope="row">Netlify Function bundle</th><td><code>netlify functions:build --src netlify/functions --functions /tmp/glitchrealm-functions-build</code> passed.</td></tr>
+            <tr><th scope="row">Neon health Function</th><td>Production GET returned <code>{"ok":true,"database":"connected"}</code>; POST returned HTTP 405. This verifies Neon connectivity, not the Netlify verification endpoint.</td></tr>
+            <tr><th scope="row">Database helper</th><td>All six required game-management tables exist. Smoke tests exercised rate limiting, verification request insert/update/consume, and audit event reads/writes. Temporary test rows were cleaned up.</td></tr>
+            <tr><th scope="row">Netlify Dev</th><td>Did not start because integration port 3999 was already occupied. The existing listener was left untouched.</td></tr>
+            <tr><th scope="row">Email flow</th><td>No real verification email was sent. Matching-email end-to-end behavior, Firebase Admin credentials in the deployed Function, and Resend delivery remain unverified.</td></tr>
+            <tr><th scope="row">Production deployment</th><td>The updated Netlify handler is not deployed; production continues to use the previous implementation.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="remediation">
+      <h2>Remediation plan</h2>
+      <ol class="remediation-list">
+        <li><strong>Before rollout — deployment owner:</strong> Deploy the Netlify Functions with the configured server-side <code>DATABASE_URL</code>.</li>
+        <li><strong>Preview — app and backend owners:</strong> Test a mismatched email without sending mail and confirm the generic response and expected database writes.</li>
+        <li><strong>Controlled email check — backend owner:</strong> Verify Firebase Admin and Resend configuration. Send to a real developer address only with authorization.</li>
+        <li><strong>After deployment — release owner:</strong> Check fresh production Function logs and confirm a successful matching-email flow before closing the original report's deployment follow-up.</li>
+      </ol>
+    </section>
+
+    <footer class="meta"><a href="README.md">Audit register and format</a> · Findings are a dated snapshot. Reuse existing IDs in follow-up reports.</footer>
+  </main>
+</div>
+</body>
+</html>

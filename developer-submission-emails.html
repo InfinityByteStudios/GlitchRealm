@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-store">
+  <title>Submission developer emails</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #171717;
+      background: #fff;
+    }
+
+    body {
+      max-width: 1000px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    h1 { margin-bottom: 8px; }
+    #status { min-height: 1.5em; }
+    button {
+      padding: 10px 16px;
+      border: 1px solid #777;
+      border-radius: 4px;
+      background: #f5f5f5;
+      color: #171717;
+      cursor: pointer;
+    }
+    button:disabled { cursor: not-allowed; opacity: .6; }
+    form { display: grid; gap: 10px; max-width: 380px; margin: 20px 0; }
+    input {
+      padding: 10px;
+      border: 1px solid #999;
+      border-radius: 4px;
+      background: #fff;
+      color: #171717;
+      font: inherit;
+    }
+    .table-wrap { overflow-x: auto; margin-top: 20px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px; border: 1px solid #ddd; overflow-wrap: anywhere; }
+    th { background: #f3f3f3; }
+  </style>
+  <script type="module" src="/js/firebase-core.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Submission developer emails</h1>
+    <p>This page is for authorized GlitchRealm developers and administrators.</p>
+    <p id="status" role="status" aria-live="polite">Connecting to Firebase…</p>
+    <form id="login-form">
+      <label for="login-email">Developer email</label>
+      <input id="login-email" name="email" type="email" autocomplete="username" required>
+      <label for="login-password">Firebase password</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <button id="sign-in" type="submit" disabled>Sign in</button>
+    </form>
+    <button id="sign-out" type="button" hidden>Sign out</button>
+    <button id="load-emails" type="button" disabled>Load submission emails</button>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Developer email</th>
+            <th scope="col">Game</th>
+            <th scope="col">Status</th>
+            <th scope="col">Submission ID</th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+  </main>
+  <script type="module">
+    import {
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+    import {
+      documentId,
+      limit,
+      orderBy,
+      query,
+      startAfter
+    } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+    const status = document.getElementById('status');
+    const button = document.getElementById('load-emails');
+    const loginForm = document.getElementById('login-form');
+    const signInButton = document.getElementById('sign-in');
+    const signOutButton = document.getElementById('sign-out');
+    const emailInput = document.getElementById('login-email');
+    const passwordInput = document.getElementById('login-password');
+    const results = document.getElementById('results');
+    let signedInUser = null;
+
+    try {
+      await window.firebaseReady;
+      if (!window.firebaseAuth || !window.firebaseFirestore) {
+        throw new Error('Firebase did not initialize.');
+      }
+
+      signInButton.disabled = false;
+      onAuthStateChanged(window.firebaseAuth, (user) => {
+        signedInUser = user && !user.isAnonymous ? user : null;
+        button.disabled = !signedInUser;
+        loginForm.hidden = !!signedInUser;
+        signOutButton.hidden = !signedInUser;
+        status.textContent = signedInUser
+          ? 'Signed in. Firestore will verify that this account can read all submissions.'
+          : 'Sign in with an authorized developer or administrator account.';
+      }, (error) => {
+        console.error('Could not read Firebase authentication state:', error);
+        status.textContent = 'Could not verify sign-in status. Reload the page and try again.';
+      });
+    } catch (error) {
+      console.error('Could not initialize Firebase:', error);
+      status.textContent = 'Could not connect to Firebase. Reload the page and try again.';
+    }
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      signInButton.disabled = true;
+      status.textContent = 'Signing in…';
+
+      try {
+        await signInWithEmailAndPassword(
+          window.firebaseAuth,
+          emailInput.value.trim(),
+          passwordInput.value
+        );
+        passwordInput.value = '';
+        status.textContent = 'Signed in. Firestore will verify that this account can read all submissions.';
+      } catch (error) {
+        console.error('Firebase email/password sign-in failed:', error);
+        if (error?.code === 'auth/operation-not-allowed') {
+          status.textContent = 'Email/password sign-in is not enabled for this Firebase project.';
+        } else if (error?.code === 'auth/invalid-credential') {
+          status.textContent = 'The email or password was not accepted.';
+        } else {
+          status.textContent = `Sign-in failed (${error?.code || 'unknown'}). Check the account and Firebase Auth setup.`;
+        }
+      } finally {
+        signInButton.disabled = false;
+      }
+    });
+
+    signOutButton.addEventListener('click', async () => {
+      signOutButton.disabled = true;
+      try {
+        await signOut(window.firebaseAuth);
+        results.replaceChildren();
+        status.textContent = 'Signed out.';
+      } catch (error) {
+        console.error('Firebase sign-out failed:', error);
+        status.textContent = `Sign-out failed (${error?.code || 'unknown'}).`;
+      } finally {
+        signOutButton.disabled = false;
+      }
+    });
+
+    button.addEventListener('click', async () => {
+      if (!signedInUser) return;
+
+      button.disabled = true;
+      results.replaceChildren();
+      status.textContent = 'Loading submission emails…';
+
+      try {
+        const collectionRef = window.firestoreCollection(window.firebaseFirestore, 'game_submissions');
+        const documents = [];
+        let lastDocument = null;
+
+        while (true) {
+          const constraints = [orderBy(documentId()), limit(500)];
+          if (lastDocument) constraints.push(startAfter(lastDocument));
+
+          const page = await window.firestoreGetDocs(query(collectionRef, ...constraints));
+          documents.push(...page.docs);
+          if (page.size < 500) break;
+          lastDocument = page.docs[page.docs.length - 1];
+        }
+
+        const submissions = documents
+          .map((document) => ({ id: document.id, ...document.data() }))
+          .filter((submission) => typeof submission.developerEmail === 'string' && submission.developerEmail.trim())
+          .sort((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+
+        for (const submission of submissions) {
+          const row = document.createElement('tr');
+          for (const value of [
+            submission.developerEmail,
+            submission.title || '',
+            submission.status || '',
+            submission.id
+          ]) {
+            const cell = document.createElement('td');
+            cell.textContent = value;
+            row.append(cell);
+          }
+          results.append(row);
+        }
+
+        status.textContent = `Loaded ${submissions.length} submission${submissions.length === 1 ? '' : 's'} with a developer email.`;
+      } catch (error) {
+        console.error('Could not load submission emails:', error);
+        status.textContent = error?.code === 'permission-denied'
+          ? 'Access denied. Firestore only allows authorized developers or administrators to read all submissions.'
+          : 'Could not load submission emails. Check the browser console and try again.';
+      } finally {
+        button.disabled = !signedInUser;
+      }
+    });
+  </script>
+</body>
+</html>

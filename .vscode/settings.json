@@ -7,5 +7,5 @@
   "deno.unstable": true,
   "deno.importMap": ".netlify/edge-functions-import-map.json",
   "deno.path": "/Users/hassan/Library/Preferences/netlify/deno-cli/deno",
-  "livePreview.defaultPreviewPath": "/docs/audits/2026-12-25-security-performance.html"
+  "livePreview.defaultPreviewPath": "/docs/audit/updates/2026-12-26-neon-verification-follow-up.html"
 }

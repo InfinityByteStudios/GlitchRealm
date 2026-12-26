@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>GlitchRealm security and performance audit — 2026-12-25</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f4fa;
+      --surface: #fff;
+      --ink: #191f36;
+      --muted: #505872;
+      --line: #cdd2e3;
+      --accent: #4b3b87;
+      --mast: #21284c;
+      --accent-light: #e8e1ff;
+      --hot: #963827;
+      --warn: #795014;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+      --display: "Avenir Next", "Century Gothic", system-ui, sans-serif;
+      font: 16px/1.65 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .shell { width: min(100% - 2 * clamp(1rem, 4vw, 3rem), 76rem); margin-inline: auto; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: .25em; }
+    [id] { scroll-margin-top: 1.25rem; }
+    .skip-link { position: absolute; top: .65rem; left: .65rem; z-index: 1; padding: .45rem .75rem; background: var(--surface); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+    h1, h2, h3, p, ul, ol { margin: 0; }
+    p + p { margin-top: .85em; }
+    .masthead {
+      color: #f8f6ff;
+      background: var(--mast);
+      border-bottom: 1px solid #7f74ac;
+    }
+    .masthead .shell { padding-block: .95rem clamp(1.5rem, 4vw, 3.6rem); }
+    .masthead-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem 1.5rem; padding-bottom: .85rem; border-bottom: 1px solid #a7a5ca66; }
+    .brand { display: block; width: 3rem; height: 3rem; object-fit: contain; }
+    .masthead-bar time { color: #d7daf2; font-size: .82rem; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, .76fr); gap: clamp(1.7rem, 5vw, 5rem); align-items: center; padding-top: clamp(1.45rem, 5vw, 4rem); }
+    .classification { color: #ddd6ff; font-size: .86rem; }
+    .status-badge { display: inline-block; margin-bottom: .45rem; padding: .15rem .55rem; border: 1px solid #a8a1cf; border-radius: .25rem; color: #f8f6ff; font-size: .76rem; font-weight: 650; }
+    h1 { max-width: 16ch; font: 700 clamp(2.15rem, 4.9vw, 4.6rem)/1.02 var(--display); letter-spacing: -.05em; margin-block: .17em .35em; }
+    .baseline { max-width: 60ch; color: #e2e4f8; font-size: .8rem; }
+    .release { min-width: 0; background: var(--accent-light); color: var(--ink); padding: clamp(.9rem, 2.2vw, 1.55rem); border-top: .28rem solid #a492ea; }
+    .release h2 { font-size: clamp(1.23rem, 2.2vw, 1.75rem); margin-bottom: .45rem; }
+    .release p { font-size: .92rem; }
+    .layout { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 5rem); padding-block: clamp(1.6rem, 4vw, 3.5rem); align-items: start; }
+    .contents { position: sticky; top: 1.5rem; }
+    .contents p { color: var(--muted); font-size: .82rem; font-weight: 700; margin-bottom: .5rem; }
+    .contents a { display: block; width: fit-content; font-size: .9rem; padding-block: .44rem; color: var(--ink); }
+    .contents .register { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid var(--line); color: var(--accent); }
+    main { min-width: 0; }
+    section + section { margin-top: clamp(2.6rem, 5vw, 4.3rem); }
+    h2 { font: 700 clamp(1.8rem, 3.3vw, 2.65rem)/1.13 var(--display); letter-spacing: -.035em; margin-bottom: .9rem; }
+    h3 { font: 700 clamp(1.12rem, 2vw, 1.4rem)/1.3 var(--display); letter-spacing: -.018em; }
+    .meta { color: var(--muted); }
+    section > p, .finding p, .remediation-list { max-width: 76ch; }
+    .snapshot { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; padding-block: .65rem; margin-bottom: 1.15rem; border-block: 1px solid var(--line); font-size: .88rem; }
+    .finding { --lane: 7rem; --gutter: 1rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+    .finding h3 { display: grid; grid-template-columns: var(--lane) minmax(0, 1fr); gap: var(--gutter); align-items: baseline; }
+    .finding p { margin-left: calc(var(--lane) + var(--gutter)); }
+    .finding .meta { font-size: .84rem; margin-block: .4rem .85rem; }
+    .finding p:last-child { color: var(--muted); font-size: .83rem; }
+    .finding-id { display: block; width: fit-content; font: 700 .74rem/1.4 var(--mono); white-space: nowrap; color: var(--accent); padding: .14rem .32rem; border-left: 2px solid currentColor; }
+    .p0 { color: var(--hot); background: #fae8e2; }
+    .p1 { color: var(--warn); background: #fbefdb; }
+    .finding:target { outline: 2px solid var(--accent); outline-offset: .4rem; }
+    .table-wrap { overflow-x: auto; margin-block: .9rem 1.1rem; border: 1px solid var(--line); background: var(--surface); }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; line-height: 1.5; }
+    th, td { padding: .66rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: #e9e9f7; color: #35345c; font-size: .77rem; white-space: nowrap; }
+    tbody th { font-weight: 620; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #f7f7fd; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .over-budget { color: var(--hot); font-weight: 700; }
+    code { overflow-wrap: anywhere; font: .9em var(--mono); }
+    .remediation-list { margin-left: 1rem; padding-left: 1rem; }
+    .remediation-list li { padding: .7rem .2rem; }
+    .remediation-list li + li { border-top: 1px solid var(--line); }
+    .remediation-list li::marker { color: var(--accent); font-weight: 750; }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; font-size: .84rem; }
+    @media (max-width: 55rem) {
+      .layout { display: block; }
+      .contents { position: static; display: flex; flex-wrap: wrap; gap: .1rem 1rem; border-bottom: 1px solid var(--line); padding-bottom: .8rem; margin-bottom: 1.35rem; }
+      .contents p { flex: 0 0 100%; margin-bottom: 0; }
+      .contents .register { margin: 0; border: 0; padding-block: .44rem; }
+    }
+    @media (max-width: 40rem) {
+      .hero { grid-template-columns: 1fr; }
+      .finding h3 { display: block; }
+      .finding-id { margin-bottom: .4rem; }
+      .finding p { margin-left: 0; }
+      th, td { padding-inline: .55rem; }
+    }
+    @media print {
+      body { background: #fff; font-size: 10pt; }
+      .shell { width: 100%; }
+      .masthead { color: var(--ink); background: none; border-bottom: 2px solid var(--accent); }
+      .masthead .shell { padding-block: 0 .8rem; }
+      .masthead-bar { border-color: var(--line); }
+      .masthead-bar time, .classification, .baseline { color: var(--muted); }
+      .status-badge { color: var(--ink); }
+      .hero { display: block; padding-top: .85rem; }
+      .release { margin-top: .85rem; padding: .6rem .8rem; background: none; border: 1px solid var(--line); }
+      h1 { max-width: none; font-size: 32pt; }
+      .layout { display: block; padding-block: 1rem; }
+      .contents, .skip-link { display: none; }
+      .table-wrap { overflow: visible; }
+      .finding, .release, .snapshot, tr { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#summary">Skip to report</a>
+<header class="masthead">
+  <div class="shell">
+    <div class="masthead-bar">
+      <img class="brand" src="../../../assets/Favicon%20and%20Icons/web-app-manifest-512x512.png" alt="GlitchRealm" width="512" height="512">
+      <time datetime="2026-12-25">25 Dec 2026 (UTC)</time>
+    </div>
+    <div class="hero">
+      <div>
+        <span class="status-badge">Completed</span>
+        <p class="classification">Codebase remediation · Deployment verification pending</p>
+        <h1>Security and performance audit</h1>
+        <p class="baseline">Baseline: main at <code>1457d46513530e5dd6541cded7726183b6552f62</code>, plus local checkout changes. Review model: GPT‑6.2 Sol.</p>
+      </div>
+      <div class="release" role="region" aria-labelledby="release-heading">
+        <h2 id="release-heading">Release recommendation</h2>
+        <p>The privacy and security changes have been tested locally. Before publishing, <a href="README.md#rollout-for-the-2026-12-25-remediation">complete the rollout checklist</a>, including staff claims, the legacy data migration, and staged takedown checks.</p>
+        <p>The <a href="#remediation-baseline">local performance rerun</a> still exceeds the LCP target on all three pages. Production performance has not been verified.</p>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="shell layout">
+  <nav class="contents" aria-label="Report sections">
+    <p>On this page</p>
+    <a href="#summary">Summary</a>
+    <a href="#security">Security</a>
+    <a href="#performance">Performance</a>
+    <a href="#verification">Verification</a>
+    <a href="#remediation">Remediation plan</a>
+    <a class="register" href="README.md">Audit register and format</a>
+  </nav>
+  <main>
+
+  <section id="summary">
+    <h2>Summary</h2>
+    <nav class="snapshot" aria-label="Audit at a glance">
+      <a href="#security">8 security findings</a>
+      <a href="#performance">5 performance findings</a>
+      <a href="#mobile-baseline">3 of 3 routes over the lab LCP target</a>
+    </nav>
+    <p><strong>Follow-up, <time datetime="2026-12-26">26 Dec 2026 (UTC)</time>:</strong> The remediated build passes the privacy and static checks. The new permissions passed the Firestore emulator, and both production npm lockfiles returned no advisories. <a href="#local-follow-up">See what was verified.</a></p>
+    <p>Scope: main site and player, Netlify Functions and Edge Functions, Firebase Functions and database/storage rules, adjacent Supabase policy files, build output and CI. No production services were probed for vulnerabilities. Deployed configuration, upstream firewall rules, live data exposure and production speed are unverified.</p>
+    <p>The site already has useful safeguards: draft/published rules for the catalog, a public artifact privacy check, prerendered pages, responsive artwork, and HTML/JS/CSS optimization. Keep those controls and close the gaps below.</p>
+  </section>
+
+  <section id="security">
+    <h2>Security</h2>
+
+    <article class="finding" id="sec-001">
+      <h3><span class="finding-id p0">P0 · SEC-001</span> Snapshot fallback can publish email-shaped usernames</h3>
+      <p class="meta">Fixed and verified locally for fallback artifacts; migration and deployed verification pending.</p>
+      <p><strong>Evidence and impact:</strong> The original privacy check flagged two public game snapshot files; both values were in <code>ownerUsername</code>, not the designated <code>developerEmail</code> field. Fresh generation strips email-shaped usernames, but the fallback can keep or restore snapshots without applying that filter again. The original check did not establish that these usernames were intended as public contacts or are live in production.</p>
+      <p><strong>Owner decision (2026-12-25):</strong> Public developer contact email is acceptable. External submissions store it as <code>developerEmail</code>, and published documents are readable through Firestore and the submissions API. That field's public visibility is accepted; the decision does not cover email-shaped usernames or unrelated private fields returned with a full document.</p>
+      <p><strong>Remediation (2026-12-26 UTC):</strong> Both fallback paths now rebuild through the public projection; both passed fixtures. The public API allowlists fields. New external identifiers go into a restricted subcollection, and the publishing path moves known private fields there. The fallback build passed the privacy check across 160 files and the fresh build passed across 225. The legacy migration was prepared but not applied; existing deployed snapshots and caches were not examined or purged.</p>
+      <p><strong>Fix and verification:</strong> Apply the public projection to both fresh and fallback snapshots. Keep unintended account identifiers and any private moderation fields out of public records and APIs, while allowing an explicitly designated public contact field. Require fixture coverage for that distinction and remove cached copies if unintended live exposure is confirmed.</p>
+      <p><strong>Sources:</strong> <a href="../../../netlify/functions/submit-game.js">submit-game.js:317</a>, <a href="../../../sites/admin/admin.js">admin.js:489</a>, <a href="../../../backend/firebase/rules/firestore.rules">firestore.rules:293</a>, <a href="../../../backend/firebase/functions/index.js">Firebase index.js:386</a>, <a href="../../../scripts/build/generate-prerendered-content.js">generate-prerendered-content.js:192, 251</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-002">
+      <h3><span class="finding-id p1">P1 · SEC-002</span> Game detail inserts creator content without sanitizing it</h3>
+      <p class="meta">Game-detail paths remediated locally; deployment and production policy verification pending.</p>
+      <p><strong>Evidence and impact:</strong> The dynamic detail template inserts parsed Markdown and screenshot markup as HTML. There is no sanitization step, the Markdown fallback also builds HTML from raw text, and the main CSP permits inline scripts. The creator update rule does not require re-review of a published record's content edits. This is a stored cross-site scripting risk in the main site origin.</p>
+      <p><strong>Fix and verification:</strong> Use an allowlisted sanitizer for rich text, validate media URLs, and construct screenshot nodes with DOM APIs and event listeners. Apply the same content contract to every render path and require review for sensitive edits. Then move CSP to hashes/nonces where possible and verify consistent policies for static, edge and game pages. Add regression coverage for escaping and allowed Markdown/media behavior.</p>
+      <p><strong>Remediation:</strong> Both render paths now use the same escaped Markdown subset and validated media URLs. Screenshots use DOM nodes, trailers load on click, and built game details use a hash-based script policy. Emulator rules require moderator review of sensitive edits; the local browser loaded the built detail scripts under the new policy.</p>
+      <p><strong>Sources:</strong> <a href="../../../sites/main/pages/games/game-detail.html">game-detail.html:577, 596, 823, 855</a>, <a href="../../../backend/firebase/rules/firestore.rules">firestore.rules:319</a>, <a href="../../../netlify.toml">netlify.toml:171</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-003">
+      <h3><span class="finding-id p1">P1 · SEC-003</span> Outbound URL fetches lack a shared egress boundary</h3>
+      <p class="meta">Outbound controls implemented; staged integration verification pending.</p>
+      <p><strong>Evidence and impact:</strong> Embed checks fetch caller- or catalog-supplied destinations. Hostname syntax checks don't establish that the connected address is public. The submission cover fetch follows redirects automatically, stops its timeout after headers and buffers the response before verifying the size. The build's cover fetch also buffers data after a header-based check. Together these create server-side request forgery and resource-exhaustion risk across functions and builds.</p>
+      <p><strong>Fix and verification:</strong> Disable the public arbitrary-URL checker if it isn't needed. Use an outbound allowlist or isolated egress service and enforce its policy at connection time and across redirects. Apply a whole-operation timeout and strict streamed size and image-format limits. Fail closed when submission authentication is unconfigured; add authorization and resource-limit checks using mocked fetches.</p>
+      <p><strong>Remediation:</strong> The arbitrary-URL checker is retired, catalog probes are limited to first-party origins without redirects, and builds fetch covers only from the configured GlitchRealm bucket path with streamed byte limits. Submission handling requires server credentials, never fetches a supplied external cover, and validates and re-encodes uploaded raster images.</p>
+      <p><strong>Sources:</strong> <a href="../../../netlify/functions/url-embed-check.mjs">url-embed-check.mjs:15</a>, <a href="../../../netlify/functions/lib/frame-check.mjs">frame-check.mjs:10, 52</a>, <a href="../../../netlify/functions/submit-game.js">submit-game.js:99, 209</a>, <a href="../../../scripts/build/generate-cover-thumbs.js">generate-cover-thumbs.js:106</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-004">
+      <h3><span class="finding-id p1">P1 · SEC-004</span> Community write rules do not bind actions to their authors</h3>
+      <p class="meta">Emulator-verified; deployment and historical totals verification pending.</p>
+      <p><strong>Evidence and impact:</strong> Post/comment creation checks the type of the author ID without enforcing it against the authenticated user. Comment reads don't follow the parent post's visibility. Notification creation is available to ordinary signed-in accounts for other recipients. Like-count updates have no tie to the per-user like record, and their field restriction uses a diff operation that doesn't cover additions and deletions. These are integrity and privacy issues even if UI entry points are disabled.</p>
+      <p><strong>Fix and verification:</strong> Bind author IDs to the session on create and make them immutable; enforce parent visibility for comments; send cross-user notifications from trusted server code only. Make vote totals server-derived or transactionally tied to like records. Add emulator coverage of allowed and denied operations in CI. Separately decide whether the anonymous, client-reported leaderboard is a casual feature or needs trusted score validation.</p>
+      <p><strong>Remediation:</strong> Rules bind authors, inherit parent visibility, and couple vote records to atomic count changes. Notifications and comment totals are written by Firebase Functions. The new and existing authorization rules were tested in the emulator.</p>
+      <p><strong>Sources:</strong> <a href="../../../backend/firebase/rules/firestore.rules">firestore.rules:380, 473, 530, 543, 966</a>, <a href="../../../backend/firebase/rules/database.rules.json">database.rules.json:5</a>, <a href="../../../backend/firebase/rules/tests/firestore.rules.test.mjs">firestore.rules.test.mjs:1</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-005">
+      <h3><span class="finding-id p1">P1 · SEC-005</span> Production lockfiles have high and critical advisories</h3>
+      <p class="meta">Production npm advisories cleared; test tooling now has moderate advisories only.</p>
+      <p><strong>Evidence and impact:</strong> <code>npm audit --omit=dev</code> reported 26 affected package entries in the root lockfile (4 critical, 9 high, 12 moderate, 1 low) and 23 in the Firebase Functions lockfile (3 critical, 8 high, 11 moderate, 1 low). These counts are per dependency tree and overlap; don't add them or treat them as numbers of exploitable app defects.</p>
+      <p><strong>Fix and verification:</strong> Fix or document reachability for critical/high dependencies first. Separate runtime and tooling dependencies where possible; evaluate compatible updates before major Firebase upgrades. Add dependency review for both lockfiles and rerun advisory checks after updates. Scan the separate test lockfile and browser CDN imports independently.</p>
+      <p><strong>Remediation:</strong> Updated the server runtime to Node 22, upgraded the production dependencies, removed unused packages, and migrated Firebase Admin callers to the modular API. Both production lockfiles reported zero npm advisories. The browser imports now use Firebase SDK 13.5.1; its registry equivalent reported zero advisories and Chrome loaded the required CDN module exports. The isolated emulator toolchain upgrade removed its high and critical advisories; seven moderate entries remain outside the deployed runtime.</p>
+      <p><strong>Sources:</strong> <a href="../../../package-lock.json">root package-lock.json</a>, <a href="../../../backend/firebase/functions/package-lock.json">Firebase Functions package-lock.json</a>, <a href="../../../.github/workflows/performance.yml">performance.yml:22</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-006">
+      <h3><span class="finding-id p1">P1 · SEC-006</span> AI proxy endpoints lack app-side abuse controls</h3>
+      <p class="meta">Unused handlers retired in source; confirm their retirement after deployment.</p>
+      <p><strong>Evidence and impact:</strong> The AI example handler calls a provider based on request content without caller authorization, an input size limit or an application rate limit. The support handler forwards the request body with a server-side credential when configured. If enabled and publicly reachable, either can consume service capacity, upstream quota or paid usage. The example SDK is not in the root dependency manifest.</p>
+      <p><strong>Fix and verification:</strong> Remove unused example/proxy routes. For any route retained, require authenticated callers, validated bounded requests, per-user quotas, deployment-level limits and generic errors. Verify that unauthorized requests cannot invoke providers using mocked calls and review configured routes in the hosting dashboard.</p>
+      <p><strong>Remediation:</strong> The example AI and Netlify support proxy handlers now return 410 without forwarding requests. The separate review-moderation integration was not removed.</p>
+      <p><strong>Sources:</strong> <a href="../../../netlify/functions/ai-chat.js">ai-chat.js:7, 29, 72</a>, <a href="../../../netlify/functions/support-proxy.js">support-proxy.js:1</a>, <a href="../../../package.json">package.json:30</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-007">
+      <h3><span class="finding-id p1">P1 · SEC-007</span> Delisting is not a dependable takedown boundary</h3>
+      <p class="meta">Verified with mocked edge responses; deployed aliases, caches and old deploy URLs still need checking.</p>
+      <p><strong>Evidence and impact:</strong> Game content remains baked into public deploy artifacts. The edge availability check can keep a public result for a minute and passes through when upstream status is unknown. It also trusts an internal-request marker at the handler boundary; the repository doesn't establish that clients cannot set it. This is risky if a delisting is meant to remove unsafe or private content, not just hide a title.</p>
+      <p><strong>Fix and verification:</strong> Add a fail-safe takedown workflow that removes published artifacts or enforces a trusted, rapidly invalidated denylist. Keep internal routing markers separate from authorization. Verify URL variants, cached responses, asset snapshots and upstream outages in preview; make sure an ordinary upstream outage doesn't accidentally mark the entire catalog as deleted.</p>
+      <p><strong>Remediation:</strong> Availability checks no longer trust the crawler marker. The edge checks page and snapshot requests, fails closed with a temporary 503 when status cannot be verified, and uses a bounded five-second status cache. The mock test covered published pages, delisted aliases and snapshots, and upstream unavailability.</p>
+      <p><strong>Sources:</strong> <a href="../../../netlify/edge-functions/game-availability.ts">game-availability.ts:29, 36, 98</a>, <a href="../../../netlify/edge-lib/static-html.ts">static-html.ts:36</a>, <a href="../../../netlify.toml">netlify.toml:192</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-008">
+      <h3><span class="finding-id">P2 · SEC-008</span> Limit game privileges and centralize admin revocation</h3>
+      <p class="meta">Permissions narrowed; account rollout and player compatibility verification pending.</p>
+      <p><strong>Evidence and impact:</strong> The player grants scripts, same-origin access and several other permissions together. Same-origin games are not isolated from the app by that sandbox combination. Separately, hard-coded privileged user IDs supplement server and rules-based permissions, so removing an account from one configuration is not sufficient to revoke all access.</p>
+      <p><strong>Fix and verification:</strong> Separate untrusted game content onto a cookie-isolated origin and grant capabilities only when needed; keep a compatibility list for first-party titles. Move privileged identities to a single server-managed role policy and verify removal across rules and functions. Test signed-in and signed-out player behavior.</p>
+      <p><strong>Remediation:</strong> External games now run with fewer frame permissions and without same-origin access. The bundled Godot title has a narrow compatibility exception. Firebase rules and backend authorization now use Firebase Auth claims instead of hard-coded IDs; existing staff claims must be verified before deployment.</p>
+      <p><strong>Sources:</strong> <a href="../../../js/game-player.js">game-player.js:18, 325</a>, <a href="../../../backend/firebase/rules/firestore.rules">firestore.rules:492</a>, <a href="../../../backend/firebase/functions/index.js">Firebase index.js:23</a>.</p>
+    </article>
+  </section>
+
+  <section id="performance">
+    <h2>Performance</h2>
+    <p><strong>Mobile lab baseline:</strong> One cold-cache run per route using Lighthouse 11.7.1 and headless Chrome 159 with simulated mobile throttling. The loopback preview blocked external traffic, and local API/function paths returned empty 503 responses; no external transfers were recorded. These are diagnostic results for the static app shell, not production Core Web Vitals.</p>
+    <div class="table-wrap" id="mobile-baseline" tabindex="0" role="region" aria-label="Mobile Lighthouse results">
+      <table aria-label="Local mobile Lighthouse baseline">
+        <thead><tr><th scope="col">Route</th><th scope="col" class="number">Score / 100</th><th scope="col" class="number">LCP</th><th scope="col" class="number">CLS</th><th scope="col" class="number">TBT</th><th scope="col" class="number">Transfer</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>/</code></th><td class="number">82</td><td class="number over-budget">4.76 s</td><td class="number">0.002</td><td class="number">0 ms</td><td class="number">170 KiB</td></tr>
+          <tr><th scope="row"><code>/games</code></th><td class="number">75</td><td class="number over-budget">4.34 s</td><td class="number over-budget">0.162</td><td class="number">0 ms</td><td class="number">421 KiB</td></tr>
+          <tr><th scope="row"><code>/game/no-map-home/</code></th><td class="number">76</td><td class="number over-budget">4.91 s</td><td class="number">&lt;0.001</td><td class="number">16 ms</td><td class="number">237 KiB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>All three routes exceeded the current CI LCP warning threshold (3.5 s), and the library exceeded the CLS warning threshold (0.10) in this run. Repeat before setting gates and use the LCP element and layout-shift trace to identify causes. In a separate diagnostic run excluded from this baseline, the detail page fetched third-party iframe resources; measure those separately and consider click-to-load trailers.</p>
+    <h3 id="remediation-baseline">Local rerun after remediation</h3>
+    <p>26 Dec 2026 UTC. One cold-cache Lighthouse mobile run per route on the final static build, with external requests blocked and local API responses stubbed. All three routes passed the transfer and blocking-time budgets but exceeded the 3.5 s LCP warning threshold. These are lab measurements, not a production trend.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Remediation Lighthouse results">
+      <table>
+        <thead><tr><th scope="col">Route</th><th scope="col" class="number">Score / 100</th><th scope="col" class="number">LCP</th><th scope="col" class="number">CLS</th><th scope="col" class="number">TBT</th><th scope="col" class="number">Transfer</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>/</code></th><td class="number">82</td><td class="number over-budget">4.70 s</td><td class="number">0.002</td><td class="number">0 ms</td><td class="number">168 KiB</td></tr>
+          <tr><th scope="row"><code>/games</code></th><td class="number">79</td><td class="number over-budget">4.73 s</td><td class="number">0.001</td><td class="number">0 ms</td><td class="number">211 KiB</td></tr>
+          <tr><th scope="row"><code>/game/no-map-home/</code></th><td class="number">81</td><td class="number over-budget">4.61 s</td><td class="number">0.055</td><td class="number">0 ms</td><td class="number">238 KiB</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Local artifact built with <code>scripts/build/build.mjs</code> in a temporary checkout, from existing on-disk snapshots. Sizes are exact file bytes and estimated Brotli bytes (Node zlib, quality 5), not observed transfer sizes or user timings. Values are rounded to the nearest displayed unit.</p>
+    <div class="table-wrap">
+      <table aria-label="Local artifact sizes">
+        <thead><tr><th scope="col">Artifact</th><th scope="col" class="number">Raw</th><th scope="col" class="number">Brotli estimate</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Home HTML</th><td class="number">63.8 KiB</td><td class="number">16.3 KiB</td></tr>
+          <tr><th scope="row">Games HTML</th><td class="number">206.2 KiB</td><td class="number">40.2 KiB</td></tr>
+          <tr><th scope="row">No Map Home detail HTML</th><td class="number">78.5 KiB</td><td class="number">20.4 KiB</td></tr>
+          <tr><th scope="row">Shared script</th><td class="number">45.1 KiB</td><td class="number">12.5 KiB</td></tr>
+          <tr><th scope="row">Shared CSS</th><td class="number">92.3 KiB</td><td class="number">14.9 KiB</td></tr>
+          <tr><th scope="row">Under Your Skin WASM alone</th><td class="number">35.9 MiB</td><td class="number">7.4 MiB</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <article class="finding" id="perf-001">
+      <h3><span class="finding-id p1">P1 · PERF-001</span> Game-detail responses wait on Firestore after buffering HTML</h3>
+      <p class="meta">Response buffering removed; staged cold/warm TTFB still unmeasured.</p>
+      <p>The baked detail handler reads the entire response before checking availability on a cache miss; that Firestore request can wait up to 2.5 seconds. The 60-second in-process cache can't eliminate cold misses and has no size bound. Resolve game IDs without buffering the body, use a bounded/shared and actively invalidated availability store, and return the original response when unchanged. Coordinate this with <a href="#sec-007">SEC-007</a>; compare cold and warm TTFB and the takedown SLA.</p>
+      <p><strong>Remediation:</strong> The edge uses the generated game-path map rather than parsing the HTML and streams the upstream body. Status lookups have a shorter timeout, a bounded cache, and in-flight deduplication. A cold check still involves upstream data; measure the edge path in staging.</p>
+      <p><strong>Sources:</strong> <a href="../../../netlify/edge-functions/game-availability.ts">game-availability.ts:25, 41, 130</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-002">
+      <h3><span class="finding-id p1">P1 · PERF-002</span> The heaviest game needs its own startup budget</h3>
+      <p class="meta">Click-to-load verified locally; original WASM size and hardware validation remain open.</p>
+      <p>Under Your Skin ships a 35.9 MiB WASM file. Start the runtime only after intent to play where possible, verify production compression and versioned asset caching, and profile a Godot release export with unneeded engine features omitted. Measure bytes, compile time, and click-to-first-playable on a mid-range phone or supported low-end desktop; don't fold this cost into homepage targets.</p>
+      <p><strong>Remediation:</strong> Headless Chrome confirmed the WASM request starts only after pressing Play. The exported binary is unchanged. A smaller export requires the editable Godot project, which is not present in this checkout.</p>
+      <p><strong>Sources:</strong> <a href="../../../Games/UnderYourSkin/index.wasm">index.wasm</a>, <a href="../../../Games/UnderYourSkin/index.html">game index.html:114, 202</a>, <a href="../../../netlify.toml">netlify.toml:74</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-003">
+      <h3><span class="finding-id">P2 · PERF-003</span> Guest page load duplicates catalog and app work</h3>
+      <p class="meta">Duplicate homepage catalog read removed on built pages; lab LCP target still unmet.</p>
+      <p>The home page renders a baked featured card, can receive a Netlify edge refresh, and also loads Firebase and has a Firestore refresh path. The edge handler buffers the whole response even when unchanged. On game details, a third-party Markdown script blocks HTML parsing. Use baked/edge content as the default for guests, defer auth and live reads until needed, and load the dynamic renderer only when its data path needs it. Compare request counts, LCP and main-thread time on the home, library and detail routes.</p>
+      <p><strong>Remediation:</strong> Built home and library pages use the baked and edge catalog without a second client Firestore catalog read or library polling. Raw previews retain their live fallback. The library auth redirect script is deferred, game details no longer load a blocking third-party Markdown parser, and baked detail pages preload a responsive cover when it is available locally. The guest auth bootstrap remains. The library transferred less and met its CLS threshold in this run, but its LCP did not improve. Repeat in a staged environment before drawing conclusions.</p>
+      <p><strong>Sources:</strong> <a href="../../../index.html">index.html:59, 313, 376</a>, <a href="../../../netlify/edge-functions/live-catalog.ts">live-catalog.ts:171, 206</a>, <a href="../../../sites/main/pages/games/game-detail.html">game-detail.html:39</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-004">
+      <h3><span class="finding-id">P2 · PERF-004</span> The publish tree and service-worker caches are broader than necessary</h3>
+      <p class="meta">Publish allowlist and cache bounds implemented; deployed repeat-visit impact unmeasured.</p>
+      <p>The isolated build occupied about 120 MiB on disk, including 28 MiB under subdomains. The copy step starts at the repository root with exclusions, and the service worker cache has no entry or age limits. The artifact footprint is not a page download size. Publish only intended routes/assets, preserving legacy routes explicitly; version immutable assets by content, and bound caches to public, cacheable responses. Measure disk/deploy footprint and cold/warm browser transfer after the change.</p>
+      <p><strong>Remediation:</strong> The isolated build is now about 92 MiB and passes the local link checks. The service worker caches only eligible public assets, with a limit of 96 runtime entries and up to seven days of freshness. Unversioned static files no longer use the blanket immutable cache policy.</p>
+      <p><strong>Sources:</strong> <a href="../../../scripts/build/build.mjs">build.mjs:39, 75, 468</a>, <a href="../../../sw.js">sw.js:70, 107, 238</a>, <a href="../../../netlify.toml">netlify.toml:56, 87</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-005">
+      <h3><span class="finding-id">P2 · PERF-005</span> CI observes regressions but doesn't gate them</h3>
+      <p class="meta">CI gates implemented; hosted CI and production field metrics not yet verified.</p>
+      <p>All Lighthouse assertions are warnings; CI measures local static preview rather than the deployed edge path and uses a legacy detail URL. The standalone budget file isn't wired into the CI assertions. Lint is advisory, and the current config returned 109 errors and 271 warnings across 70 files (37 fatal parse/config diagnostics among the errors). Establish a stable baseline on canonical routes, make a small set of byte and lab metrics blocking, retain reports privately, and track field p75 LCP/INP/CLS separately. Set thresholds after measuring variance rather than making every existing warning a failure.</p>
+      <p><strong>Remediation:</strong> CI now selects canonical paths, loads the resource budget, fails on total blocking time and transferred bytes, and includes rule, regression, and production dependency checks. Lighthouse no longer uploads reports to public temporary storage. LCP and CLS remain warnings until a stable baseline is available.</p>
+      <p><strong>Sources:</strong> <a href="../../../config/lighthouserc.json">lighthouserc.json:3, 19, 34</a>, <a href="../../../config/lighthouse-budget.json">lighthouse-budget.json</a>, <a href="../../../.github/workflows/performance.yml">performance.yml:28, 39</a>.</p>
+    </article>
+  </section>
+
+  <section id="verification">
+    <h2>Verification</h2>
+    <div class="table-wrap">
+      <table aria-label="Verification results">
+        <thead><tr><th scope="col">Check</th><th scope="col">Result and limits</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Isolated static build</th><td>Passed. Node 26.14.0 with existing dependencies; built 167 HTML pages and 15 game detail pages. No fresh community snapshot. This was not the entire deployed build pipeline or its pinned Node 20 runtime.</td></tr>
+          <tr><th scope="row">Static checks</th><td>Asset links (100 pages), SEO/static content/content depth (93 sitemap pages each), crawler files, and ads placement (78 pages) passed. Privacy failed on two carried-over game snapshot values; email addresses are intentionally omitted from this report.</td></tr>
+          <tr><th scope="row">Community fixture</th><td>Passed eligibility, privacy, markup, sitemap and failure handling with existing fixture tests.</td></tr>
+          <tr><th scope="row">Lighthouse and syntax</th><td>Three local mobile measurements completed, one per route. Selected Netlify and Firebase handlers and the service worker passed Node syntax checks.</td></tr>
+          <tr><th scope="row">Dependency advisories</th><td>Production-only npm scans completed for the root and Firebase Functions lockfiles. No changes installed. Transitive reachability and dev-tooling dependencies weren't verified.</td></tr>
+          <tr><th scope="row">Lint</th><td>Ran CI's ESLint command with JSON output. Existing diagnostics require triage; they are not a count of security defects.</td></tr>
+          <tr><th scope="row">Credentials</th><td>A narrow, filename-only pattern search of current source returned no obvious private-key or selected service-token matches. Not a full secret scan, and Git history, environment variables and provider dashboards were not reviewed.</td></tr>
+          <tr><th scope="row">Emulators and production</th><td>Firestore rule tests were inspected but not run at baseline; their dependencies were not installed then. No verified Netlify edge timings, production Lighthouse/field data, load tests, account flows, or deployed rule verification. Supabase received a source-only policy review.</td></tr>
+          <tr id="local-follow-up"><th scope="row">Local remediation</th><td>26 Dec 2026 UTC: 46 Firestore tests passed on Firebase CLI 16 with Java 25, and all five standalone remediation tests passed. A full isolated site build with fresh catalog data passed; the final source was also built and passed all seven static checks using sanitized fallback data after Firestore rate-limited a repeat fresh run. Chrome verified the library filters, game detail script policy, CDN module imports, and click-to-load WASM. The <a href="../../../sites/main/pages/info/our-goal.html">Our Goal page</a> loaded at its canonical preview route. No deployment, live data migration, or hosted CI run was performed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="remediation">
+    <h2>Remediation plan</h2>
+    <ol class="remediation-list">
+      <li><strong>Before the next publish — data and release owners:</strong> Follow the <a href="README.md#rollout-for-the-2026-12-25-remediation">rollout checklist</a> for the historical data migration, private fields, and administrator claims.</li>
+      <li><strong>Staging — app and backend owners:</strong> Verify deployed CSP, submission credentials and image workflow, game frame compatibility, vote totals, and takedown behavior across canonical URLs and cached or older deployments.</li>
+      <li><strong>Performance follow-through — hosting and frontend owners:</strong> Address the measured LCP and layout stability gaps, capture cold/warm regional TTFB and production field data, and profile the Godot game on low-end hardware when its editable source is available.</li>
+    </ol>
+  </section>
+
+  <footer class="meta"><a href="README.md">Audit register and format</a> · Findings are a dated snapshot. Reuse their IDs in follow-up reports.</footer>
+  </main>
+</div>
+</body>
+</html>

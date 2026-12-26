@@ -15,3 +15,4 @@ dist/
 assets/game-data/
 # Per-post community snapshots baked from Firestore on each deploy
 assets/community-data/
+.neon

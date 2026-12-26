@@ -1,12 +1,16 @@
-// Netlify Database access for the "Manage This Game" feature: verification
+// Neon Postgres access for the "Manage This Game" feature: verification
 // codes, rate limits, developer sessions, update requests and their audit
 // trail, and ownership claims for games with no developer email on file.
 
-const { getDatabase } = require('@netlify/database');
+const { neon } = require('@neondatabase/serverless');
 
 let instance;
 function db() {
-  if (!instance) instance = getDatabase();
+  if (!instance) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error('DATABASE_URL is not configured');
+    instance = { sql: neon(connectionString) };
+  }
   return instance;
 }
 

@@ -42,6 +42,7 @@ const PUBLIC_TOP_LEVEL = new Set([
   'robots.txt', 'sitemap.xml', 'sw.js', '.well-known',
   '06a965f6ee081157c87d0ad51dcc734e.html', 'google45e7c06578ec8df3.html',
   'index.html', '404.html', 'blank.html', 'maintenance.html', 'offline.html',
+  'developer-submission-emails.html',
 ]);
 
 const stats = { files: 0, html: 0, css: 0, js: 0, inlined: 0, deduped: 0, cssInlined: 0, bytesBefore: 0, bytesAfter: 0 };
@@ -356,6 +357,8 @@ function hardenGameDetailScripts(file, scriptPolicy) {
   const hash = (value) => `'sha256-${crypto.createHash('sha256').update(value.replace(/\r\n?/g, '\n')).digest('base64')}'`;
   const handlers = [
     "this.onload=null;this.rel='stylesheet'",
+    "this.style.left='0';this.style.width='auto';this.style.height='auto';this.style.overflow='visible';",
+    "this.style.left='-9999px';this.style.width='1px';this.style.height='1px';this.style.overflow='hidden';",
     'openGlitchSettings()',
     'closeGlitchSettings()',
     'saveGlitchSettings()',
