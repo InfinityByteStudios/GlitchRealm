@@ -27,6 +27,16 @@
   NETLIFY_AI_GATEWAY_ENABLED = "true"
 
 [functions]
+  # The default "zisi" dependency traversal chokes (EISDIR) on packages with
+  # conditional dual ESM/CJS "exports" maps, such as @netlify/database used by
+  # the game-manage-* functions. esbuild bundles each function into one file
+  # instead of walking node_modules, which avoids that failure mode.
+  node_bundler = "esbuild"
+
+  [functions."submit-game"]
+  # sharp ships a native addon esbuild can't compile into the bundle; keep it
+  # as a real node_modules dependency copied alongside the zipped function.
+  external_node_modules = ["sharp"]
 
   [functions.emails]
   included_files = [

@@ -28,6 +28,7 @@
 		"build:images": "npm run optimize:images && npm run update:html && npm run add:preloads"
 	},
 	"dependencies": {
+		"@netlify/database": "^2.0.6",
 		"firebase-admin": "^14.7.0",
 		"sharp": "^0.35.6"
 	},

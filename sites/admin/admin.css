@@ -873,6 +873,10 @@ body {
 .status-draft     { background: rgba(255,184,0,0.12); border: 1px solid rgba(255,184,0,0.3); color: var(--warning); }
 .status-published { background: rgba(0,255,65,0.08); border: 1px solid rgba(0,255,65,0.25); color: var(--success); }
 .status-archived  { background: rgba(122,152,170,0.12); border: 1px solid rgba(122,152,170,0.25); color: var(--text-secondary); }
+.status-pending            { background: rgba(255,184,0,0.12); border: 1px solid rgba(255,184,0,0.3); color: var(--warning); }
+.status-approved           { background: rgba(0,255,65,0.08); border: 1px solid rgba(0,255,65,0.25); color: var(--success); }
+.status-rejected           { background: rgba(255,0,80,0.1); border: 1px solid rgba(255,0,80,0.3); color: #ff3366; }
+.status-revisions_requested { background: rgba(255,159,67,0.1); border: 1px solid rgba(255,159,67,0.3); color: #ff9f43; }
 
 .status-draft::before { box-shadow: 0 0 6px rgba(255,184,0,0.5); }
 .status-published::before { box-shadow: 0 0 6px rgba(0,255,65,0.5); animation: pulse-dot 2s ease infinite; }
