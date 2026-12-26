@@ -367,7 +367,31 @@
       if (!frame) return;
       var target = frame;
       var request = target.requestFullscreen();
-      if (request) request.then(function () { target.focus(); }).catch(function () {});
+      if (request) {
+        request.then(function () {
+          target.focus();
+          if (isMobileGame) lockLandscape();
+        }).catch(function () {});
+      }
+    });
+
+    // Mobile-capable games rotate to landscape while fullscreen. Browsers that
+    // cannot lock orientation (e.g. iOS Safari) simply leave the screen as is.
+    var isMobileGame = game.platformSupport === 'both';
+    // Only rotate for visitors on a touch-first device, never on desktop browsers.
+    function isMobileVisitor() {
+      return Boolean(window.matchMedia) && window.matchMedia('(pointer: coarse)').matches;
+    }
+    function lockLandscape() {
+      if (!isMobileVisitor()) return;
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(function () {});
+      }
+    }
+    document.addEventListener('fullscreenchange', function () {
+      if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
     });
 
     // A click inside a cross-origin frame only shows up as this window losing
@@ -410,6 +434,7 @@
       developer: root.dataset.grDeveloper,
       url: root.dataset.grUrl,
       embedUrl: root.dataset.grEmbedUrl,
+      platformSupport: root.dataset.grPlatform,
       controls: pageControls()
     });
   });

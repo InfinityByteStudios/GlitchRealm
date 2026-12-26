@@ -601,7 +601,7 @@
         gameContent.style.display = '';
 
         if (/^https:\/\//i.test(game.playUrl || '') && window.GRPlayer) {
-          const playable = { id: gameId, title: game.title || 'Untitled Game', developer, url: game.playUrl, embedUrl: game.gameEmbedUrl };
+          const playable = { id: gameId, title: game.title || 'Untitled Game', developer, url: game.playUrl, embedUrl: game.gameEmbedUrl, platformSupport: game.platformSupport };
           window.GRPlayer.mount(document.getElementById('grPlayer'), playable);
           const website = document.getElementById('gameWebsiteLink');
           window.GRPlayer.bindLaunchLink(website, playable);
@@ -651,7 +651,8 @@
         row('Game Website', link);
       }
       if (tags.length) row('Genre & tags', tags.join(', '));
-      row('Platform', 'Web browser');
+      const platformLabels = { desktop: 'Desktop', both: 'Desktop and Mobile' };
+      row('Platform', platformLabels[game.platformSupport] || 'Web browser');
       row('Price', priceText(game));
     }
 

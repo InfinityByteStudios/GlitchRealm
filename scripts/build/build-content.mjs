@@ -301,13 +301,18 @@ function priceText(game) {
   return escapeHtmlText(details ? `${label} — ${details}` : label);
 }
 
+// Platform row: the developer's platformSupport ("desktop" or "both"), falling
+// back to "Web browser" for games that have not set it.
+const PLATFORM_SUPPORT_LABELS = { desktop: 'Desktop', both: 'Desktop and Mobile' };
+
 function detailsRows(game) {
   const host = game.playUrl ? new URL(game.playUrl).hostname.replace(/^www\./, '') : '';
+  const platform = PLATFORM_SUPPORT_LABELS[game.platformSupport] || 'Web browser';
   return [
     ['Developer', escapeHtmlText(game.developer || 'GlitchRealm')],
     ['Game Website', host ? `<a data-gr-launch href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">${escapeHtmlText(host)}</a>` : ''],
     ['Genre &amp; tags', escapeHtmlText((game.tags || []).join(', '))],
-    ['Platform', 'Web browser'],
+    ['Platform', escapeHtmlText(platform)],
     ['Price', priceText(game)],
   ]
     .filter(([, value]) => value)
@@ -502,7 +507,7 @@ function renderGamePage(template, game, games, options = {}) {
     html,
     '<div id="grPlayer" class="gr-player"></div>',
     game.playUrl
-      ? `<div id="grPlayer" class="gr-player" data-gr-player data-gr-id="${escapeAttr(game.id)}" data-gr-title="${escapeAttr(game.title)}" data-gr-developer="${escapeAttr(developer)}" data-gr-url="${escapeAttr(game.playUrl)}" data-gr-embed-url="${escapeAttr(game.gameEmbedUrl || '')}"></div>
+      ? `<div id="grPlayer" class="gr-player" data-gr-player data-gr-id="${escapeAttr(game.id)}" data-gr-title="${escapeAttr(game.title)}" data-gr-developer="${escapeAttr(developer)}" data-gr-url="${escapeAttr(game.playUrl)}" data-gr-embed-url="${escapeAttr(game.gameEmbedUrl || '')}" data-gr-platform="${escapeAttr(game.platformSupport || '')}"></div>
       <noscript><p><a href="${escapeAttr(game.playUrl)}" target="_blank" rel="noopener">Open ${escapeHtmlText(game.title)} in a new tab</a></p></noscript>`
       : '',
     'player'

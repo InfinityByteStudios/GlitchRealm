@@ -70,6 +70,7 @@ function parseFirestoreFields(fields) {
     'title', 'description', 'extendedDescription', 'howToPlay', 'coverImageUrl',
     'playUrl', 'gameEmbedUrl', 'badge', 'ownerUsername', 'ownerId', 'trailerUrl', 'status', 'visibility',
     'ageRating', 'thumbnailUrl', 'bannerUrl', 'inGamePurchases', 'inGamePurchaseDetails',
+    'platformSupport',
   ]) {
     if (fields[field]?.stringValue !== undefined) game[field] = fields[field].stringValue;
   }
@@ -186,7 +187,7 @@ const GAME_DATA_FIELDS = [
   'coverImageUrl', 'playUrl', 'gameEmbedUrl', 'trailerUrl', 'screenshots',
   'tags', 'badge', 'status', 'ownerId', 'ownerUsername', 'createdAt', 'updatedAt',
   'ageRating', 'featured', 'featuredAt', 'thumbnailUrl', 'bannerUrl',
-  'inGamePurchases', 'inGamePurchaseDetails',
+  'inGamePurchases', 'inGamePurchaseDetails', 'platformSupport',
 ];
 
 function toSnapshot(game) {
