@@ -163,7 +163,7 @@ The site will be available at `http://localhost:8888`.
 │   └── styles.css             #   Global cyberpunk theme & CSS variables
 ├── docs/                      # Internal documentation
 ├── js/                        # Page-specific JavaScript modules
-├── netlify/                   # Netlify serverless functions
+├── netlify/                   # Netlify serverless functions (modern runtime, see below)
 ├── scripts/                   # build/, checks/, maintenance/, lib/
 ├── sites/                     # Site sources: main/pages, admin, auth, legal, help, edu
 ├── subdomains/School/         # Coursework projects (untouched)
@@ -233,6 +233,22 @@ firebase deploy --only functions
 | `FIREBASE_AUTH_DOMAIN` | Firebase Auth domain |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Supabase anonymous key |
+
+### Netlify Functions Runtime
+
+Functions in `netlify/functions/` run on Netlify's **modern runtime**: each one
+exports a `default` handler that takes a `Request` and returns a `Response`.
+The classic runtime is AWS Lambda, which caps the combined size of a function's
+environment variables at 4 KB — the site's function-scoped variables exceed
+that, so AWS refuses to create the function and the deploy fails with *"Your
+environment variables exceed the 4KB limit imposed by AWS Lambda"*.
+
+`netlify/functions/lib/lambda-compat.mjs` adapts the classic
+`event` → `{ statusCode, headers, body }` handler shape to the modern runtime,
+so handlers can keep that shape. `scripts/checks/check-function-runtime.mjs`
+runs during the build and fails it if a function is written in the classic
+`exports.handler` form; `scripts/checks/test-function-runtime.mjs` covers the
+adapter and can be run with `node --test scripts/checks/test-function-runtime.mjs`.
 
 ---
 

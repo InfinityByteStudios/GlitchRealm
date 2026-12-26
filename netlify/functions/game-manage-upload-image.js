@@ -6,9 +6,12 @@
 // Returns a hosted URL only — it does not touch the proposed update itself;
 // the editor adds the returned URL to its form and submits it normally.
 
-const crypto = require('./lib/game-manage-crypto');
-const repo = require('./lib/game-manage-db');
-const { uploadImageDataUrl } = require('./lib/game-manage-upload');
+import * as crypto from './lib/game-manage-crypto.js';
+import * as repo from './lib/game-manage-db.js';
+import * as gameManageUpload from './lib/game-manage-upload.js';
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const { uploadImageDataUrl } = gameManageUpload;
 
 function corsHeaders(origin) {
   return {
@@ -22,7 +25,7 @@ function json(statusCode, body, origin) {
   return { statusCode, headers: { ...corsHeaders(origin), 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: corsHeaders(origin), body: '' };
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' }, origin);
@@ -59,3 +62,5 @@ module.exports.handler = async (event) => {
     return json(status, { error: err.message || 'Upload failed' }, origin);
   }
 };
+
+export default modernHandler(handler);

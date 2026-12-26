@@ -6,8 +6,12 @@
 // address (the one existing field, never a second one), which lets the
 // normal code-based verification flow work for that developer going forward.
 
-const { requireAdmin, getDb } = require('./lib/game-manage-firebase');
-const repo = require('./lib/game-manage-db');
+import { FieldValue } from 'firebase-admin/firestore';
+import * as gameManageFirebase from './lib/game-manage-firebase.js';
+import * as repo from './lib/game-manage-db.js';
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const { requireAdmin, getDb } = gameManageFirebase;
 
 const DECISIONS = ['approved', 'rejected'];
 
@@ -36,7 +40,7 @@ function toApi(row) {
   };
 }
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: corsHeaders(origin), body: '' };
 
@@ -78,7 +82,7 @@ module.exports.handler = async (event) => {
       if (decision === 'approved') {
         await getDb().collection('game_submissions').doc(claim.game_id).update({
           developerEmail: claim.claimed_email,
-          updatedAt: require('firebase-admin/firestore').FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         });
       }
 
@@ -96,3 +100,5 @@ module.exports.handler = async (event) => {
 
   return json(405, { error: 'Method not allowed' }, origin);
 };
+
+export default modernHandler(handler);

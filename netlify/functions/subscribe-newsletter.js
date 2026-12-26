@@ -1,7 +1,9 @@
 // Netlify serverless function to handle SendFox newsletter subscriptions
 // This keeps the API token secure on the backend
 
-exports.handler = async (event, context) => {
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const handler = async (event) => {
   // Only allow POST requests
   if (event.httpMethod !== 'POST') {
     return {
@@ -100,3 +102,5 @@ exports.handler = async (event, context) => {
     };
   }
 };
+
+export default modernHandler(handler);

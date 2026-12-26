@@ -6,10 +6,13 @@
 // the HTTP response is identical, so the endpoint can't be used to test
 // which email a game is registered under.
 
-const { loadGame } = require('./lib/game-manage-firebase');
-const crypto = require('./lib/game-manage-crypto');
-const email = require('./lib/game-manage-email');
-const repo = require('./lib/game-manage-db');
+import * as gameManageFirebase from './lib/game-manage-firebase.js';
+import * as crypto from './lib/game-manage-crypto.js';
+import * as email from './lib/game-manage-email.js';
+import * as repo from './lib/game-manage-db.js';
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const { loadGame } = gameManageFirebase;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -31,7 +34,7 @@ function json(statusCode, body, origin) {
 // caller can't distinguish "wrong email" from "code sent" from the response.
 const GENERIC_OK = { ok: true, message: "If that email is on file for this game, we've sent a 6-digit code. It expires in 10 minutes." };
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: corsHeaders(origin), body: '' };
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' }, origin);
@@ -107,3 +110,5 @@ module.exports.handler = async (event) => {
     return json(500, { error: 'Something went wrong. Please try again.' }, origin);
   }
 };
+
+export default modernHandler(handler);
