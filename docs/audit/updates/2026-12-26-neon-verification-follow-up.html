@@ -128,14 +128,14 @@
     </div>
     <div class="hero">
       <div>
-        <span class="status-badge">Awaiting production deploy</span>
+        <span class="status-badge">Complete</span>
         <p class="classification">Game-management verification · Neon Postgres</p>
         <h1>Neon verification update</h1>
-        <p class="baseline">Baseline: main at <code>2bacee13b4e657a01e9c53f71ec79be44d085cc9</code>, plus a dirty local checkout. Review model: GPT 6 Luna.</p>
+        <p class="baseline">Production commit <code>1b8d285e0e5948b3c2b4efeaa7476a432a280ee4</code> (includes <code>origin/main</code> at <code>f77e989</code>); unrelated local changes remained uncommitted. Review model: GPT 6 Luna.</p>
       </div>
       <div class="release" role="region" aria-labelledby="release-heading">
         <h2 id="release-heading">Release recommendation</h2>
-        <p>The Neon database schema and connection path are verified. The updated Netlify handler has not been deployed, so the reported production verification failure is not yet confirmed fixed. Deploy and exercise the flow in a preview before relying on it in production.</p>
+        <p>The Neon-backed Netlify handler is deployed. A production smoke request traversed Neon and Firebase and returned the expected not-found response for a synthetic game ID; no email was sent. The database-initialization failure is resolved. Matching-email delivery remains unverified and needs a controlled authorized test.</p>
       </div>
     </div>
   </div>
@@ -155,11 +155,11 @@
       <h2>Summary</h2>
       <nav class="snapshot" aria-label="Follow-up at a glance">
         <a href="#verification">Neon database connected</a>
-        <a href="#verification">Netlify deployment pending</a>
+        <a href="#verification">Production handler deployed</a>
         <a href="#remediation">End-to-end email flow unverified</a>
       </nav>
       <p>This is a bounded follow-up to the developer ownership-verification failure, not a new whole-site security or performance audit. The storage helper now uses Neon through <code>DATABASE_URL</code>; the six-table game-management schema has been applied to the production Neon branch. Firestore remains the source of game submission records.</p>
-      <p><strong>Deployment status:</strong> Netlify production Functions still need a deploy to run the new handler. The Neon health Function being live does not update the separate Netlify site or its Functions.</p>
+      <p><strong>Deployment status:</strong> Netlify deployed commit <code>1b8d285</code> to production. The production smoke request confirmed the updated handler could use Neon and read Firebase without attempting to send mail.</p>
       <p>The original <a href="./2026-12-25-security-performance.html">security and performance audit</a> remains the source of its prior findings and rollout checklist. This follow-up adds no new finding IDs.</p>
     </section>
 
@@ -185,9 +185,10 @@
             <tr><th scope="row">Netlify Function bundle</th><td><code>netlify functions:build --src netlify/functions --functions /tmp/glitchrealm-functions-build</code> passed.</td></tr>
             <tr><th scope="row">Neon health Function</th><td>Production GET returned <code>{"ok":true,"database":"connected"}</code>; POST returned HTTP 405. This verifies Neon connectivity, not the Netlify verification endpoint.</td></tr>
             <tr><th scope="row">Database helper</th><td>All six required game-management tables exist. Smoke tests exercised rate limiting, verification request insert/update/consume, and audit event reads/writes. Temporary test rows were cleaned up.</td></tr>
-            <tr><th scope="row">Netlify Dev</th><td>Did not start because integration port 3999 was already occupied. The existing listener was left untouched.</td></tr>
-            <tr><th scope="row">Email flow</th><td>No real verification email was sent. Matching-email end-to-end behavior, Firebase Admin credentials in the deployed Function, and Resend delivery remain unverified.</td></tr>
-            <tr><th scope="row">Production deployment</th><td>The updated Netlify handler is not deployed; production continues to use the previous implementation.</td></tr>
+            <tr><th scope="row">Netlify Dev</th><td>Reused the existing server on port 8888. OPTIONS returned 204 and invalid JSON returned 400. A valid synthetic request returned 500 locally; the local <code>.env.local</code> did not contain Firebase service-account variables, and that local error was not diagnosed further.</td></tr>
+            <tr><th scope="row">Production deployment</th><td>Netlify deploy <code>6b3048c23339c40b647fe5d0</code> is ready for commit <code>1b8d285e0e5948b3c2b4efeaa7476a432a280ee4</code>.</td></tr>
+            <tr><th scope="row">Production handler smoke test</th><td>POSTed a random nonexistent game ID with a reserved <code>.invalid</code> email. The endpoint returned the expected HTTP 404 “Game not found” after database rate-limit operations; temporary synthetic counters were cleaned up. No email was sent.</td></tr>
+            <tr><th scope="row">Email flow</th><td>No real verification email was sent. Matching-email end-to-end behavior and Resend delivery remain unverified.</td></tr>
           </tbody>
         </table>
       </div>
@@ -196,10 +197,8 @@
     <section id="remediation">
       <h2>Remediation plan</h2>
       <ol class="remediation-list">
-        <li><strong>Before rollout — deployment owner:</strong> Deploy the Netlify Functions with the configured server-side <code>DATABASE_URL</code>.</li>
-        <li><strong>Preview — app and backend owners:</strong> Test a mismatched email without sending mail and confirm the generic response and expected database writes.</li>
-        <li><strong>Controlled email check — backend owner:</strong> Verify Firebase Admin and Resend configuration. Send to a real developer address only with authorization.</li>
-        <li><strong>After deployment — release owner:</strong> Check fresh production Function logs and confirm a successful matching-email flow before closing the original report's deployment follow-up.</li>
+        <li><strong>Controlled email check — backend owner:</strong> Verify a matching-email request and Resend delivery with an authorized developer address; the current production smoke test intentionally sent no email.</li>
+        <li><strong>Release owner:</strong> Confirm successful code verification and session creation before treating the full developer email flow as end-to-end tested.</li>
       </ol>
     </section>
 
