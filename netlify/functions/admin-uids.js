@@ -1,4 +1,6 @@
-exports.handler = async function handler() {
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const handler = async function () {
   try {
     const fallbackUids = [
       '6iZDTXC78aVwX22qrY43BOxDRLt1',
@@ -35,3 +37,5 @@ exports.handler = async function handler() {
     };
   }
 };
+
+export default modernHandler(handler);

@@ -6,10 +6,14 @@
 // Every other game-manage-* write endpoint re-validates the session the
 // same way — a session is only ever good for the one game it was issued for.
 
-const { loadGame } = require('./lib/game-manage-firebase');
-const crypto = require('./lib/game-manage-crypto');
-const repo = require('./lib/game-manage-db');
-const { EDITABLE_FIELDS } = require('./lib/game-manage-fields');
+import * as gameManageFirebase from './lib/game-manage-firebase.js';
+import * as crypto from './lib/game-manage-crypto.js';
+import * as repo from './lib/game-manage-db.js';
+import * as gameManageFields from './lib/game-manage-fields.js';
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const { loadGame } = gameManageFirebase;
+const { EDITABLE_FIELDS } = gameManageFields;
 
 function corsHeaders(origin) {
   return {
@@ -30,7 +34,7 @@ async function resolveSession(sessionToken, gameId) {
   return session;
 }
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: corsHeaders(origin), body: '' };
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' }, origin);
@@ -87,3 +91,5 @@ module.exports.handler = async (event) => {
     return json(500, { error: 'Something went wrong. Please try again.' }, origin);
   }
 };
+
+export default modernHandler(handler);

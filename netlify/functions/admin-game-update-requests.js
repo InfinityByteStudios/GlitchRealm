@@ -6,10 +6,15 @@
 // the `admin` or `developer` custom claim, verified server-side with the
 // Admin SDK (never trusting a client-sent UID).
 
-const { requireAdmin, loadGame, getDb } = require('./lib/game-manage-firebase');
-const repo = require('./lib/game-manage-db');
-const email = require('./lib/game-manage-email');
-const { EDITABLE_FIELDS } = require('./lib/game-manage-fields');
+import { FieldValue } from 'firebase-admin/firestore';
+import * as gameManageFirebase from './lib/game-manage-firebase.js';
+import * as repo from './lib/game-manage-db.js';
+import * as email from './lib/game-manage-email.js';
+import * as gameManageFields from './lib/game-manage-fields.js';
+import { modernHandler } from './lib/lambda-compat.mjs';
+
+const { requireAdmin, loadGame, getDb } = gameManageFirebase;
+const { EDITABLE_FIELDS } = gameManageFields;
 
 const DECISIONS = ['approved', 'rejected', 'revisions_requested'];
 
@@ -41,7 +46,7 @@ function toApi(row) {
   };
 }
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: corsHeaders(origin), body: '' };
 
@@ -102,7 +107,7 @@ module.exports.handler = async (event) => {
         for (const field of EDITABLE_FIELDS) {
           if (Object.prototype.hasOwnProperty.call(existing.proposed, field)) patch[field] = existing.proposed[field];
         }
-        patch.updatedAt = require('firebase-admin/firestore').FieldValue.serverTimestamp();
+        patch.updatedAt = FieldValue.serverTimestamp();
         await getDb().collection('game_submissions').doc(existing.game_id).update(patch);
         const game = await loadGame(existing.game_id, { includeUnpublished: true });
         gameTitle = game?.title || gameTitle;
@@ -123,3 +128,5 @@ module.exports.handler = async (event) => {
 
   return json(405, { error: 'Method not allowed' }, origin);
 };
+
+export default modernHandler(handler);

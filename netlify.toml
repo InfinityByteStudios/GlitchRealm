@@ -3,7 +3,7 @@
   # Bake live game content into the static HTML for crawlers, then publish a
   # curated sitemap.xml (static pages + published game detail pages)
   publish = "dist"
-  command = "node scripts/build/optimize-static-images.js && node scripts/build/generate-cover-thumbs.js && node scripts/build/generate-prerendered-content.js && node scripts/build/generate-community-snapshot.mjs && node scripts/build/generate-sitemap.mjs && node scripts/build/build.mjs && node scripts/build/sync-redirects.mjs && node scripts/checks/check-links.mjs && node scripts/checks/check-seo.mjs && node scripts/checks/check-static-content.mjs && node scripts/checks/check-content-quality.mjs && node scripts/checks/check-crawler-files.mjs && node scripts/checks/check-ads-placement.mjs && node scripts/checks/check-public-privacy.mjs && node scripts/build/write-redirect-stubs.mjs"
+  command = "node scripts/build/optimize-static-images.js && node scripts/build/generate-cover-thumbs.js && node scripts/build/generate-prerendered-content.js && node scripts/build/generate-community-snapshot.mjs && node scripts/build/generate-sitemap.mjs && node scripts/build/build.mjs && node scripts/build/sync-redirects.mjs && node scripts/checks/check-links.mjs && node scripts/checks/check-seo.mjs && node scripts/checks/check-static-content.mjs && node scripts/checks/check-content-quality.mjs && node scripts/checks/check-crawler-files.mjs && node scripts/checks/check-ads-placement.mjs && node scripts/checks/check-public-privacy.mjs && node scripts/checks/check-function-runtime.mjs && node scripts/build/write-redirect-stubs.mjs"
 
 [build.environment]
   # The build needs devDependencies (esbuild, lightningcss, html-minifier-terser).
@@ -27,6 +27,16 @@
   NETLIFY_AI_GATEWAY_ENABLED = "true"
 
 [functions]
+  # Every function here runs on Netlify's modern runtime (a `default` export,
+  # no `handler` export). The classic runtime is AWS Lambda, which caps the
+  # combined size of a function's environment variables at 4 KB — this site's
+  # function-scoped variables (Firebase service-account key, SendFox and
+  # Resend tokens, the Netlify database URL, ...) exceed that, so AWS refuses
+  # to create the function and the deploy fails. The modern runtime has no
+  # such limit. scripts/checks/check-function-runtime.mjs keeps every function
+  # on the modern runtime; netlify/functions/lib/lambda-compat.mjs adapts the
+  # classic handler shape to it.
+  #
   # The default "zisi" dependency traversal chokes (EISDIR) on packages with
   # conditional dual ESM/CJS "exports" maps, such as @netlify/database used by
   # the game-manage-* functions. esbuild bundles each function into one file

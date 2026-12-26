@@ -1,4 +1,7 @@
-const { randomUUID } = require('node:crypto');
+import { randomUUID } from 'node:crypto';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { modernHandler } from './lib/lambda-compat.mjs';
 
 const FIREBASE_PROJECT_ID = 'shared-sign-in';
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://hkogcnxmrrkxggwcrqyh.supabase.co';
@@ -50,7 +53,7 @@ async function uploadCover(ownerId, filename, buffer, contentType) {
   // upload still succeeds and clients fall back to the original cover.
   let thumbUrl = null;
   try {
-    const sharp = require('sharp');
+    const { default: sharp } = await import('sharp');
     const thumb = await sharp(buffer, { failOn: 'none' })
       .rotate()
       .resize({ width: 480, withoutEnlargement: true })
@@ -129,7 +132,7 @@ const IN_GAME_PURCHASE_DETAILS_MAX = 1000;
 const PLATFORM_SUPPORT_VALUES = ['desktop', 'both'];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: corsHeaders(origin), body: '' };
@@ -222,7 +225,7 @@ module.exports.handler = async (event) => {
       if (buffer.length > 5 * 1024 * 1024) return fail(413, 'Cover image exceeds 5MB', origin);
       let encoded;
       try {
-        const sharp = require('sharp');
+        const { default: sharp } = await import('sharp');
         const image = sharp(buffer, { limitInputPixels: 12000000 });
         const metadata = await image.metadata();
         if (!['png', 'jpeg', 'webp'].includes(metadata.format)) return fail(400, 'Unsupported cover format', origin);
@@ -257,8 +260,6 @@ module.exports.handler = async (event) => {
     if (inGamePurchaseDetails) doc.inGamePurchaseDetails = inGamePurchaseDetails;
     if (platformSupport) doc.platformSupport = platformSupport;
 
-    const { initializeApp, cert } = require('firebase-admin/app');
-    const { getFirestore, FieldValue } = require('firebase-admin/firestore');
     if (!adminDb) {
       const serviceAccount = {
         projectId: FIREBASE_PROJECT_ID,
@@ -282,3 +283,5 @@ module.exports.handler = async (event) => {
     return fail(500, 'Submission failed', origin);
   }
 };
+
+export default modernHandler(handler);

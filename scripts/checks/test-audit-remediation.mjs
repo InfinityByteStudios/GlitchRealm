@@ -56,7 +56,8 @@ test('retired proxy handlers return 410 without calling providers', async (t) =>
   const fetch = t.mock.method(globalThis, 'fetch');
   assert.equal((await retiredAi()).status, 410);
   assert.equal((await retiredUrlChecker()).status, 410);
-  assert.equal((await retiredSupport.handler()).statusCode, 410);
+  const supportProxy = await retiredSupport(new Request('https://example.com/.netlify/functions/support-proxy'), {});
+  assert.equal(supportProxy.status, 410);
   assert.equal(fetch.mock.callCount(), 0);
 });
 

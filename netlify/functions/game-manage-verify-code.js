@@ -5,8 +5,9 @@
 // issues a short-lived developer session token. Responses for "wrong code"
 // and "no such request" are identical generic errors.
 
-const crypto = require('./lib/game-manage-crypto');
-const repo = require('./lib/game-manage-db');
+import * as crypto from './lib/game-manage-crypto.js';
+import * as repo from './lib/game-manage-db.js';
+import { modernHandler } from './lib/lambda-compat.mjs';
 
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const GENERIC_FAIL = { error: 'Invalid or expired code.' };
@@ -23,7 +24,7 @@ function json(statusCode, body, origin) {
   return { statusCode, headers: { ...corsHeaders(origin), 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-module.exports.handler = async (event) => {
+const handler = async (event) => {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: corsHeaders(origin), body: '' };
   if (event.httpMethod !== 'POST') return json(405, { error: 'Method not allowed' }, origin);
@@ -71,3 +72,5 @@ module.exports.handler = async (event) => {
     return json(500, { error: 'Something went wrong. Please try again.' }, origin);
   }
 };
+
+export default modernHandler(handler);
