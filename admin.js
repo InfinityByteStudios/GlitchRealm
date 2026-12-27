@@ -419,7 +419,7 @@ function setupNavigation() {
     const sectionDescs = {
         dashboard: 'A quick look at what needs your attention.',
         games: 'Review, publish and manage submitted games.',
-        'forms-submissions': 'Edit submissions owned by forms.glitchrealm.ca. Every change is signed on the server and applied on the forms site.',
+        'forms-submissions': 'Manage every game submission: read the whole record, publish, edit or delete it, or push a change to forms.glitchrealm.ca through the signed server proxy.',
         'developer-emails': 'Every submission with its developer contact address, game status and submission ID.',
         catalog: 'Edit live games, tags, age ratings and featured status. Delist or unpublish with a reason.',
         news: 'Publish, unpublish and edit news articles.',
@@ -862,6 +862,7 @@ async function loadGames() {
                     ${g.status === 'draft' ? `<button class="btn-success" onclick="approveGame('${g.id}')">Publish</button>` : ''}
                     ${g.status === 'published' ? `<button class="btn-warn" onclick="unpublishGame('${g.id}')">Unpublish</button>` : ''}
                     <button class="btn-secondary btn-sm" onclick="editDoc('game_submissions','${g.id}')">Edit</button>
+                    <button class="btn-secondary btn-sm" data-forms-action="edit-forms">Edit on forms site</button>
                     <button class="btn-danger btn-sm" onclick="deleteItem('game_submissions','${g.id}','${escapeHTML(g.title)}')">Delete</button>
                 </div>
             </div>
@@ -870,6 +871,15 @@ async function loadGames() {
     } catch (err) {
         container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
     }
+}
+
+// The two submission lists show the same records, so a change made in one has to
+// refresh whichever of them is open.
+function refreshSubmissionLists() {
+    const activeNav = document.querySelector('.nav-item.active');
+    const section = activeNav ? activeNav.dataset.section : '';
+    if (section === 'forms-submissions') loadFormsSubmissions();
+    else loadGames();
 }
 
 window.approveGame = async function(id) {
@@ -885,7 +895,7 @@ window.approveGame = async function(id) {
             changes: [{ field: 'status', from: 'draft', to: 'published' }]
         });
         showToast('Game published successfully', 'success');
-        loadGames();
+        refreshSubmissionLists();
         loadDashboard();
     } catch (err) {
         showToast('Failed: ' + err.message, 'error');
@@ -905,7 +915,7 @@ window.unpublishGame = async function(id) {
             changes: [{ field: 'status', from: 'published', to: 'draft' }]
         });
         showToast('Game unpublished', 'info');
-        loadGames();
+        refreshSubmissionLists();
     } catch (err) {
         showToast('Failed: ' + err.message, 'error');
     }
@@ -1026,9 +1036,15 @@ async function loadFormsSubmissions() {
                 <div class="item-card-desc">${escapeHTML(g.description || '')}</div>
                 <div class="item-card-meta">
                     Submission ID: ${escapeHTML(g.id)} · Owner: ${escapeHTML(g.ownerUsername || g.ownerId || 'Unknown')}
+                    · Submitted ${escapeHTML(formatDate(g.createdAt))}
                 </div>
+                ${formsDetailsHtml(g)}
                 <div class="item-card-actions">
-                    <button class="btn-secondary btn-sm" data-forms-action="edit">Edit on forms site</button>
+                    ${g.status === 'draft' ? `<button class="btn-success btn-sm" data-forms-action="publish">Publish</button>` : ''}
+                    ${g.status === 'published' ? `<button class="btn-warn btn-sm" data-forms-action="unpublish">Unpublish</button>` : ''}
+                    <button class="btn-secondary btn-sm" data-forms-action="edit-doc">Edit</button>
+                    <button class="btn-secondary btn-sm" data-forms-action="edit-forms">Edit on forms site</button>
+                    <button class="btn-danger btn-sm" data-forms-action="delete">Delete</button>
                 </div>
             </div>
         `;
@@ -1038,8 +1054,73 @@ async function loadFormsSubmissions() {
     }
 }
 
+// Everything a submission carries, so the whole record can be read without leaving this page.
+function formsDetailsHtml(g) {
+    const email = developerEmailDetails(g).email;
+    const fields = [
+        { label: 'Developer email', value: email },
+        { label: 'Status', value: submissionStatus(g).label },
+        { label: 'Badge', value: g.badge },
+        { label: 'Platform support', value: g.platformSupport },
+        { label: 'In-game purchases', value: g.inGamePurchases },
+        { label: 'Tags', value: Array.isArray(g.tags) && g.tags.length ? g.tags.join(', ') : '' },
+        { label: 'Submitted', value: formatDate(g.createdAt) },
+        { label: 'Last updated', value: formatDate(g.updatedAt) },
+        { label: 'Play link', value: g.playUrl, link: true },
+        { label: 'Game embed link', value: g.gameEmbedUrl, link: true },
+        { label: 'Cover image link', value: g.coverImageUrl || g.thumbnailUrl, link: true },
+        { label: 'Trailer link', value: g.videoTrailerUrl, link: true },
+        { label: 'Short description', value: g.shortDescription, wide: true },
+        { label: 'Extended description', value: g.extendedDescription, wide: true },
+        { label: 'How to play', value: g.howToPlay, wide: true },
+        { label: 'In-game purchase details', value: g.inGamePurchaseDetails, wide: true }
+    ].filter(f => f.value);
+
+    const screenshots = Array.isArray(g.screenshots) ? g.screenshots.filter(Boolean) : [];
+    const links = fields.map(f => `
+        <div class="item-details-field${f.wide ? ' wide' : ''}">
+            <div class="item-details-label">${escapeHTML(f.label)}</div>
+            <div class="item-details-value">${f.link
+                ? `<a class="inline-link" href="${escapeAttr(f.value)}" target="_blank" rel="noopener noreferrer">${escapeHTML(f.value)}</a>`
+                : escapeHTML(f.value)}</div>
+        </div>
+    `).join('');
+
+    const shots = screenshots.length ? `
+        <div class="item-details-field wide">
+            <div class="item-details-label">Screenshots</div>
+            <div class="item-details-value">${screenshots.map(s =>
+                `<a class="inline-link" href="${escapeAttr(s)}" target="_blank" rel="noopener noreferrer">${escapeHTML(s)}</a>`
+            ).join('<br>')}</div>
+        </div>
+    ` : '';
+
+    return `
+        <details class="item-details">
+            <summary>Submission details</summary>
+            <div class="item-details-grid">${links}${shots}</div>
+        </details>
+    `;
+}
+
 function onFormsListClick(e) {
     const btn = e.target.closest('[data-forms-action]');
+    if (!btn) return;
+    const card = btn.closest('.item-card');
+    if (!card) return;
+    const id = card.dataset.id;
+    switch (btn.dataset.formsAction) {
+        case 'publish': return approveGame(id);
+        case 'unpublish': return unpublishGame(id);
+        case 'edit-doc': return editDoc('game_submissions', id);
+        case 'edit-forms': return openFormsEditor(id);
+        case 'delete': return deleteItem('game_submissions', id, (formsState.items.find(i => i.id === id) || {}).title || id);
+    }
+}
+
+// The Game Submissions list offers the same forms-site edit.
+function onGamesListFormsClick(e) {
+    const btn = e.target.closest('[data-forms-action="edit-forms"]');
     if (!btn) return;
     const card = btn.closest('.item-card');
     if (!card) return;
@@ -1177,6 +1258,7 @@ function setupFormsSubmissions() {
     on('forms-status', 'change', () => loadFormsSubmissions());
     on('forms-search', 'input', debounce(() => loadFormsSubmissions(), 300));
     on('forms-list', 'click', onFormsListClick);
+    on('games-list', 'click', onGamesListFormsClick);
     on('forms-save', 'click', saveFormsSubmission);
     bindModal('forms-editor-modal', ['forms-close', 'forms-cancel'], closeFormsEditor);
 }

@@ -614,8 +614,9 @@
                     </div>
                 </div>
                 <p class="subtle-text forms-note">
-                    These records are owned by forms.glitchrealm.ca. Saving sends a signed request to the
-                    forms service through the server, so the change is applied on the forms site.
+                    Everything here works on the console's own copy of a submission: read the full record,
+                    publish or unpublish it, edit it or delete it. “Edit on forms site” pushes the fields
+                    you change to forms.glitchrealm.ca through the server, which signs the request.
                 </p>
                 <div id="forms-list" class="items-grid"><div class="loading-placeholder">Loading…</div></div>
 
@@ -1307,32 +1308,6 @@
                 </div>
                 <div id="db-results" class="db-results"><div class="loading-placeholder">Pick a collection and click “Load collection”. Shows up to 100 documents.</div></div>
 
-                <!-- Document Editor Modal -->
-                <div id="doc-editor-modal" class="modal-overlay" style="display:none;">
-                    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="doc-editor-title">
-                        <div class="modal-header">
-                            <h3 id="doc-editor-title">Edit document</h3>
-                            <button class="modal-close" id="doc-editor-close" aria-label="Close">&times;</button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="form-field">
-                                <label for="doc-editor-id">Document ID</label>
-                                <input type="text" id="doc-editor-id" class="mono-input" readonly>
-                            </div>
-                            <div class="form-field">
-                                <label for="doc-editor-json">JSON data</label>
-                                <textarea id="doc-editor-json" rows="16" spellcheck="false"></textarea>
-                            </div>
-                            <p class="subtle-text">Edit carefully — saving replaces the whole document. Timestamps appear as <code>{"_type":"timestamp"}</code> objects and are kept as-is unless changed.</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button class="btn-danger" id="doc-editor-delete">Delete document</button>
-                            <span class="modal-footer-spacer"></span>
-                            <button class="btn-secondary" id="doc-editor-cancel">Cancel</button>
-                            <button class="btn-primary" id="doc-editor-save">Save changes</button>
-                        </div>
-                    </div>
-                </div>
             </section>
 
             <!-- Section: Change Records -->
@@ -1496,6 +1471,33 @@
     </div>
 
     <!-- Upload a change record -->
+    <!-- Document Editor Modal -->
+    <div id="doc-editor-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="doc-editor-title">
+            <div class="modal-header">
+                <h3 id="doc-editor-title">Edit document</h3>
+                <button class="modal-close" id="doc-editor-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-field">
+                    <label for="doc-editor-id">Document ID</label>
+                    <input type="text" id="doc-editor-id" class="mono-input" readonly>
+                </div>
+                <div class="form-field">
+                    <label for="doc-editor-json">JSON data</label>
+                    <textarea id="doc-editor-json" rows="16" spellcheck="false"></textarea>
+                </div>
+                <p class="subtle-text">Edit carefully — saving replaces the whole document. Timestamps appear as <code>{"_type":"timestamp"}</code> objects and are kept as-is unless changed.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-danger" id="doc-editor-delete">Delete document</button>
+                <span class="modal-footer-spacer"></span>
+                <button class="btn-secondary" id="doc-editor-cancel">Cancel</button>
+                <button class="btn-primary" id="doc-editor-save">Save changes</button>
+            </div>
+        </div>
+    </div>
+
     <div id="records-upload-modal" class="modal-overlay" style="display:none;">
         <div class="modal-content modal-wide" role="dialog" aria-modal="true" aria-labelledby="records-upload-title">
             <div class="modal-header">
