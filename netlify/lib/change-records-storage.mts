@@ -1,3 +1,5 @@
+/// <reference types="@netlify/functions" />
+
 // Neon Object Storage client for the Change Records feature.
 //
 // Neon Object Storage speaks the S3 protocol, so a plain fetch plus an AWS Signature V4 header is
@@ -5,6 +7,10 @@
 //
 // The credential is scoped to one Neon branch (storage:read + storage:write), and the endpoint is
 // the branch's own storage host. Both come from the environment, set by the site configuration.
+//
+// The values are read through Netlify.env rather than process.env: Netlify inlines process.env
+// values into the function bundle during a hosted build, which puts the secret in the deploy
+// output and trips the build's secret scan.
 import { createHash, createHmac } from 'node:crypto'
 
 export interface StorageConfig {
@@ -27,11 +33,12 @@ const DEFAULT_REGION = 'us-east-2'
 const DEFAULT_BUCKET = 'change-records'
 
 export function storageConfigFromEnv(): StorageConfig | null {
-  const endpoint = (process.env.NEON_STORAGE_ENDPOINT || process.env.AWS_ENDPOINT_URL_S3 || DEFAULT_ENDPOINT).trim().replace(/\/+$/, '')
-  const region = (process.env.NEON_STORAGE_REGION || process.env.AWS_REGION || DEFAULT_REGION).trim()
-  const accessKeyId = (process.env.NEON_STORAGE_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID || '').trim()
-  const secretAccessKey = (process.env.NEON_STORAGE_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY || '').trim()
-  const bucket = (process.env.NEON_STORAGE_BUCKET || DEFAULT_BUCKET).trim()
+  // Read the credentials through Netlify.env so they are never inlined into the bundle at build time.
+  const endpoint = (Netlify.env.get('NEON_STORAGE_ENDPOINT') || Netlify.env.get('AWS_ENDPOINT_URL_S3') || DEFAULT_ENDPOINT).trim().replace(/\/+$/, '')
+  const region = (Netlify.env.get('NEON_STORAGE_REGION') || Netlify.env.get('AWS_REGION') || DEFAULT_REGION).trim()
+  const accessKeyId = (Netlify.env.get('NEON_STORAGE_ACCESS_KEY_ID') || Netlify.env.get('AWS_ACCESS_KEY_ID') || '').trim()
+  const secretAccessKey = (Netlify.env.get('NEON_STORAGE_SECRET_ACCESS_KEY') || Netlify.env.get('AWS_SECRET_ACCESS_KEY') || '').trim()
+  const bucket = (Netlify.env.get('NEON_STORAGE_BUCKET') || DEFAULT_BUCKET).trim()
   // Without the key pair there is no way to talk to Neon, so storage is not configured.
   if (!accessKeyId || !secretAccessKey) return null
   return { endpoint, region, accessKeyId, secretAccessKey, bucket }
