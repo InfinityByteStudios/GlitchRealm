@@ -486,6 +486,36 @@ function setupNavigation() {
         });
     });
 
+    const externalTrigger = document.getElementById('external-menu-trigger');
+    const externalMenu = document.getElementById('external-menu');
+
+    function closeExternalMenu() {
+        if (!externalTrigger || !externalMenu) return;
+        externalMenu.hidden = true;
+        externalTrigger.classList.remove('open');
+        externalTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    if (externalTrigger && externalMenu) {
+        externalTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = externalMenu.hidden;
+            closeExternalMenu();
+            externalMenu.hidden = !willOpen;
+            externalTrigger.classList.toggle('open', willOpen);
+            externalTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+        externalMenu.addEventListener('click', (e) => {
+            if (e.target.closest('a')) closeExternalMenu();
+        });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.topbar-external')) closeExternalMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeExternalMenu();
+        });
+    }
+
     document.addEventListener('click', (e) => {
         if (e.target.closest && e.target.closest('.nav-group')) return;
         closeAllNavGroups();

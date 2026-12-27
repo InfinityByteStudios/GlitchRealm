@@ -12,7 +12,7 @@
 import type { Config } from '@netlify/functions'
 import { getDatabase } from '@netlify/database'
 import { createHash, createVerify, randomBytes, X509Certificate } from 'node:crypto'
-import { deleteObject, getObject, putObject, storageConfigFromEnv } from './_change-records-storage.mts'
+import { deleteObject, getObject, putObject, storageConfigFromEnv } from '../lib/change-records-storage.mts'
 
 // The Change Records allowlist. The env var is the source of truth; the fallback keeps the
 // feature working on a site that has not configured it yet.

@@ -461,6 +461,24 @@
                     <p id="section-desc" class="section-desc">A quick look at what needs your attention.</p>
                 </div>
                 <div class="topbar-actions">
+                    <div class="topbar-external">
+                        <button type="button" class="topbar-btn external-trigger" id="external-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="external-menu">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></svg>
+                            <span>External</span>
+                            <svg class="external-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                        <div class="external-menu" id="external-menu" role="menu" hidden>
+                            <a class="external-menu-item" href="https://forms.glitchrealm.ca" target="_blank" rel="noopener noreferrer" role="menuitem">
+                                <span class="external-menu-mark" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M10 14L21 3M21 14v5a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h5"/></svg>
+                                </span>
+                                <span class="external-menu-copy">
+                                    <strong>forms.glitchrealm.ca</strong>
+                                    <small>Forms and submissions</small>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
                     <button type="button" class="topbar-btn topbar-search" id="command-btn" title="Quick jump (⌘K)">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
                         <span>Jump to</span>

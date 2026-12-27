@@ -126,7 +126,7 @@ export async function putObject(
 ): Promise<void> {
   const objectPath = `${cfg.bucket}/${key}`
   const signed = signRequest(cfg, 'PUT', objectPath, body, { 'content-type': contentType })
-  const res = await fetch(signed.url, { method: 'PUT', headers: signed.headers, body })
+  const res = await fetch(signed.url, { method: 'PUT', headers: signed.headers, body: new Uint8Array(body) })
   if (!res.ok) {
     const detail = await res.text().catch(() => '')
     throw new Error(`Storage write failed (${res.status}): ${detail.slice(0, 300)}`)
