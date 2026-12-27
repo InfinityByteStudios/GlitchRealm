@@ -93,8 +93,9 @@ async function googleCerts() {
   return certs
 }
 
-// Verifies a Firebase ID token (RS256, Google's rotating certs) and returns its uid.
-async function uidFromIdToken(req: Request): Promise<string> {
+// Verifies a Firebase ID token (RS256, Google's rotating certs) and returns the caller's uid
+// and email address.
+async function identityFromIdToken(req: Request): Promise<{ uid: string; email: string }> {
   const header = req.headers.get('authorization') || ''
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
   const projectId = process.env.FIREBASE_PROJECT_ID
@@ -124,17 +125,18 @@ async function uidFromIdToken(req: Request): Promise<string> {
     ) {
       throw new Error('invalid claims')
     }
-    return claims.sub
+    const email = typeof claims.email === 'string' ? claims.email.trim().toLowerCase() : ''
+    return { uid: claims.sub, email }
   } catch (e) {
     if (e instanceof HttpError) throw e
     throw new HttpError(401, 'Sign in again to continue.')
   }
 }
 
-async function requireAdmin(req: Request): Promise<string> {
-  const uid = await uidFromIdToken(req)
-  if (!adminUids().has(uid)) throw new HttpError(403, 'This account is not an administrator.')
-  return uid
+async function requireAdmin(req: Request): Promise<{ uid: string; email: string }> {
+  const identity = await identityFromIdToken(req)
+  if (!adminUids().has(identity.uid)) throw new HttpError(403, 'This account is not an administrator.')
+  return identity
 }
 
 // Mints a Firebase custom token, signed with the service account (no firebase-admin needed).
@@ -182,7 +184,7 @@ async function takeChallenge(db: ReturnType<typeof getDatabase>, id: unknown, ki
 
 // ---------------------------------------------------------------- handlers
 async function registerOptions(req: Request, db: ReturnType<typeof getDatabase>) {
-  const uid = await requireAdmin(req)
+  const { uid } = await requireAdmin(req)
   const { rpID } = resolveRelyingParty(req)
   const existing = (await db.sql`SELECT credential_id, transports FROM admin_passkeys WHERE uid = ${uid}`) as any[]
   if (existing.length >= MAX_PASSKEYS_PER_ADMIN) {
@@ -206,7 +208,7 @@ async function registerOptions(req: Request, db: ReturnType<typeof getDatabase>)
 }
 
 async function registerVerify(req: Request, db: ReturnType<typeof getDatabase>) {
-  const uid = await requireAdmin(req)
+  const { uid, email } = await requireAdmin(req)
   const { rpID, origin } = resolveRelyingParty(req)
   const body = await req.json().catch(() => ({}))
   const stored = await takeChallenge(db, body.challengeId, 'register')
@@ -229,16 +231,18 @@ async function registerVerify(req: Request, db: ReturnType<typeof getDatabase>) 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo
   const name = String(body.name || '').trim().slice(0, 60) || 'Passkey'
   const transports = (credential.transports || []).join(',')
-  await db.sql`INSERT INTO admin_passkeys (credential_id, uid, public_key, counter, transports, device_type, backed_up, name)
+  // The email is kept with the credential so a passkey session can be tied back to the
+  // account it was registered from. Registering the same passkey again refreshes it.
+  await db.sql`INSERT INTO admin_passkeys (credential_id, uid, public_key, counter, transports, device_type, backed_up, name, email)
                VALUES (${credential.id}, ${uid}, ${b64url(Buffer.from(credential.publicKey))}, ${credential.counter},
-                       ${transports}, ${credentialDeviceType}, ${credentialBackedUp}, ${name})
-               ON CONFLICT (credential_id) DO NOTHING`
-  return json({ ok: true })
+                       ${transports}, ${credentialDeviceType}, ${credentialBackedUp}, ${name}, ${email || null})
+               ON CONFLICT (credential_id) DO UPDATE SET email = COALESCE(EXCLUDED.email, admin_passkeys.email)`
+  return json({ ok: true, email })
 }
 
 async function listPasskeys(req: Request, db: ReturnType<typeof getDatabase>) {
-  const uid = await requireAdmin(req)
-  const rows = (await db.sql`SELECT credential_id, name, device_type, backed_up, created_at, last_used_at
+  const { uid } = await requireAdmin(req)
+  const rows = (await db.sql`SELECT credential_id, name, device_type, backed_up, created_at, last_used_at, email
                              FROM admin_passkeys WHERE uid = ${uid} ORDER BY created_at ASC`) as any[]
   return json({
     passkeys: rows.map((r) => ({
@@ -248,12 +252,13 @@ async function listPasskeys(req: Request, db: ReturnType<typeof getDatabase>) {
       backedUp: r.backed_up,
       createdAt: r.created_at,
       lastUsedAt: r.last_used_at,
+      email: r.email,
     })),
   })
 }
 
 async function removePasskey(req: Request, db: ReturnType<typeof getDatabase>) {
-  const uid = await requireAdmin(req)
+  const { uid } = await requireAdmin(req)
   const body = await req.json().catch(() => ({}))
   if (typeof body.id !== 'string' || !body.id) throw new HttpError(400, 'Missing passkey id.')
   await db.sql`DELETE FROM admin_passkeys WHERE credential_id = ${body.id} AND uid = ${uid}`
@@ -275,7 +280,7 @@ async function loginVerify(req: Request, db: ReturnType<typeof getDatabase>) {
   const denied = new HttpError(401, 'That passkey is not registered for any admin account.')
   if (typeof credentialId !== 'string') throw denied
 
-  const rows = (await db.sql`SELECT credential_id, uid, public_key, counter, transports
+  const rows = (await db.sql`SELECT credential_id, uid, public_key, counter, transports, email
                              FROM admin_passkeys WHERE credential_id = ${credentialId}`) as any[]
   const row = rows[0]
   if (!row) throw denied
@@ -310,7 +315,12 @@ async function loginVerify(req: Request, db: ReturnType<typeof getDatabase>) {
   await db.sql`UPDATE admin_passkeys
                SET counter = ${verification.authenticationInfo.newCounter}, last_used_at = NOW()
                WHERE credential_id = ${row.credential_id}`
-  return json({ token: createCustomToken(row.uid) })
+
+  // The email of the account the passkey belongs to. Firebase puts it on the ID token when
+  // the account has one; this is the fallback for the admin console and for the Change
+  // Records allowlist, which is keyed on the email address.
+  const email = row.email ? String(row.email) : ''
+  return json({ token: createCustomToken(row.uid), email })
 }
 
 export default async (req: Request) => {
