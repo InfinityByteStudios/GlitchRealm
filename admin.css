@@ -502,6 +502,7 @@ img.brand-mark {
     white-space: nowrap;
     position: relative;
     flex-shrink: 0;
+    text-decoration: none;
     transition: color 0.12s;
 }
 
@@ -692,6 +693,13 @@ img.brand-mark {
     animation: fadeIn 0.2s ease;
 }
 .content-section.active { display: block; }
+
+/* The forms list explains where the records live before anyone edits one. */
+.forms-note {
+    margin: 0 0 14px;
+    max-width: 720px;
+    line-height: 1.5;
+}
 
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(4px); }

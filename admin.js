@@ -285,6 +285,7 @@ function completeLogin(activeUser, knownEmail) {
         setupSettings();
         setupCatalogAndAudit();
         setupDeploys();
+        setupFormsSubmissions();
         setupRecords();
         setupCommandPalette();
     }
@@ -397,6 +398,7 @@ function setupNavigation() {
     const sectionNames = {
         dashboard: 'Dashboard',
         games: 'Game Submissions',
+        'forms-submissions': 'Forms Submissions',
         'developer-emails': 'Developer Emails',
         catalog: 'Live Game Catalog',
         news: 'News Articles',
@@ -417,6 +419,7 @@ function setupNavigation() {
     const sectionDescs = {
         dashboard: 'A quick look at what needs your attention.',
         games: 'Review, publish and manage submitted games.',
+        'forms-submissions': 'Edit submissions owned by forms.glitchrealm.ca. Every change is signed on the server and applied on the forms site.',
         'developer-emails': 'Every submission with its developer contact address, game status and submission ID.',
         catalog: 'Edit live games, tags, age ratings and featured status. Delist or unpublish with a reason.',
         news: 'Publish, unpublish and edit news articles.',
@@ -548,7 +551,11 @@ function setupNavigation() {
     showSection = activate;
 
     navItems.forEach(item => {
-        item.addEventListener('click', () => activate(item.dataset.section));
+        item.addEventListener('click', () => {
+            // External links carry no section and simply leave the console.
+            if (!item.dataset.section) return;
+            activate(item.dataset.section);
+        });
     });
 
     // Mobile toggle
@@ -646,6 +653,7 @@ function loadSection(name) {
     switch (name) {
         case 'dashboard': loadDashboard(); break;
         case 'games': loadGames(); break;
+        case 'forms-submissions': loadFormsSubmissions(); break;
         case 'developer-emails': loadDeveloperEmails(); break;
         case 'catalog': loadCatalog(); break;
         case 'audit': loadAudit(true); break;
@@ -902,6 +910,276 @@ window.unpublishGame = async function(id) {
         showToast('Failed: ' + err.message, 'error');
     }
 };
+
+// ================================================================
+// FORMS SUBMISSIONS (forms.glitchrealm.ca)
+// The forms site owns these records. The browser never talks to it directly:
+// every write goes through the server-side proxy, which signs the request with
+// the shared secret and forwards it to forms.glitchrealm.ca. Only the fields
+// that really changed are sent, and the proxy rejects anything outside its
+// allowlist before the request leaves the server.
+// ================================================================
+const FORMS_TEXT_LIMITS = {
+    title: 200,
+    shortDescription: 1000,
+    extendedDescription: 10000,
+    howToPlay: 5000,
+    inGamePurchaseDetails: 1000
+};
+const FORMS_ENUM_VALUES = {
+    badge: ['none', 'NEW', 'UPDATED', 'BETA'],
+    platformSupport: ['desktop', 'mobile', 'both'],
+    inGamePurchases: ['no', 'yes', 'planned']
+};
+const FORMS_ENUM_DEFAULTS = {
+    badge: 'none',
+    platformSupport: 'desktop',
+    inGamePurchases: 'no'
+};
+const FORMS_URL_FIELDS = ['coverImageUrl', 'playUrl', 'gameEmbedUrl', 'videoTrailerUrl'];
+const FORMS_LIST_FIELDS = ['tags', 'screenshots'];
+const FORMS_LIST_MAX = 10;
+const formsState = { items: [], editing: null };
+
+// The console keeps its own copy of a submission; the forms service owns the
+// record the proxy writes to. The document id is the submission id sent upstream.
+function formsOriginalValue(doc, field) {
+    if (FORMS_LIST_FIELDS.includes(field)) return Array.isArray(doc[field]) ? doc[field].map(String) : [];
+    if (field === 'shortDescription') return String(doc.shortDescription ?? doc.description ?? '');
+    const value = doc[field];
+    if (value === undefined || value === null) return '';
+    return String(value);
+}
+
+function formsListValue(text) {
+    return String(text || '').split(',').map(part => part.trim()).filter(Boolean);
+}
+
+function formsUrlError(field, value) {
+    if (!value) return null;
+    let url;
+    try {
+        url = new URL(value);
+    } catch {
+        return `"${field}" must be a valid link.`;
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) return `"${field}" must be an HTTP or HTTPS link.`;
+    if (field === 'gameEmbedUrl' && url.protocol !== 'https:') return '"gameEmbedUrl" must use HTTPS.';
+    return null;
+}
+
+// One signed request to our own function. The proxy signs it upstream; the
+// browser never sees the shared secret.
+async function formsProxyUpdate(id, changes) {
+    const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+    if (!user) throw new Error('Sign in again to continue.');
+    const res = await fetch('/api/admin/forms/submissions/' + encodeURIComponent(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+        body: JSON.stringify({ changes })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+    return data;
+}
+
+async function loadFormsSubmissions() {
+    const container = document.getElementById('forms-list');
+    if (!container) return;
+    const status = document.getElementById('forms-status').value;
+    const search = document.getElementById('forms-search').value.toLowerCase().trim();
+
+    container.innerHTML = '<div class="loading-placeholder">Loading...</div>';
+
+    try {
+        let q = col('game_submissions');
+        if (status !== 'all') {
+            q = window.firestoreQuery(q, window.firestoreWhere('status', '==', status));
+        }
+        const snap = await window.firestoreGetDocs(q);
+        let items = [];
+        snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+
+        if (search) {
+            items = items.filter(g =>
+                (g.title || '').toLowerCase().includes(search) ||
+                (g.ownerUsername || g.ownerId || '').toLowerCase().includes(search) ||
+                g.id.toLowerCase().includes(search)
+            );
+        }
+
+        formsState.items = items;
+
+        if (items.length === 0) {
+            container.innerHTML = '<div class="empty-state"><h3>No submissions found</h3><p>Try changing your filters</p></div>';
+            return;
+        }
+
+        container.innerHTML = items.map(g => {
+            const badge = submissionStatus(g);
+            return `
+            <div class="item-card" data-id="${escapeAttr(g.id)}">
+                <div class="item-card-header">
+                    <span class="item-card-title">${escapeHTML(g.title || 'Untitled')}</span>
+                    <span class="status-badge status-${escapeAttr(badge.value)}">${escapeHTML(badge.label)}</span>
+                </div>
+                <div class="item-card-desc">${escapeHTML(g.description || '')}</div>
+                <div class="item-card-meta">
+                    Submission ID: ${escapeHTML(g.id)} · Owner: ${escapeHTML(g.ownerUsername || g.ownerId || 'Unknown')}
+                </div>
+                <div class="item-card-actions">
+                    <button class="btn-secondary btn-sm" data-forms-action="edit">Edit on forms site</button>
+                </div>
+            </div>
+        `;
+        }).join('');
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+function onFormsListClick(e) {
+    const btn = e.target.closest('[data-forms-action]');
+    if (!btn) return;
+    const card = btn.closest('.item-card');
+    if (!card) return;
+    openFormsEditor(card.dataset.id);
+}
+
+async function openFormsEditor(id) {
+    try {
+        const snap = await window.firestoreGetDoc(docRef('game_submissions', id));
+        if (!snap.exists()) return showToast('Submission not found', 'error');
+        const doc = snap.data();
+
+        const original = {};
+        Object.keys(FORMS_TEXT_LIMITS).forEach(f => { original[f] = formsOriginalValue(doc, f); });
+        FORMS_URL_FIELDS.forEach(f => { original[f] = formsOriginalValue(doc, f); });
+        Object.keys(FORMS_ENUM_VALUES).forEach(f => {
+            const raw = formsOriginalValue(doc, f);
+            original[f] = FORMS_ENUM_VALUES[f].includes(raw) ? raw : FORMS_ENUM_DEFAULTS[f];
+        });
+        FORMS_LIST_FIELDS.forEach(f => { original[f] = formsOriginalValue(doc, f); });
+
+        formsState.editing = { id, original, title: doc.title || id };
+
+        document.getElementById('forms-editor-title').textContent = `Edit on forms site · ${doc.title || id}`;
+        document.getElementById('fs-title').value = original.title;
+        document.getElementById('fs-short-description').value = original.shortDescription;
+        document.getElementById('fs-extended-description').value = original.extendedDescription;
+        document.getElementById('fs-how-to-play').value = original.howToPlay;
+        document.getElementById('fs-purchase-details').value = original.inGamePurchaseDetails;
+        document.getElementById('fs-cover-image-url').value = original.coverImageUrl;
+        document.getElementById('fs-play-url').value = original.playUrl;
+        document.getElementById('fs-embed-url').value = original.gameEmbedUrl;
+        document.getElementById('fs-trailer-url').value = original.videoTrailerUrl;
+        document.getElementById('fs-badge').value = original.badge;
+        document.getElementById('fs-platform').value = original.platformSupport;
+        document.getElementById('fs-purchases').value = original.inGamePurchases;
+        document.getElementById('fs-tags').value = original.tags.join(', ');
+        document.getElementById('fs-screenshots').value = original.screenshots.join(', ');
+        document.getElementById('forms-error').textContent = '';
+        document.getElementById('forms-editor-modal').style.display = 'flex';
+    } catch (err) {
+        showToast('Failed to load submission: ' + err.message, 'error');
+    }
+}
+
+function closeFormsEditor() {
+    formsState.editing = null;
+    document.getElementById('forms-editor-modal').style.display = 'none';
+}
+
+async function saveFormsSubmission() {
+    const ed = formsState.editing;
+    if (!ed) return;
+    const errorEl = document.getElementById('forms-error');
+    const fail = (msg) => { errorEl.textContent = msg; };
+
+    const next = {
+        title: document.getElementById('fs-title').value.trim(),
+        shortDescription: document.getElementById('fs-short-description').value.trim(),
+        extendedDescription: document.getElementById('fs-extended-description').value.trim(),
+        howToPlay: document.getElementById('fs-how-to-play').value.trim(),
+        inGamePurchaseDetails: document.getElementById('fs-purchase-details').value.trim(),
+        coverImageUrl: document.getElementById('fs-cover-image-url').value.trim(),
+        playUrl: document.getElementById('fs-play-url').value.trim(),
+        gameEmbedUrl: document.getElementById('fs-embed-url').value.trim(),
+        videoTrailerUrl: document.getElementById('fs-trailer-url').value.trim(),
+        badge: document.getElementById('fs-badge').value,
+        platformSupport: document.getElementById('fs-platform').value,
+        inGamePurchases: document.getElementById('fs-purchases').value,
+        tags: formsListValue(document.getElementById('fs-tags').value),
+        screenshots: formsListValue(document.getElementById('fs-screenshots').value)
+    };
+
+    // The same rules the proxy enforces, checked here so the admin sees the
+    // problem before anything is sent.
+    for (const [field, limit] of Object.entries(FORMS_TEXT_LIMITS)) {
+        if (next[field].length > limit) return fail(`"${field}" must be ${limit} characters or fewer.`);
+    }
+    for (const field of FORMS_URL_FIELDS) {
+        const urlError = formsUrlError(field, next[field]);
+        if (urlError) return fail(urlError);
+    }
+    for (const [field, values] of Object.entries(FORMS_ENUM_VALUES)) {
+        if (!values.includes(next[field])) return fail(`"${field}" has an unsupported value.`);
+    }
+    for (const field of FORMS_LIST_FIELDS) {
+        if (next[field].length > FORMS_LIST_MAX) return fail(`"${field}" must have at most ${FORMS_LIST_MAX} entries.`);
+    }
+    for (const shot of next.screenshots) {
+        const urlError = formsUrlError('screenshots', shot);
+        if (urlError) return fail('Every screenshot must be an HTTP or HTTPS link.');
+    }
+
+    // Only the fields that changed are sent.
+    const changes = {};
+    const auditChanges = [];
+    for (const field of Object.keys(next)) {
+        const from = FORMS_LIST_FIELDS.includes(field) ? ed.original[field].join(', ') : ed.original[field];
+        const to = FORMS_LIST_FIELDS.includes(field) ? next[field].join(', ') : next[field];
+        if (from === to) continue;
+        changes[field] = next[field];
+        auditChanges.push({ field, from, to });
+    }
+    if (!auditChanges.length) {
+        closeFormsEditor();
+        return showToast('No changes to save', 'info');
+    }
+
+    const saveBtn = document.getElementById('forms-save');
+    saveBtn.disabled = true;
+    errorEl.textContent = '';
+    try {
+        const data = await formsProxyUpdate(ed.id, changes);
+        closeFormsEditor();
+        showToast('Saved on forms.glitchrealm.ca', 'success');
+        await recordAudit({
+            action: 'forms.update', targetType: 'game', targetId: ed.id, targetLabel: ed.title,
+            summary: 'Updated the submission on forms.glitchrealm.ca',
+            changes: auditChanges
+        });
+        if (data && data.requestId) console.log('Forms proxy request id:', data.requestId);
+        loadFormsSubmissions();
+    } catch (err) {
+        fail(err.message);
+    } finally {
+        saveBtn.disabled = false;
+    }
+}
+
+function setupFormsSubmissions() {
+    const on = (id, evt, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(evt, fn);
+    };
+    on('forms-status', 'change', () => loadFormsSubmissions());
+    on('forms-search', 'input', debounce(() => loadFormsSubmissions(), 300));
+    on('forms-list', 'click', onFormsListClick);
+    on('forms-save', 'click', saveFormsSubmission);
+    bindModal('forms-editor-modal', ['forms-close', 'forms-cancel'], closeFormsEditor);
+}
 
 // ================================================================
 // DEVELOPER EMAILS
