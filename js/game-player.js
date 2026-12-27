@@ -24,7 +24,9 @@
     var url = new URL(frameUrl, window.location.href);
     var trustedGodot = url.origin === window.location.origin &&
       /^\/Games\/UnderYourSkin\/(?:index\.html)?$/.test(url.pathname);
-    return trustedGodot ? SANDBOX + ' allow-same-origin' : SANDBOX;
+    return url.origin !== window.location.origin || trustedGodot
+      ? SANDBOX + ' allow-same-origin'
+      : SANDBOX;
   }
 
   var ICONS = {

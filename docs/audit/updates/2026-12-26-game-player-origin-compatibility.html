@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Game player origin compatibility report - 2026-12-26</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f4fa;
+      --surface: #fff;
+      --ink: #191f36;
+      --muted: #505872;
+      --line: #cdd2e3;
+      --accent: #4b3b87;
+      --mast: #21284c;
+      --accent-light: #e8e1ff;
+      --warn: #795014;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+      --display: "Avenir Next", "Century Gothic", system-ui, sans-serif;
+      font: 16px/1.65 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .shell { width: min(100% - 2 * clamp(1rem, 4vw, 3rem), 76rem); margin-inline: auto; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: .25em; }
+    h1, h2, p, ul { margin: 0; }
+    p + p { margin-top: .85em; }
+    .skip-link { position: absolute; top: .65rem; left: .65rem; z-index: 1; padding: .45rem .75rem; background: var(--surface); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+    .masthead { color: #f8f6ff; background: var(--mast); border-bottom: 1px solid #7f74ac; }
+    .masthead .shell { padding-block: .95rem clamp(1.5rem, 4vw, 3.6rem); }
+    .masthead-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem 1.5rem; padding-bottom: .85rem; border-bottom: 1px solid #a7a5ca66; }
+    .brand { display: block; width: 3rem; height: 3rem; object-fit: contain; }
+    .masthead-bar time { color: #d7daf2; font-size: .82rem; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, .76fr); gap: clamp(1.7rem, 5vw, 5rem); align-items: center; padding-top: clamp(1.45rem, 5vw, 4rem); }
+    .classification { color: #ddd6ff; font-size: .86rem; }
+    .status-badge { display: inline-block; margin-bottom: .45rem; padding: .15rem .55rem; border: 1px solid #a8a1cf; border-radius: .25rem; color: #f8f6ff; font-size: .76rem; font-weight: 650; }
+    h1 { max-width: 16ch; font: 700 clamp(2.15rem, 4.9vw, 4.6rem)/1.02 var(--display); letter-spacing: -.05em; margin-block: .17em .35em; }
+    .baseline { max-width: 60ch; color: #e2e4f8; font-size: .9rem; }
+    .release { min-width: 0; padding: clamp(.9rem, 2.2vw, 1.55rem); border-top: .28rem solid #a492ea; background: var(--accent-light); color: var(--ink); }
+    .release h2 { font-size: clamp(1.23rem, 2.2vw, 1.75rem); margin-bottom: .45rem; }
+    .release p { font-size: .92rem; }
+    .layout { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 5rem); padding-block: clamp(1.6rem, 4vw, 3.5rem); align-items: start; }
+    .contents { position: sticky; top: 1.5rem; }
+    .contents p { color: var(--muted); font-size: .82rem; font-weight: 700; margin-bottom: .5rem; }
+    .contents a { display: block; width: fit-content; font-size: .9rem; padding-block: .44rem; color: var(--ink); }
+    main { min-width: 0; }
+    section + section { margin-top: clamp(2.6rem, 5vw, 4.3rem); }
+    h2 { font: 700 clamp(1.8rem, 3.3vw, 2.65rem)/1.13 var(--display); letter-spacing: -.035em; margin-bottom: .9rem; }
+    section > p, li { max-width: 76ch; }
+    .snapshot { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; padding-block: .65rem; margin-bottom: 1.15rem; border-block: 1px solid var(--line); font-size: .88rem; }
+    .snapshot a { color: var(--ink); }
+    .table-wrap { overflow-x: auto; margin-block: .9rem 1.1rem; border: 1px solid var(--line); background: var(--surface); }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; line-height: 1.5; }
+    th, td { padding: .66rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: #e9e9f7; color: #35345c; font-size: .77rem; }
+    tbody tr:nth-child(even) { background: #f7f7fd; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    code { overflow-wrap: anywhere; font: .9em var(--mono); }
+    .meta { color: var(--muted); font-size: .88rem; }
+    ul { padding-left: 1.25rem; }
+    li { padding-block: .35rem; }
+    li::marker { color: var(--accent); }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; font-size: .84rem; }
+    @media (max-width: 55rem) {
+      .layout { display: block; }
+      .contents { position: static; display: flex; flex-wrap: wrap; gap: .1rem 1rem; border-bottom: 1px solid var(--line); padding-bottom: .8rem; margin-bottom: 1.35rem; }
+      .contents p { flex: 0 0 100%; margin-bottom: 0; }
+    }
+    @media (max-width: 40rem) {
+      .hero { grid-template-columns: 1fr; }
+      th, td { padding-inline: .55rem; }
+    }
+    @media print {
+      body { background: #fff; font-size: 10pt; }
+      .shell { width: 100%; }
+      .masthead { color: var(--ink); background: none; border-bottom: 2px solid var(--accent); }
+      .masthead-bar { border-color: var(--line); }
+      .masthead-bar time, .classification, .baseline { color: var(--muted); }
+      .hero, .layout { display: block; padding-block: 1rem; }
+      .release { margin-top: .85rem; background: none; border: 1px solid var(--line); }
+      .contents, .skip-link { display: none; }
+      .table-wrap { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#summary">Skip to report</a>
+<header class="masthead">
+  <div class="shell">
+    <div class="masthead-bar">
+      <img class="brand" src="../../../assets/Favicon%20and%20Icons/web-app-manifest-512x512.png" alt="GlitchRealm" width="512" height="512">
+      <time datetime="2026-12-26">26 Dec 2026 (UTC)</time>
+    </div>
+    <div class="hero">
+      <div>
+        <span class="status-badge">Implemented; one-game runtime check</span>
+        <p class="classification">Game player compatibility update</p>
+        <h1>Remote game origin compatibility</h1>
+        <p class="baseline">The shared player policy changed to avoid loading remote games under an opaque <code>null</code> origin. This report separates the global code change from the limited runtime verification.</p>
+      </div>
+      <div class="release" role="region" aria-labelledby="release-heading">
+        <h2 id="release-heading">Result</h2>
+        <p>Games loaded through the shared GlitchRealm Player now receive their actual origin when hosted on a different origin from GlitchRealm. QuestForge was tested successfully in Netlify Dev. Other catalog games were not individually tested.</p>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="shell layout">
+  <nav class="contents" aria-label="Report sections">
+    <p>On this page</p>
+    <a href="#summary">Summary</a>
+    <a href="#scope">Scope</a>
+    <a href="#security">Security impact</a>
+    <a href="#verification">Verification</a>
+    <a href="#limits">Limits and follow-up</a>
+  </nav>
+  <main>
+    <section id="summary">
+      <h2>Summary</h2>
+      <nav class="snapshot" aria-label="Report at a glance">
+        <a href="#scope">Shared player code path</a>
+        <a href="#verification">QuestForge loaded in Netlify Dev</a>
+        <a href="#limits">No per-game catalog audit</a>
+      </nav>
+      <p>Remote game documents were sandboxed without <code>allow-same-origin</code>, giving them an opaque origin reported as <code>null</code>. This can make a game's own module assets, same-origin storage, or requests fail CORS checks even when the game host otherwise allows embedding.</p>
+      <p>The shared <a href="../../../js/game-player.js">game player</a> now grants <code>allow-same-origin</code> when the framed game's origin differs from the GlitchRealm page origin. That common path applies to all games launched inside the shared player, including the tester. It is not a one-off QuestForge or tester-only change.</p>
+      <p>This changes the player policy for all remotely hosted titles but does not establish that every game's URLs, host headers, authentication, or features work. Only QuestForge received a live runtime check for this report.</p>
+    </section>
+
+    <section id="scope">
+      <h2>Scope</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Change scope">
+        <table aria-label="Change scope">
+          <thead><tr><th scope="col">Area</th><th scope="col">Behavior</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Remote games in the shared player</th><td>Keep the existing script and pointer-lock sandbox permissions and add <code>allow-same-origin</code>. This covers player-mounted game URLs across game detail pages and the URL tester.</td></tr>
+            <tr><th scope="row">Same-origin game frames</th><td>Do not add <code>allow-same-origin</code> by default, avoiding the script-plus-same-origin sandbox escape risk. Preserve the existing narrow exception for <code>Games/UnderYourSkin</code>.</td></tr>
+            <tr><th scope="row">Standalone game launches</th><td>Not changed. This work affects frames created by the shared player, not games opened directly in their own tab or unrelated iframe implementations.</td></tr>
+            <tr><th scope="row">Game host policies</th><td>Not changed. A host can still block framing, deny cross-origin requests to other services, or require permissions the player does not grant.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="meta"><strong>Implementation:</strong> <a href="../../../js/game-player.js">game-player.js</a>. <strong>Tester explanation:</strong> <a href="../../../sites/main/pages/games/url-tester.html">Player Tester</a>.</p>
+    </section>
+
+    <section id="security">
+      <h2>Security impact</h2>
+      <p>Remote game code now runs with its own site's origin, including access to that origin's cookies and storage, subject to browser cookie policies. The sandbox still limits capabilities such as top-level navigation and pop-ups, and the cross-origin frame still cannot directly access the GlitchRealm parent document. However, the game host's own origin data is no longer opaque to the game.</p>
+      <p>Only load remote games from developers and hosts that GlitchRealm is willing to trust with their own origin data. A dedicated, cookie-isolated origin for untrusted games remains a stronger boundary. This compatibility change does not bypass CORS policy for requests to any different host.</p>
+      <p class="meta"><strong>Related finding:</strong> <a href="./2026-12-25-security-performance.html#sec-008">SEC-008 in the security and performance audit</a>.</p>
+    </section>
+
+    <section id="verification">
+      <h2>Verification</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Verification results">
+        <table aria-label="Verification results">
+          <thead><tr><th scope="col">Check</th><th scope="col">Result and limit</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">QuestForge runtime</th><td>Loaded <code>https://questforge-game.netlify.app/</code> through the URL tester served by the existing Netlify Dev instance. The frame reported origin <code>https://questforge-game.netlify.app</code> and the player reached <code>ready</code>.</td></tr>
+            <tr><th scope="row">Browser console</th><td>No CORS, opaque-origin, or <code>ERR_FAILED</code> errors were observed during that QuestForge test. This is one game, not a catalog-wide test.</td></tr>
+            <tr><th scope="row">Player script syntax</th><td><code>node --check js/game-player.js</code> passed.</td></tr>
+            <tr><th scope="row">Whitespace check</th><td><code>git diff --check</code> passed.</td></tr>
+            <tr><th scope="row">Targeted lint</th><td>Legacy ESLint configuration reported zero errors and three existing unused-catch-variable warnings. The default ESLint 9 flat-config invocation is not configured in this repository.</td></tr>
+            <tr><th scope="row">Per-game verification</th><td>Not performed. No claim is made that every published game was individually opened or tested.</td></tr>
+            <tr><th scope="row">Deployment</th><td>No production deploy was performed as part of this change.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="limits">
+      <h2>Limits and follow-up</h2>
+      <ul>
+        <li>This fixes the opaque-origin condition for remote games using the shared player; it cannot guarantee every game's code or external service works.</li>
+        <li>Hosts can block iframe embedding with response headers. Other cross-origin API calls still require the destination server's CORS policy to allow them.</li>
+        <li>Game-specific sign-in, third-party cookie restrictions, pop-ups, permissions, and mobile behavior may still need individual testing.</li>
+        <li>For broader assurance, run the Player Tester against every published game's play URL and configured embed URL, then track host-specific failures separately.</li>
+      </ul>
+    </section>
+
+    <footer class="meta">
+      <a href="./2026-12-25-security-performance.html#sec-008">Related security finding SEC-008</a> ·
+      <a href="../../../js/game-player.js">Shared player implementation</a> ·
+      Dated verification snapshot; not a certification of all games.
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
   <title>GlitchRealm Player Tester - GlitchRealm</title>
   <meta name="description" content="Test a public game URL in the GlitchRealm Player and learn best practices for a reliable, same-tab game experience.">
   <meta name="robots" content="noindex, nofollow">
@@ -56,33 +57,49 @@
     .detail-section li::marker { color: var(--magenta); }
     .detail-section strong { color: var(--text); }
     .detail-section a { color: var(--cyan); }
-    .tester-form { display: flex; align-items: end; gap: 12px; margin: 22px 0 14px; }
-    .tester-field { flex: 1 1 420px; min-width: 0; }
-    .tester-field label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
-    .tester-field input { width: 100%; box-sizing: border-box; padding: 11px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); color: var(--text); font: 600 1.05rem 'Rajdhani', sans-serif; }
+    .tester-player-brand { display: inline-flex; flex: none; overflow: hidden; border-radius: 8px; }
+    .tester-player-brand img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .gr-player-overlay .tester-player-brand { width: 64px; height: 64px; border-radius: 12px; }
+    .gr-player-label .tester-player-brand { width: 24px; height: 24px; border-radius: 5px; }
+    .tester-player-stack {
+      --tester-player-width: min(100vw - 48px, max(640px, (100vh - 150px - var(--grp-banner, 0px)) * 16 / 9));
+      --tester-player-width: min(100vw - 48px, max(640px, (100dvh - 150px - var(--grp-banner, 0px)) * 16 / 9));
+      width: var(--tester-player-width); margin: 0 auto 28px; padding: 2px;
+      background: linear-gradient(135deg, #19e6e6, rgba(25,230,230,.16) 28%, rgba(255,42,138,.16) 72%, #ff2a8a);
+    }
+    body:has(#gr-cookie-bar.visible) .tester-player-stack { --grp-banner: 66px; }
+    .tester-form { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px 8px 16px; background: #101117; }
+    .tester-field { display: flex; align-items: center; gap: 12px; flex: 1 1 420px; min-width: 0; }
+    .tester-field label { flex: none; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+    .tester-field input { flex: 1 1 auto; width: 0; min-width: 0; box-sizing: border-box; padding: 9px 12px; background: rgba(255,255,255,.03); border: 1px solid var(--line); color: var(--text); font: 600 1.05rem 'Rajdhani', sans-serif; }
     .tester-field input:focus { outline: none; border-color: var(--cyan); }
-    .tester-form button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 700 .8rem 'Orbitron', sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+    .tester-form button { flex: none; min-height: 38px; padding: 8px 14px; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 700 .76rem 'Orbitron', sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
     .tester-form button:hover { background: var(--cyan); color: #0b0b0f; }
     .tester-form button:focus-visible, .tester-field input:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-    .tester-result { min-height: 1.5em; margin: 0 0 20px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); line-height: 1.5; color: var(--mute); }
-    .tester-result[data-state="ok"] { border-color: rgba(74,222,128,.5); }
-    .tester-result[data-state="bad"] { border-color: rgba(255,42,138,.6); }
-    .tester-result[data-state="unknown"] { border-color: rgba(251,191,36,.5); }
-    #testerPlayer { margin-top: 28px; }
+    .tester-result { flex: 1 0 100%; margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.4; color: var(--mute); }
+    .tester-result[data-state="idle"] { display: none; }
+    .tester-result[data-state="unknown"] { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .tester-result[data-state="ok"] { color: #3ddc84; }
+    .tester-result[data-state="bad"] { color: #ff4d6a; }
+    .tester-result[data-state="unknown"] { color: #ffc14d; }
+    #testerPlayer.gr-player { --grp-width: 100%; width: 100%; margin: 0; padding: 0; background: transparent; }
     .game-details-list { margin: 0; }
     .game-details-list dt { font-size: .76rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--mute); }
     .game-details-list dd { margin: 2px 0 14px; padding-bottom: 14px; border-bottom: 1px dashed var(--line); font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
     .game-details-list dd:last-child { margin-bottom: 0; padding-bottom: 0; border: 0; }
     @media (max-width: 900px) {
       .detail-wrapper { padding: 0 20px; margin-top: 84px; }
+      .tester-player-stack { --tester-player-width: 100%; width: 100%; margin-bottom: 28px; }
       .detail-header, .game-info { grid-template-columns: 1fr; }
       .detail-cover { max-width: 560px; }
       .game-info-side { position: static; }
       .game-info-main { padding: 24px 20px; }
     }
     @media (max-width: 560px) {
-      .tester-form { align-items: stretch; flex-direction: column; }
-      .tester-form button { width: 100%; }
+      .tester-form { padding: 8px; }
+      .tester-field { flex-basis: 100%; }
+      .tester-field label { width: 68px; }
+      .tester-form button { margin-left: auto; }
     }
   </style>
 </head>
@@ -91,6 +108,33 @@
   <div id="header-placeholder"></div>
 
   <main class="detail-wrapper">
+    <div class="tester-player-stack">
+      <form id="testerForm" class="tester-form" novalidate>
+        <div class="tester-field">
+          <label for="testerUrl">Game URL</label>
+          <input id="testerUrl" type="url" placeholder="https://example.com/game/" autocomplete="url" spellcheck="false" required>
+        </div>
+        <button type="submit">Load Game</button>
+        <p id="testerResult" class="tester-result" role="status" data-state="idle">Enter a public HTTPS game URL.</p>
+      </form>
+      <div id="testerPlayer" class="gr-player" data-state="idle" role="region" aria-label="GlitchRealm Player">
+        <div class="gr-player-stage">
+          <div class="gr-player-overlay">
+            <span class="tester-player-brand" aria-hidden="true"><img src="/assets/favicon-512.png" width="512" height="512" alt=""></span>
+            <strong>Player Ready</strong>
+            <p>Enter a public game URL in the bar above to load it here.</p>
+          </div>
+        </div>
+        <div class="gr-player-bar">
+          <div class="gr-player-label">
+            <span class="tester-player-brand" aria-hidden="true"><img src="/assets/favicon-512.png" width="512" height="512" alt=""></span>
+            <strong>GlitchRealm Player</strong>
+            <span class="gr-player-status">Waiting for URL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <nav aria-label="Breadcrumb">
       <ol>
         <li><a href="/index.html">Home</a></li>
@@ -123,20 +167,11 @@
 
       <div class="game-info">
         <div class="game-info-main">
-          <section class="detail-section" aria-labelledby="testerFormTitle">
-            <h2 id="testerFormTitle">Test a Game URL</h2>
-            <p>Enter the game's direct, public HTTPS address. The tester checks whether the site allows embedding and then loads it below. Your address is not saved.</p>
-            <form id="testerForm" class="tester-form" novalidate>
-              <div class="tester-field">
-                <label for="testerUrl">Public game URL</label>
-                <input id="testerUrl" type="url" placeholder="https://example.com/game/" autocomplete="url" spellcheck="false" required>
-              </div>
-              <button type="submit">Test in Player</button>
-            </form>
-            <p id="testerResult" class="tester-result" role="status" data-state="idle">Enter a public HTTPS game URL to begin.</p>
+          <section class="detail-section" aria-labelledby="testerDetailsTitle">
+            <h2 id="testerDetailsTitle">About the Tester</h2>
+            <p>Enter the game's direct, public HTTPS address in the URL bar above the player. The tester checks whether the site allows embedding and loads the game in the frame. Your address is not saved.</p>
+            <p>The player stays at the top of the page, just like it does on a game detail page. Use the URL bar to try another game without leaving this page.</p>
           </section>
-
-          <div id="testerPlayer"></div>
 
           <section class="detail-section" aria-labelledby="bestPracticesTitle">
             <h2 id="bestPracticesTitle">Best Practices</h2>
@@ -151,6 +186,7 @@
           <section class="detail-section" aria-labelledby="resultsTitle">
             <h2 id="resultsTitle">Understanding the Results</h2>
             <p>An embedding check can tell whether the host blocks an iframe, but it cannot guarantee every game feature will work. Games that require a separate sign-in, special cookies, sound permissions, or pop-ups may behave differently in the player.</p>
+            <p>Remote games run with their own origin, allowing same-site assets and requests to work instead of running from an opaque <code>null</code> origin. Same-origin games remain isolated except for the bundled Godot game. Remote frames remain sandboxed, but can use their own origin's cookies and storage, so only load games from developers you trust. This does not bypass CORS or embedding restrictions set by the game host.</p>
             <p>Test the complete Play Now journey—from launch through returning to the game page—and keep that journey in one tab.</p>
           </section>
         </div>
