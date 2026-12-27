@@ -616,6 +616,54 @@ img.brand-mark {
 
 .topbar-actions { display: flex; gap: 8px; }
 
+.topbar-external { position: relative; }
+
+.external-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(280px, calc(100vw - 32px));
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 18px 44px rgba(21, 24, 28, 0.16);
+    z-index: 300;
+}
+
+.external-menu[hidden] { display: none; }
+
+.external-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px;
+    border-radius: var(--radius);
+    color: var(--text);
+    text-decoration: none;
+    transition: background 0.12s;
+}
+
+.external-menu-item:hover,
+.external-menu-item:focus-visible { background: var(--surface-2); }
+
+.external-menu-mark {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.external-menu-mark svg { width: 15px; height: 15px; }
+
+.external-menu-copy { display: flex; flex-direction: column; min-width: 0; }
+.external-menu-copy strong { font-size: 0.82rem; font-weight: 600; }
+.external-menu-copy small { color: var(--text-3); font-size: 0.72rem; }
+
 .topbar-btn {
     height: 34px;
     padding: 0 14px;
@@ -633,6 +681,10 @@ img.brand-mark {
 .topbar-btn svg { width: 14px; height: 14px; }
 .topbar-btn:hover { border-color: var(--ink); }
 .topbar-btn:active svg { transform: rotate(90deg); transition: transform 0.2s; }
+
+.topbar-btn.external-trigger:active svg { transform: none; }
+.external-trigger .external-caret { width: 12px; height: 12px; opacity: 0.65; transition: transform 0.15s; }
+.external-trigger.open .external-caret { transform: rotate(180deg); }
 
 .content-section {
     display: none;
@@ -1988,6 +2040,10 @@ button:disabled,
 
 @media (max-width: 600px) {
     .topbar { flex-wrap: wrap; padding-top: 24px; }
+    .topbar-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+    .topbar-search span, #refresh-btn span { display: none; }
+    .topbar-search, #refresh-btn { padding-left: 10px; padding-right: 10px; }
+    .external-menu { left: 0; right: auto; }
     .section-title { font-size: 1.6rem; }
     .section-desc { font-size: 0.84rem; }
     .brand-sub { display: none; }
