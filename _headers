@@ -1,0 +1,4 @@
+# The admin console must never be indexed, and neither may the change records it serves.
+# The API routes add the same header themselves for the report HTML.
+/*
+  X-Robots-Tag: noindex, nofollow

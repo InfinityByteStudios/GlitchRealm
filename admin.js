@@ -285,6 +285,8 @@ function completeLogin(activeUser, knownEmail) {
         setupSettings();
         setupCatalogAndAudit();
         setupDeploys();
+        setupRecords();
+        setupCommandPalette();
     }
     loadDashboard();
 
@@ -296,6 +298,8 @@ function completeLogin(activeUser, knownEmail) {
 
     // Passkey sessions have no email/display name on the token, so fill them in from the profile.
     if (!activeUser.displayName) loadAdminProfile(activeUser.uid);
+
+    handleRecordDeepLink();
 }
 
 function setAdminIdentity(name) {
@@ -405,6 +409,7 @@ function setupNavigation() {
         database: 'Database Browser',
         effects: 'Seasonal Effects',
         audit: 'Audit Log',
+        records: 'Change Records',
         deploys: 'Deploys',
         settings: 'Settings'
     };
@@ -424,12 +429,71 @@ function setupNavigation() {
         database: 'Browse and edit raw Firestore documents.',
         effects: 'Falling particle effects shown across the site.',
         audit: 'A read-only record of who changed what in the admin console, and when.',
+        records: 'Uploaded change reports (.html), who stored them and when.',
         deploys: 'Start a production build of the live site and check its status.',
         settings: 'Your account, passkeys and personal preferences.'
     };
     const sectionDesc = document.getElementById('section-desc');
     const sidebar = document.querySelector('.sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
+
+    // ---------------------------------------------------------------- nav groups
+    // The header used to be one long strip that scrolled sideways. It is now a short row of
+    // groups; each one opens a dropdown with the sections inside it.
+    const navGroups = Array.from(document.querySelectorAll('.nav-group'));
+
+    function closeAllNavGroups(except) {
+        navGroups.forEach(group => {
+            if (group === except) return;
+            group.classList.remove('open');
+            const menu = group.querySelector('.nav-group-menu');
+            const trigger = group.querySelector('.nav-group-trigger');
+            if (menu) menu.hidden = true;
+            if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function toggleNavGroup(group) {
+        const menu = group.querySelector('.nav-group-menu');
+        const trigger = group.querySelector('.nav-group-trigger');
+        if (!menu || !trigger) return;
+        const willOpen = menu.hidden;
+        closeAllNavGroups(group);
+        menu.hidden = !willOpen;
+        group.classList.toggle('open', willOpen);
+        trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function markActiveNavGroup(target) {
+        navGroups.forEach(group => {
+            const owns = !!group.querySelector(`.nav-item[data-section="${target}"]`);
+            group.classList.toggle('active', owns);
+        });
+    }
+
+    navGroups.forEach(group => {
+        const trigger = group.querySelector('.nav-group-trigger');
+        if (!trigger) return;
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleNavGroup(group);
+        });
+        const menu = group.querySelector('.nav-group-menu');
+        if (!menu) return;
+        menu.addEventListener('click', (e) => {
+            // The item itself switches the section; the menu only needs to close.
+            if (e.target.closest('.nav-item')) closeAllNavGroups();
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest && e.target.closest('.nav-group')) return;
+        closeAllNavGroups();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllNavGroups();
+    });
 
     function activate(target) {
         const nav = document.querySelector(`.nav-item[data-section="${target}"]`);
@@ -439,6 +503,10 @@ function setupNavigation() {
         document.getElementById(`sec-${target}`).classList.add('active');
         sectionTitle.textContent = sectionNames[target] || target;
         if (sectionDesc) sectionDesc.textContent = sectionDescs[target] || '';
+
+        // Keep the group menus in step with the section that is open.
+        closeAllNavGroups();
+        markActiveNavGroup(target);
 
         // Close mobile sidebar
         sidebar.classList.remove('open');
@@ -559,6 +627,7 @@ function loadSection(name) {
         case 'staff-status': loadStaffStatus(); break;
         case 'maintenance': loadMaintenance(); break;
         case 'effects': loadEffects(); break;
+        case 'records': loadRecords(); break;
         case 'settings': loadSettings(); break;
     }
 }
@@ -2939,7 +3008,7 @@ async function loginWithPasskey() {
         const { options, challengeId } = await passkeyApi('login/options', {});
         const cred = await navigator.credentials.get({ publicKey: requestOptionsFromJSON(options) });
         if (!cred) throw new Error('No passkey was selected.');
-        const { token } = await passkeyApi('login/verify', { challengeId, response: assertionToJSON(cred) });
+        const { token, email } = await passkeyApi('login/verify', { challengeId, response: assertionToJSON(cred) });
 
         const authMod = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js');
         await authMod.signInWithCustomToken(window.firebaseAuth, token);
@@ -2949,7 +3018,10 @@ async function loginWithPasskey() {
             try { await authMod.signOut(window.firebaseAuth); } catch (e) {}
             throw new Error('Signed in but not authorized as admin.');
         }
-        completeLogin(activeUser);
+        // Keep the address the passkey belongs to on this device, so the console and the
+        // Change Records allowlist always show the same account.
+        if (email) rememberEmail(activeUser.uid, email);
+        completeLogin(activeUser, email || '');
     } catch (err) {
         console.error('Passkey sign-in failed', err);
         errorEl.textContent = passkeyErrorMessage(err, 'Passkey sign-in failed.');
@@ -2977,7 +3049,7 @@ function renderPasskeys() {
                     </div>
                     <div class="passkey-body">
                         <div class="passkey-title">${escapeHTML(p.name)} <span class="pill pill-muted">${escapeHTML(kind)}</span></div>
-                        <div class="passkey-meta">Added ${escapeHTML(formatDate(p.createdAt))} · ${escapeHTML(used)}</div>
+                        <div class="passkey-meta">${p.email ? escapeHTML(p.email) + ' \u00b7 ' : ''}Added ${escapeHTML(formatDate(p.createdAt))} · ${escapeHTML(used)}</div>
                     </div>
                     <button type="button" class="btn-danger btn-sm" data-remove-passkey="${escapeAttr(p.id)}" data-name="${escapeAttr(p.name)}">Remove</button>
                 </div>`;
@@ -3770,3 +3842,419 @@ function setupCatalogAndAudit() {
 }
 
 init();
+
+// ================================================================
+// QUICK JUMP PALETTE (⌘K)
+// The header used to be one long scrolling strip. The palette is the fast way
+// into any section, no matter how the groups are arranged.
+// ================================================================
+const paletteState = { open: false, index: 0, items: [] };
+
+function paletteEntries() {
+    const entries = [];
+    document.querySelectorAll('.nav-item[data-section]').forEach(item => {
+        const group = item.closest('.nav-group');
+        const groupLabel = group
+            ? (group.querySelector('.nav-group-label') || {}).textContent
+            : 'Overview';
+        const icon = item.querySelector('svg');
+        const textEl = item.querySelector('.nav-text');
+        entries.push({
+            section: item.dataset.section,
+            name: (textEl ? textEl.textContent : item.dataset.section).trim(),
+            group: (groupLabel || 'Overview').trim(),
+            icon: icon ? icon.outerHTML : ''
+        });
+    });
+    return entries;
+}
+
+function paletteOverlay() {
+    return document.getElementById('command-palette');
+}
+
+function openPalette() {
+    const overlay = paletteOverlay();
+    if (!overlay) return;
+    paletteState.open = true;
+    paletteState.index = 0;
+    overlay.style.display = 'flex';
+    const input = document.getElementById('command-input');
+    if (input) {
+        input.value = '';
+        renderPalette('');
+        input.focus();
+    }
+}
+
+function closePalette() {
+    const overlay = paletteOverlay();
+    if (!overlay) return;
+    paletteState.open = false;
+    overlay.style.display = 'none';
+}
+
+function renderPalette(query) {
+    const list = document.getElementById('command-results');
+    if (!list) return;
+    const q = String(query || '').trim().toLowerCase();
+    const all = paletteEntries();
+    const items = q
+        ? all.filter(e => (e.name + ' ' + e.group).toLowerCase().includes(q))
+        : all;
+    paletteState.items = items;
+    paletteState.index = Math.min(paletteState.index, Math.max(items.length - 1, 0));
+
+    if (!items.length) {
+        list.innerHTML = '<li class="palette-empty">Nothing matches that.</li>';
+        return;
+    }
+    list.innerHTML = items.map((e, i) => `
+        <li class="palette-result${i === paletteState.index ? ' selected' : ''}" role="option" aria-selected="${i === paletteState.index}" data-index="${i}" data-section="${escapeAttr(e.section)}">
+            ${e.icon}
+            <span class="palette-result-name">${escapeHTML(e.name)}</span>
+            <span class="palette-result-group">${escapeHTML(e.group)}</span>
+        </li>`).join('');
+}
+
+function movePaletteSelection(step) {
+    const total = paletteState.items.length;
+    if (!total) return;
+    paletteState.index = (paletteState.index + step + total) % total;
+    renderPalette(document.getElementById('command-input').value);
+    const selected = document.querySelector('.palette-result.selected');
+    if (selected) selected.scrollIntoView({ block: 'nearest' });
+}
+
+function runPaletteSelection() {
+    const chosen = paletteState.items[paletteState.index];
+    if (!chosen) return;
+    closePalette();
+    const nav = document.querySelector(`.nav-item[data-section="${chosen.section}"]`);
+    if (nav) nav.click();
+}
+
+function setupCommandPalette() {
+    const btn = document.getElementById('command-btn');
+    if (btn) btn.addEventListener('click', () => (paletteState.open ? closePalette() : openPalette()));
+
+    const overlay = paletteOverlay();
+    if (overlay) {
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closePalette();
+        });
+    }
+
+    const input = document.getElementById('command-input');
+    if (input) {
+        input.addEventListener('input', () => {
+            paletteState.index = 0;
+            renderPalette(input.value);
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); movePaletteSelection(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); movePaletteSelection(-1); }
+            else if (e.key === 'Enter') { e.preventDefault(); runPaletteSelection(); }
+            else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
+        });
+    }
+
+    const results = document.getElementById('command-results');
+    if (results) {
+        results.addEventListener('click', (e) => {
+            const item = e.target.closest('.palette-result');
+            if (!item) return;
+            paletteState.index = Number(item.dataset.index) || 0;
+            runPaletteSelection();
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'k' && e.key !== 'K') return;
+        if (!e.metaKey && !e.ctrlKey) return;
+        e.preventDefault();
+        paletteState.open ? closePalette() : openPalette();
+    });
+
+    // The hint shows ⌘K on Apple keyboards and Ctrl K everywhere else.
+    const hint = document.getElementById('command-hint');
+    if (hint) {
+        const apple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+        hint.textContent = apple ? '⌘K' : 'Ctrl K';
+    }
+}
+
+// ================================================================
+// CHANGE RECORDS
+// The .html reports live in object storage; this list is the metadata index
+// the server keeps in Postgres. Every read and write goes through the server,
+// which checks the admin session and the allowlist before it serves anything.
+// ================================================================
+const recordsState = { records: [], tools: [], backend: '' };
+
+async function recordsRequest(path, body) {
+    const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+    if (!user) throw new Error('Sign in again to continue.');
+    const res = await fetch('/api/admin/records/' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+        body: JSON.stringify(body || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+    return data;
+}
+
+function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function fillSelect(id, values, keepLabel) {
+    const select = document.getElementById(id);
+    if (!select) return;
+    const current = select.value;
+    const first = select.querySelector('option');
+    select.innerHTML = '';
+    if (first) select.appendChild(first);
+    values.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = String(v);
+        opt.textContent = String(v);
+        select.appendChild(opt);
+    });
+    if (keepLabel && first) first.textContent = keepLabel;
+    if (values.map(String).includes(current)) select.value = current;
+}
+
+async function loadRecords() {
+    const list = document.getElementById('records-list');
+    if (!list) return;
+    const search = (document.getElementById('records-search') || {}).value || '';
+    const year = (document.getElementById('records-year') || {}).value || '';
+    const tool = (document.getElementById('records-tool') || {}).value || '';
+
+    list.innerHTML = '<div class="loading-placeholder">Loading…</div>';
+    try {
+        const data = await recordsRequest('list', {
+            search: search.trim(),
+            year: year ? Number(year) : null,
+            sourceTool: tool
+        });
+        recordsState.records = data.records || [];
+        recordsState.tools = data.sourceTools || [];
+        recordsState.backend = data.backend || '';
+
+        const years = Array.from(new Set(recordsState.records.map(r => r.year).filter(Boolean))).sort((a, b) => b - a);
+        fillSelect('records-year', years, 'All years');
+        fillSelect('records-tool', recordsState.tools, 'All tools');
+
+        renderRecords();
+    } catch (err) {
+        list.innerHTML = `<div class="empty-state"><h3>Could not load the change records</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+function renderRecords() {
+    const list = document.getElementById('records-list');
+    const count = document.getElementById('records-count');
+    const backend = document.getElementById('records-backend');
+    if (!list) return;
+
+    const n = recordsState.records.length;
+    if (count) count.textContent = n ? `${n} record${n === 1 ? '' : 's'}` : '';
+    if (backend) {
+        backend.textContent = recordsState.backend === 'neon'
+            ? 'Stored in Neon Object Storage'
+            : 'Stored in Netlify Blobs \u00b7 Neon Object Storage is not configured yet';
+    }
+
+    if (!n) {
+        list.innerHTML = '<div class="empty-state"><h3>No records yet</h3><p>Upload an .html report to start the ledger.</p></div>';
+        return;
+    }
+
+    list.innerHTML = recordsState.records.map(r => `
+        <article class="record-card">
+            <div>
+                <div class="record-card-title">${escapeHTML(r.title)}</div>
+                <div class="record-card-meta">
+                    <span><strong>${escapeHTML(r.uploadedByEmail || 'Unknown admin')}</strong></span>
+                    <span title="${escapeAttr(r.uploadedByUid)}">UID ${escapeHTML(String(r.uploadedByUid || '').slice(0, 10))}…</span>
+                    <span>${escapeHTML(formatAuditTime(r.createdAt))}</span>
+                    ${r.sourceTool ? `<span>${escapeHTML(r.sourceTool)}</span>` : ''}
+                    ${r.commitSha ? `<span title="${escapeAttr(r.commitSha)}">${escapeHTML(String(r.commitSha).slice(0, 10))}…</span>` : ''}
+                    <span>${escapeHTML(formatBytes(r.sizeBytes))}</span>
+                </div>
+            </div>
+            <div class="record-card-actions">
+                <button type="button" class="btn-secondary btn-sm" data-record-open="${escapeAttr(r.id)}">Open</button>
+            </div>
+        </article>`).join('');
+}
+
+// ---------------------------------------------------------------- viewer
+async function openRecord(id) {
+    const modal = document.getElementById('records-view-modal');
+    const frame = document.getElementById('records-view-frame');
+    const meta = document.getElementById('records-view-meta');
+    const title = document.getElementById('records-view-title');
+    if (!modal || !frame) return;
+
+    modal.style.display = 'flex';
+    if (meta) meta.innerHTML = '<div><dt>Loading</dt><dd>…</dd></div>';
+    if (title) title.textContent = 'Change record';
+
+    try {
+        const data = await recordsRequest('content', { id });
+        const r = data.record;
+        if (title) title.textContent = r.title || 'Change record';
+        if (meta) {
+            meta.innerHTML = [
+                ['Uploaded by', escapeHTML(r.uploadedByEmail || 'Unknown admin'), false],
+                ['Admin UID', escapeHTML(r.uploadedByUid || ''), true],
+                ['Stored', escapeHTML(formatAuditTime(r.createdAt)), false],
+                ['Source tool', escapeHTML(r.sourceTool || '—'), false],
+                ['Commit', escapeHTML(r.commitSha || '—'), true],
+                ['SHA-256', escapeHTML((r.sha256 || '').slice(0, 32)) + '…', true],
+                ['Object path', escapeHTML(r.storageKey || ''), true]
+            ].map(([k, v, mono]) => `<div><dt>${k}</dt><dd class="${mono ? 'mono' : ''}">${v}</dd></div>`).join('');
+        }
+        // The report is rendered in a sandboxed frame with scripts removed.
+        frame.srcdoc = data.html || '';
+        if (window.location.hash !== `#/records/${id}`) {
+            history.replaceState(null, '', `#/records/${id}`);
+        }
+    } catch (err) {
+        if (meta) meta.innerHTML = `<div><dt>Error</dt><dd>${escapeHTML(err.message)}</dd></div>`;
+        frame.srcdoc = '';
+    }
+}
+
+function closeRecordViewer() {
+    const modal = document.getElementById('records-view-modal');
+    const frame = document.getElementById('records-view-frame');
+    if (modal) modal.style.display = 'none';
+    if (frame) frame.srcdoc = '';
+    if (window.location.hash.startsWith('#/records/')) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+}
+
+// ---------------------------------------------------------------- upload
+let recordsUploadHtml = '';
+
+function openUploadModal() {
+    const modal = document.getElementById('records-upload-modal');
+    if (!modal) return;
+    recordsUploadHtml = '';
+    const errEl = document.getElementById('records-upload-error');
+    if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+    const fileEl = document.getElementById('records-file-input');
+    if (fileEl) fileEl.value = '';
+    const htmlEl = document.getElementById('records-html-input');
+    if (htmlEl) htmlEl.value = '';
+    const titleEl = document.getElementById('records-title-input');
+    if (titleEl) { titleEl.value = ''; titleEl.focus(); }
+    modal.style.display = 'flex';
+}
+
+function closeUploadModal() {
+    const modal = document.getElementById('records-upload-modal');
+    if (modal) modal.style.display = 'none';
+}
+
+async function submitRecordUpload() {
+    const errEl = document.getElementById('records-upload-error');
+    const btn = document.getElementById('records-upload-save');
+    const title = ((document.getElementById('records-title-input') || {}).value || '').trim();
+    const tool = ((document.getElementById('records-tool-input') || {}).value || '').trim();
+    const commit = ((document.getElementById('records-commit-input') || {}).value || '').trim();
+    const pasted = ((document.getElementById('records-html-input') || {}).value || '').trim();
+    const html = recordsUploadHtml || pasted;
+
+    const fail = (message) => {
+        if (errEl) { errEl.textContent = message; errEl.hidden = false; }
+    };
+
+    if (!title) return fail('Give the record a title.');
+    if (!html) return fail('Choose an .html file or paste the report.');
+
+    if (btn) btn.disabled = true;
+    try {
+        const result = await recordsRequest('upload', { title, sourceTool: tool, commitSha: commit, html });
+        closeUploadModal();
+        showToast('Change record stored.', 'success');
+        if (result.audited === false) {
+            showToast('Stored, but the audit log entry failed.', 'error');
+        }
+        await loadRecords();
+        if (result.record && result.record.id) openRecord(result.record.id);
+    } catch (err) {
+        fail(err.message);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function setupRecords() {
+    const on = (id, evt, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(evt, fn);
+    };
+
+    on('records-search', 'input', debounce(() => loadRecords(), 300));
+    on('records-year', 'change', () => loadRecords());
+    on('records-tool', 'change', () => loadRecords());
+    on('records-upload-btn', 'click', openUploadModal);
+    on('records-upload-close', 'click', closeUploadModal);
+    on('records-upload-cancel', 'click', closeUploadModal);
+    on('records-upload-save', 'click', submitRecordUpload);
+    on('records-view-close', 'click', closeRecordViewer);
+
+    const fileEl = document.getElementById('records-file-input');
+    if (fileEl) {
+        fileEl.addEventListener('change', () => {
+            const file = fileEl.files && fileEl.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                recordsUploadHtml = String(reader.result || '');
+                const titleEl = document.getElementById('records-title-input');
+                if (titleEl && !titleEl.value) titleEl.value = file.name.replace(/\.html?$/i, '');
+            };
+            reader.onerror = () => { recordsUploadHtml = ''; };
+            reader.readAsText(file);
+        });
+    }
+
+    const list = document.getElementById('records-list');
+    if (list) {
+        list.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-record-open]');
+            if (!btn) return;
+            openRecord(btn.dataset.recordOpen);
+        });
+    }
+
+    const uploadModal = document.getElementById('records-upload-modal');
+    if (uploadModal) {
+        uploadModal.addEventListener('click', (e) => { if (e.target === uploadModal) closeUploadModal(); });
+    }
+    const viewModal = document.getElementById('records-view-modal');
+    if (viewModal) {
+        viewModal.addEventListener('click', (e) => { if (e.target === viewModal) closeRecordViewer(); });
+    }
+}
+
+// Deep link: #/records/<id> opens the tab and the report straight away.
+function handleRecordDeepLink() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/^#\/records\/([A-Za-z0-9_-]+)$/);
+    if (!match) return;
+    const nav = document.querySelector('.nav-item[data-section="records"]');
+    if (nav && !document.getElementById('sec-records').classList.contains('active')) nav.click();
+    openRecord(match[1]);
+}
