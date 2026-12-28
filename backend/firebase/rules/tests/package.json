@@ -4,7 +4,7 @@
   "description": "Firestore security rules tests. Isolated from the site build dependencies.",
   "type": "module",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-glitchrealm-rules --config ../../../../firebase.json \"node --test firestore.rules.test.mjs\""
+    "test": "firebase emulators:exec --only firestore --project demo-glitchrealm-rules --config ../../../../firebase.json \"node --test --test-concurrency=1 *.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

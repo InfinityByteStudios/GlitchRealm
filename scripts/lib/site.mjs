@@ -46,6 +46,14 @@ export const PUBLIC_PAGES = [
     priority: '0.9',
   },
   {
+    path: '/giveaways',
+    source: 'sites/main/pages/giveaways/giveaways.html',
+    title: 'Giveaways | GlitchRealm',
+    description: 'Browse active, upcoming and past GlitchRealm giveaways. Enter with your email address, no account needed.',
+    changefreq: 'daily',
+    priority: '0.7',
+  },
+  {
     path: '/about',
     source: 'sites/main/pages/info/about.html',
     title: 'About GlitchRealm - Indie Cyberpunk Game Platform',

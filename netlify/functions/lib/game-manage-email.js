@@ -5,7 +5,7 @@
 
 const FROM = 'GlitchRealm <no-reply@glitchrealm.ca>';
 
-async function sendEmail({ to, subject, html, text }) {
+async function sendEmail({ to, subject, html, text, from = FROM, idempotencyKey, signal }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error('RESEND_API_KEY is not configured');
   const resp = await fetch('https://api.resend.com/emails', {
@@ -13,8 +13,10 @@ async function sendEmail({ to, subject, html, text }) {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
     },
-    body: JSON.stringify({ from: FROM, to: [to], subject, html, text }),
+    body: JSON.stringify({ from, to: [to], subject, html, text }),
+    signal,
   });
   if (!resp.ok) {
     const body = await resp.text().catch(() => '');

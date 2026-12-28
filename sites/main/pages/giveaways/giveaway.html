@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#00fff9">
+    <title>Giveaway | GlitchRealm</title>
+    <meta name="description" content="GlitchRealm giveaway details.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="https://glitchrealm.ca/giveaways">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Giveaway | GlitchRealm">
+    <meta property="og:description" content="GlitchRealm giveaway details.">
+    <meta property="og:url" content="https://glitchrealm.ca/giveaways">
+    <meta property="og:image" content="https://glitchrealm.ca/assets/favicon-512.png">
+    <meta property="og:image:alt" content="GlitchRealm">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Giveaway | GlitchRealm">
+    <meta name="twitter:description" content="GlitchRealm giveaway details.">
+    <meta name="twitter:image" content="https://glitchrealm.ca/assets/favicon-512.png">
+    <meta name="twitter:image:alt" content="GlitchRealm">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/accessibility-performance.css">
+    <link rel="stylesheet" href="/css/giveaways.css">
+    <script type="module" src="/js/firebase-core.js"></script>
+    <script type="module" src="/js/giveaways.js"></script>
+    <script defer src="/js/script.js"></script>
+</head>
+<body>
+    <div class="background-animation" aria-hidden="true"></div>
+    <div id="header-placeholder"></div>
+    <main id="main-content" class="giveaway-shell" data-giveaway-detail>
+        <a class="giveaway-back" href="/giveaways">← All giveaways</a>
+        <header class="giveaway-heading" id="giveaway-intro">
+            <h1>Giveaway</h1>
+            <p>GlitchRealm giveaway details.</p>
+        </header>
+        <p id="giveaway-detail-state" class="giveaway-state" role="status">Loading giveaway…</p>
+        <article id="giveaway-content" hidden>
+            <div class="giveaway-hero">
+                <img id="giveaway-cover" class="giveaway-cover" alt="" width="960" height="540">
+                <div class="giveaway-facts">
+                    <p id="giveaway-badge" class="giveaway-badge"></p>
+                    <p id="giveaway-countdown" role="timer" aria-live="off"></p>
+                    <dl id="giveaway-facts"></dl>
+                    <div class="giveaway-share">
+                        <div class="giveaway-share-actions">
+                            <a href="#giveaway-entry-title" class="btn btn-primary" id="giveaway-enter-link" hidden>Enter giveaway</a>
+                            <button type="button" class="btn btn-secondary" id="giveaway-share">Share giveaway</button>
+                        </div>
+                        <p id="giveaway-share-state" role="status"></p>
+                        <input id="giveaway-share-url" aria-label="Giveaway link" readonly hidden>
+                    </div>
+                </div>
+            </div>
+            <div class="giveaway-detail-grid">
+                <div class="giveaway-detail-copy">
+                    <section id="giveaway-prize" aria-labelledby="giveaway-prize-title">
+                        <h2 id="giveaway-prize-title">Prize details</h2>
+                        <p class="giveaway-prose" id="giveaway-prize-copy"></p>
+                    </section>
+                    <section id="giveaway-eligibility" aria-labelledby="giveaway-eligibility-title">
+                        <h2 id="giveaway-eligibility-title">Eligibility</h2>
+                        <p class="giveaway-prose" id="giveaway-eligibility-copy"></p>
+                    </section>
+                    <section id="giveaway-rules" aria-labelledby="giveaway-rules-title">
+                        <h2 id="giveaway-rules-title">Official rules</h2>
+                        <p class="giveaway-prose" id="giveaway-rules-copy"></p>
+                        <p><a href="https://legal.glitchrealm.ca/">GlitchRealm Legal Center</a></p>
+                    </section>
+                    <section id="giveaway-winners" aria-labelledby="giveaway-winners-title" hidden>
+                        <h2 id="giveaway-winners-title">Winner announcement</h2>
+                        <ul id="giveaway-winner-list"></ul>
+                    </section>
+                </div>
+                <aside class="giveaway-entry" aria-labelledby="giveaway-entry-title">
+                    <h2 id="giveaway-entry-title" tabindex="-1">Enter the giveaway</h2>
+                    <p id="giveaway-entry-state" role="status"></p>
+                    <form id="giveaway-entry-form" hidden>
+                        <fieldset>
+                            <legend class="giveaway-sr">Your entry details</legend>
+                            <label for="giveaway-name">Display name</label>
+                            <input id="giveaway-name" name="displayName" autocomplete="nickname" maxlength="70" required>
+                            <label for="giveaway-email">Email address</label>
+                            <input id="giveaway-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                            <label for="giveaway-country">Country of residence</label>
+                            <select id="giveaway-country" name="country" autocomplete="country" required>
+                                <option value="">Select your country</option>
+                            </select>
+                            <label class="giveaway-check"><input name="eligible" type="checkbox" required><span>I meet the <a href="#giveaway-eligibility">eligibility requirements</a>.</span></label>
+                            <label class="giveaway-check"><input name="acceptedRules" type="checkbox" required><span>I accept the <a href="#giveaway-rules">official giveaway rules</a>.</span></label>
+                            <p class="giveaway-help">This does not subscribe you to marketing emails. See our <a href="https://legal.glitchrealm.ca/privacy-policy">Privacy Policy</a>.</p>
+                            <button type="submit" class="btn btn-primary">Send verification code</button>
+                        </fieldset>
+                    </form>
+                    <form id="giveaway-code-form" hidden>
+                        <fieldset>
+                            <legend class="giveaway-sr">Email verification</legend>
+                            <p id="giveaway-code-help" class="giveaway-help"></p>
+                            <label for="giveaway-code">Six-digit code</label>
+                            <input id="giveaway-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-describedby="giveaway-code-help" required>
+                            <button type="submit" class="btn btn-primary">Verify and enter</button>
+                            <div class="giveaway-entry-actions">
+                                <button type="button" id="giveaway-resend">Request a new code</button>
+                                <button type="button" id="giveaway-edit">Edit entry details</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <noscript><p>Enable JavaScript to enter this giveaway.</p></noscript>
+                </aside>
+            </div>
+        </article>
+    </main>
+    <div id="footer-placeholder"></div>
+</body>
+</html>

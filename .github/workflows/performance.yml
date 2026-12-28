@@ -18,11 +18,16 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
-          cache-dependency-path: backend/firebase/rules/tests/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            backend/firebase/rules/tests/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
+      - name: Install server dependencies for giveaway tests
+        working-directory: .
+        run: npm ci --omit=dev --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
       - run: npm test
 

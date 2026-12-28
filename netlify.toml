@@ -247,12 +247,17 @@
   function = "live-catalog"
   path = "/games"
 
-# Crawlers and AI agents get the baked static HTML for every page instead of a
+# Live metadata for published giveaways, including crawler and social requests.
+[[edge_functions]]
+  function = "giveaway-detail"
+  path = "/giveaways/*"
+
+# Crawlers and AI agents get the baked static HTML for other pages instead of a
 # headless-browser prerender (which intermittently returned HTTP 500).
 [[edge_functions]]
   function = "crawler-static"
   path = "/*"
-  excludedPath = ["/", "/games", "/game-detail", "/game-detail.html", "/edu/*", "/.netlify/*", "/assets/*", "/css/*", "/js/*", "/Games/*", "/*.xml", "/*.txt", "/*.json", "/*.js", "/*.css", "/*.ico", "/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.svg", "/*.woff2", "/*.webmanifest"]
+  excludedPath = ["/", "/games", "/game-detail", "/game-detail.html", "/giveaways/*", "/sites/main/pages/giveaways/giveaway.html", "/edu/*", "/.netlify/*", "/assets/*", "/css/*", "/js/*", "/Games/*", "/*.xml", "/*.txt", "/*.json", "/*.js", "/*.css", "/*.ico", "/*.png", "/*.jpg", "/*.jpeg", "/*.webp", "/*.svg", "/*.woff2", "/*.webmanifest"]
   header = { "netlify-agent-category" = "^(crawler|ai-agent|page-preview|tooling|other|none)" }
 
 # NOTE: auth.glitchrealm.ca is a Netlify domain alias, not a path. A redirect
