@@ -6,7 +6,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Portal - GlitchRealm Games</title>
+    <title>Discontinued — GlitchRealm News</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon" />
     <link rel="icon" type="image/png" href="/assets/Favicon and Icons/favicon-96x96.png" sizes="96x96" />
@@ -963,8 +963,36 @@
             box-shadow: 0 4px 16px rgba(255, 0, 0, 0.15);
         }
     </style>
+  <!-- Site status notice: news.glitchrealm.ca is discontinued.
+       The original page code stays live underneath; this overlay blocks it until launch. -->
+  <link rel="stylesheet" href="/coming-soon.css">
+  <style id="gr-down-critical">
+    .gr-down-overlay{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:48px 24px!important;overflow:auto!important;background:#000!important;color:#f5f5f7!important;text-align:center!important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,'Helvetica Neue',Arial,sans-serif!important}
+    html.gr-site-down,html.gr-site-down body{overflow:hidden!important}
+  </style>
+  <script>document.documentElement.classList.add('gr-site-down');</script>
 </head>
 <body>
+    <!-- Site-wide notice: news.glitchrealm.ca is discontinued.
+         The original page code below is untouched and stays live under this overlay. -->
+    <div class="gr-down-overlay" role="alert" aria-label="This site has been discontinued">
+      <div class="gr-notice">
+        <img class="gr-notice-logo" src="/assets/Favicon%20and%20Icons/apple-touch-icon.png" width="76" height="76" alt="GlitchRealm">
+        <p class="gr-notice-brand">
+          <span class="gr-notice-brand-name" data-text="GlitchRealm">GlitchRealm</span>
+          <span class="gr-notice-brand-tag">News</span>
+        </p>
+        <p class="gr-notice-host">news.glitchrealm.ca</p>
+        <h1 class="gr-notice-title">This site is <em>discontinued</em>.</h1>
+        <p class="gr-notice-text">The GlitchRealm news site is no longer in service and no longer updated. Everything published here stays archived for the record, and a discounted replacement is on the way.</p>
+        <div class="gr-notice-rule"></div>
+        <div class="gr-notice-meta">
+          <span class="gr-notice-status"><span class="gr-notice-dot"></span>All services offline</span>
+          <span>GlitchRealm Games</span>
+          <a class="gr-notice-link" href="https://glitchrealm.ca/">glitchrealm.ca</a>
+        </div>
+      </div>
+    </div>
     <div class="background-animation"></div>
     
     <div id="header-placeholder"></div>
