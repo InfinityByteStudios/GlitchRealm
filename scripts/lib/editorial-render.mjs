@@ -16,6 +16,7 @@ import {
   OG_IMAGE_HEIGHT,
   EDITORIAL_ADS_ENABLED,
   ADSENSE_CLIENT,
+  GOOGLE_CONSENT_DEFAULT,
   organizationNode,
   websiteNode,
   breadcrumbNode,
@@ -50,7 +51,7 @@ function adsHead() {
   if (!EDITORIAL_ADS_ENABLED) return '';
   return `
   <meta name="google-adsense-account" content="${ADSENSE_CLIENT}">
-  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
+  ${GOOGLE_CONSENT_DEFAULT}
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}" crossorigin="anonymous"></script>`;
 }
 

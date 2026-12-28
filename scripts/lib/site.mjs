@@ -18,6 +18,17 @@ export const OG_IMAGE_HEIGHT = 630;
 /** Existing AdSense publisher (also in /ads.txt). Never replaced or duplicated. */
 export const ADSENSE_CLIENT = 'ca-pub-7271783548299942';
 
+export const GOOGLE_CONSENT_DEFAULT = `<script data-google-consent>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('consent', 'default', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'granted'
+    });
+  </script>`;
+
 /**
  * New editorial pages ship WITHOUT the AdSense loader until placements are
  * reviewed and approved. Set to true to give them the same consent-mode

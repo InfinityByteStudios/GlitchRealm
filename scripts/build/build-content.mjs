@@ -33,6 +33,7 @@ import {
   LEGAL_INDEX,
   isNoindexPath,
   NO_ADS_PATHS,
+  GOOGLE_CONSENT_DEFAULT,
   absoluteUrl,
   organizationNode,
   websiteNode,
@@ -848,7 +849,7 @@ function applyHeadMetadata(dist, games) {
       if (withAds && !/adsbygoogle\.js/i.test(html)) {
         html = html.replace(
           '</head>',
-          `  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'granted'});</script>
+          `  ${GOOGLE_CONSENT_DEFAULT}
   <script data-ads-loader>(function(){var done=false;function load(){if(done)return;done=true;EV.forEach(function(e){removeEventListener(e,load,OPT)});var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942';document.head.appendChild(s)}var EV=['scroll','pointerdown','pointermove','keydown','touchstart','wheel'],OPT={passive:true};EV.forEach(function(e){addEventListener(e,load,OPT)})})();</script>
 </head>`
         );

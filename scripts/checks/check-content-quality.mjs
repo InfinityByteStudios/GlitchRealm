@@ -140,7 +140,7 @@ for (const rel of adFiles) {
   if ((html.match(/adsbygoogle\.js/g) || []).length !== 1) {
     fail(`${rel}: expected exactly one AdSense loader`);
   }
-  if (!/gtag\('consent','default'/.test(html)) fail(`${rel}: consent-mode default missing`);
+  if (!/gtag\(\s*['"]consent['"]\s*,\s*['"]default['"]/.test(html)) fail(`${rel}: consent-mode default missing`);
   if (/data-ad-slot=/.test(html)) fail(`${rel}: hand-placed ad unit present`);
 }
 

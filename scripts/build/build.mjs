@@ -31,6 +31,7 @@ import { transform as esbuildTransform } from 'esbuild';
 import { transform as lightningTransform } from 'lightningcss';
 import { minify as minifyHtml } from 'html-minifier-terser';
 import { bakeContent, finalizePrettyLinks } from './build-content.mjs';
+import { GOOGLE_CONSENT_DEFAULT, ORIGIN } from '../lib/site.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -228,6 +229,25 @@ function stripStaleHints(html) {
   // Meta cache directives are ignored by browsers/CDNs and only add confusion.
   html = html.replace(/<meta\s+http-equiv=["']Cache-Control["'][^>]*>\s*/gi, '');
   return html;
+}
+
+const GTM_CONTAINER_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-NC6B2SVS';
+
+function installGoogleTagManager(html) {
+  // Only tag public content on the main domain, using baked page metadata.
+  if (!html.includes(`<link rel="canonical" href="${ORIGIN}/`) ||
+      /<meta[^>]+name=["']robots["'][^>]*noindex/i.test(html)) return html;
+
+  // Put the existing consent defaults ahead of the async loader. Keep just
+  // one default so later scripts cannot reset consent after GTM starts.
+  return html.replace(/<script data-google-consent>[\s\S]*?<\/script>\s*/g, '')
+    .replace(/<head\b[^>]*>/i, (head) => `${head}
+  ${GOOGLE_CONSENT_DEFAULT}
+  <script>
+    gtag('js', new Date());
+    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  </script>
+  <script async src="${GTM_CONTAINER_URL}"></script>`);
 }
 
 // ---------------------------------------------------------------------------
@@ -497,7 +517,7 @@ async function main() {
   const scriptErrors = [];
   for (const file of htmlFiles) {
     const inlined = inlinePartials(file, header, footer);
-    const html = inlined ?? readText(file);
+    const html = installGoogleTagManager(inlined ?? readText(file));
     const cleaned = stripStaleHints(dedupeTags(html, file));
     writeText(file, addVersion(cleaned, buildId));
     scriptErrors.push(...(await validateInlineScripts(file, html)));
