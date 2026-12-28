@@ -1,2 +1,6 @@
 .netlify
 node_modules
+
+# Firestore emulator logs from the local test run
+tests/giveaway-admin/firebase-debug.log
+tests/giveaway-admin/firestore-debug.log
