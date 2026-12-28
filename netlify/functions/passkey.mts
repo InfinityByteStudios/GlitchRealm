@@ -54,7 +54,8 @@ const b64url = (input: Buffer | string) =>
 const fromB64url = (s: string) => Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64')
 
 function adminUids(): Set<string> {
-  const fromEnv = String(process.env.GLITCHREALM_ADMIN_UIDS || '')
+  // Read secrets through Netlify.env so they are never inlined into the bundle at build time.
+  const fromEnv = String(Netlify.env.get('GLITCHREALM_ADMIN_UIDS') || '')
     .split(/[\s,;]+/)
     .map((s) => s.trim())
     .filter(Boolean)
@@ -98,7 +99,7 @@ async function googleCerts() {
 async function identityFromIdToken(req: Request): Promise<{ uid: string; email: string }> {
   const header = req.headers.get('authorization') || ''
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : ''
-  const projectId = process.env.FIREBASE_PROJECT_ID
+  const projectId = Netlify.env.get('FIREBASE_PROJECT_ID')
   if (!token || !projectId) throw new HttpError(401, 'Sign in again to continue.')
 
   const parts = token.split('.')
@@ -141,8 +142,8 @@ async function requireAdmin(req: Request): Promise<{ uid: string; email: string 
 
 // Mints a Firebase custom token, signed with the service account (no firebase-admin needed).
 function createCustomToken(uid: string): string {
-  const email = process.env.FIREBASE_CLIENT_EMAIL
-  const key = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n')
+  const email = Netlify.env.get('FIREBASE_CLIENT_EMAIL')
+  const key = (Netlify.env.get('FIREBASE_PRIVATE_KEY') || '').replace(/\\n/g, '\n')
   if (!email || !key) throw new HttpError(500, 'Passkey sign-in is not configured on the server.')
   const now = Math.floor(Date.now() / 1000)
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))

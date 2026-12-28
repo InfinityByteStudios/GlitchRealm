@@ -411,6 +411,22 @@
                         </button>
                     </div>
                 </div>
+                <div class="nav-group" data-nav-group="external">
+                    <button type="button" class="nav-group-trigger" aria-expanded="false" aria-haspopup="true" aria-controls="nav-menu-external">
+                        <span class="nav-group-label">External</span>
+                        <svg class="nav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
+                    <div class="nav-group-menu" id="nav-menu-external" role="menu" hidden>
+                        <button type="button" class="nav-item" data-section="forms-submissions" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z"/></svg>
+                            <span class="nav-text">Forms Submissions</span>
+                        </button>
+                        <a class="nav-item" href="https://forms.glitchrealm.ca" target="_blank" rel="noopener noreferrer" role="menuitem">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M10 14L21 3M21 14v5a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h5"/></svg>
+                            <span class="nav-text">forms.glitchrealm.ca</span>
+                        </a>
+                    </div>
+                </div>
             </nav>
             <div class="sidebar-footer">
                 <div class="user-menu-wrap">
@@ -586,6 +602,129 @@
                 <div id="games-list" class="items-grid"><div class="loading-placeholder">Loading…</div></div>
             </section>
 
+            <!-- Section: Forms Submissions (forms.glitchrealm.ca) -->
+            <section id="sec-forms-submissions" class="content-section">
+                <div class="section-controls">
+                    <div class="filter-group">
+                        <label for="forms-status">Status</label>
+                        <select id="forms-status">
+                            <option value="all" selected>All</option>
+                            <option value="draft">Draft (pending)</option>
+                            <option value="published">Published</option>
+                            <option value="delisted">Delisted</option>
+                        </select>
+                    </div>
+                    <div class="search-group">
+                        <input type="search" id="forms-search" placeholder="Search by title, owner or submission ID…" aria-label="Search forms submissions">
+                    </div>
+                </div>
+                <p class="subtle-text forms-note">
+                    Everything here works on the console's own copy of a submission: read the full record,
+                    publish or unpublish it, edit it or delete it. “Edit on forms site” pushes the fields
+                    you change to forms.glitchrealm.ca through the server, which signs the request.
+                </p>
+                <div id="forms-list" class="items-grid"><div class="loading-placeholder">Loading…</div></div>
+
+                <!-- Edit a submission on forms.glitchrealm.ca through the signed server proxy -->
+                <div id="forms-editor-modal" class="modal-overlay" style="display:none;">
+                    <div class="modal-content modal-wide" role="dialog" aria-modal="true" aria-labelledby="forms-editor-title">
+                        <div class="modal-header">
+                            <h3 id="forms-editor-title">Edit submission</h3>
+                            <button class="modal-close" id="forms-close" aria-label="Close">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="subtle-text">
+                                Only the fields you change are sent. The request is signed on the server and
+                                applied on forms.glitchrealm.ca.
+                            </p>
+                            <div class="form-row two-col">
+                                <div class="form-field">
+                                    <label for="fs-title">Title</label>
+                                    <input type="text" id="fs-title" maxlength="200">
+                                </div>
+                                <div class="form-field">
+                                    <label for="fs-badge">Badge</label>
+                                    <select id="fs-badge">
+                                        <option value="none">None</option>
+                                        <option value="NEW">New</option>
+                                        <option value="UPDATED">Updated</option>
+                                        <option value="BETA">Beta</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <label for="fs-short-description">Short description</label>
+                                <textarea id="fs-short-description" rows="3" maxlength="1000"></textarea>
+                            </div>
+                            <div class="form-field">
+                                <label for="fs-extended-description">Extended description</label>
+                                <textarea id="fs-extended-description" rows="4" maxlength="10000"></textarea>
+                            </div>
+                            <div class="form-field">
+                                <label for="fs-how-to-play">How to play</label>
+                                <textarea id="fs-how-to-play" rows="3" maxlength="5000"></textarea>
+                            </div>
+                            <div class="form-row two-col">
+                                <div class="form-field">
+                                    <label for="fs-platform">Platform support</label>
+                                    <select id="fs-platform">
+                                        <option value="desktop">Desktop</option>
+                                        <option value="mobile">Mobile</option>
+                                        <option value="both">Both</option>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="fs-purchases">In-game purchases</label>
+                                    <select id="fs-purchases">
+                                        <option value="no">No</option>
+                                        <option value="yes">Yes</option>
+                                        <option value="planned">Planned</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <label for="fs-purchase-details">In-game purchase details</label>
+                                <textarea id="fs-purchase-details" rows="2" maxlength="1000"></textarea>
+                            </div>
+                            <div class="form-row two-col">
+                                <div class="form-field">
+                                    <label for="fs-cover-image-url">Cover image link</label>
+                                    <input type="text" id="fs-cover-image-url" placeholder="https://…">
+                                </div>
+                                <div class="form-field">
+                                    <label for="fs-play-url">Play link</label>
+                                    <input type="text" id="fs-play-url" placeholder="https://…">
+                                </div>
+                            </div>
+                            <div class="form-row two-col">
+                                <div class="form-field">
+                                    <label for="fs-embed-url">Game embed link <span class="subtle-text">(HTTPS only)</span></label>
+                                    <input type="text" id="fs-embed-url" placeholder="https://…">
+                                </div>
+                                <div class="form-field">
+                                    <label for="fs-trailer-url">Trailer link</label>
+                                    <input type="text" id="fs-trailer-url" placeholder="https://…">
+                                </div>
+                            </div>
+                            <div class="form-field">
+                                <label for="fs-tags">Tags <span class="subtle-text">(comma separated, up to 10)</span></label>
+                                <input type="text" id="fs-tags" placeholder="puzzle, retro, co-op">
+                            </div>
+                            <div class="form-field">
+                                <label for="fs-screenshots">Screenshots <span class="subtle-text">(comma separated links, up to 10)</span></label>
+                                <input type="text" id="fs-screenshots" placeholder="https://…/one.png, https://…/two.png">
+                            </div>
+                            <p class="form-error" id="forms-error" role="alert"></p>
+                        </div>
+                        <div class="modal-footer">
+                            <span class="modal-footer-spacer"></span>
+                            <button class="btn-secondary" id="forms-cancel">Cancel</button>
+                            <button class="btn-primary" id="forms-save">Save on forms site</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- Section: Developer Emails -->
             <section id="sec-developer-emails" class="content-section">
                 <div class="section-controls">
@@ -743,6 +882,7 @@
                         </div>
                     </div>
                 </div>
+
             </section>
 
             <!-- Section: News Articles -->
@@ -1355,32 +1495,6 @@
                 </div>
                 <div id="db-results" class="db-results"><div class="loading-placeholder">Pick a collection and click “Load collection”. Shows up to 100 documents.</div></div>
 
-                <!-- Document Editor Modal -->
-                <div id="doc-editor-modal" class="modal-overlay" style="display:none;">
-                    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="doc-editor-title">
-                        <div class="modal-header">
-                            <h3 id="doc-editor-title">Edit document</h3>
-                            <button class="modal-close" id="doc-editor-close" aria-label="Close">&times;</button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="form-field">
-                                <label for="doc-editor-id">Document ID</label>
-                                <input type="text" id="doc-editor-id" class="mono-input" readonly>
-                            </div>
-                            <div class="form-field">
-                                <label for="doc-editor-json">JSON data</label>
-                                <textarea id="doc-editor-json" rows="16" spellcheck="false"></textarea>
-                            </div>
-                            <p class="subtle-text">Edit carefully — saving replaces the whole document. Timestamps appear as <code>{"_type":"timestamp"}</code> objects and are kept as-is unless changed.</p>
-                        </div>
-                        <div class="modal-footer">
-                            <button class="btn-danger" id="doc-editor-delete">Delete document</button>
-                            <span class="modal-footer-spacer"></span>
-                            <button class="btn-secondary" id="doc-editor-cancel">Cancel</button>
-                            <button class="btn-primary" id="doc-editor-save">Save changes</button>
-                        </div>
-                    </div>
-                </div>
             </section>
 
             <!-- Section: Change Records -->
@@ -1544,6 +1658,33 @@
     </div>
 
     <!-- Upload a change record -->
+    <!-- Document Editor Modal -->
+    <div id="doc-editor-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="doc-editor-title">
+            <div class="modal-header">
+                <h3 id="doc-editor-title">Edit document</h3>
+                <button class="modal-close" id="doc-editor-close" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-field">
+                    <label for="doc-editor-id">Document ID</label>
+                    <input type="text" id="doc-editor-id" class="mono-input" readonly>
+                </div>
+                <div class="form-field">
+                    <label for="doc-editor-json">JSON data</label>
+                    <textarea id="doc-editor-json" rows="16" spellcheck="false"></textarea>
+                </div>
+                <p class="subtle-text">Edit carefully — saving replaces the whole document. Timestamps appear as <code>{"_type":"timestamp"}</code> objects and are kept as-is unless changed.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-danger" id="doc-editor-delete">Delete document</button>
+                <span class="modal-footer-spacer"></span>
+                <button class="btn-secondary" id="doc-editor-cancel">Cancel</button>
+                <button class="btn-primary" id="doc-editor-save">Save changes</button>
+            </div>
+        </div>
+    </div>
+
     <div id="records-upload-modal" class="modal-overlay" style="display:none;">
         <div class="modal-content modal-wide" role="dialog" aria-modal="true" aria-labelledby="records-upload-title">
             <div class="modal-header">
