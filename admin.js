@@ -286,6 +286,7 @@ function completeLogin(activeUser, knownEmail) {
         setupCatalogAndAudit();
         setupDeploys();
         setupFormsSubmissions();
+        setupGiveaways();
         setupRecords();
         setupCommandPalette();
     }
@@ -403,6 +404,7 @@ function setupNavigation() {
         catalog: 'Live Game Catalog',
         news: 'News Articles',
         community: 'Community Posts',
+        giveaways: 'Giveaways',
         banners: 'Site Banners',
         reports: 'Reports',
         reviews: 'Reviews',
@@ -424,6 +426,7 @@ function setupNavigation() {
         catalog: 'Edit live games, tags, age ratings and featured status. Delist or unpublish with a reason.',
         news: 'Publish, unpublish and edit news articles.',
         community: 'Moderate, pin and edit community posts.',
+        giveaways: 'Author giveaways, publish them to the site and keep the public page up to date.',
         banners: 'Announcements shown at the top of every page.',
         reports: 'User reports on games and community posts.',
         reviews: 'Moderate game reviews, tune the content filter and track review activity.',
@@ -582,6 +585,7 @@ function setupNavigation() {
     // Refresh
     document.getElementById('refresh-btn').addEventListener('click', () => {
         cachedData = {};
+        giveawayState.loaded = false;
         const activeNav = document.querySelector('.nav-item.active');
         if (activeNav) loadSection(activeNav.dataset.section);
         else if (document.getElementById('sec-settings').classList.contains('active')) loadSettings();
@@ -659,6 +663,7 @@ function loadSection(name) {
         case 'audit': loadAudit(true); break;
         case 'news': loadNews(); break;
         case 'community': loadCommunity(); break;
+        case 'giveaways': loadGiveaways(); break;
         case 'banners': loadBanners(); break;
         case 'reports': loadReports(); break;
         case 'reviews': loadReviewsSection(); break;
@@ -1513,6 +1518,393 @@ window.togglePin = async function(id, pinned) {
         showToast('Failed: ' + err.message, 'error');
     }
 };
+
+// ================================================================
+// GIVEAWAYS
+// Authoring, publishing and announcing giveaways.
+//
+// The giveaway collections are closed to browser clients by the Firestore security rules, so every
+// read and write goes through the server (/api/giveaways). The server checks the admin's Firebase
+// ID token and the administrator role before it touches anything.
+// ================================================================
+const GIVEAWAY_STATUS_LABELS = {
+    draft: 'Draft',
+    scheduled: 'Scheduled',
+    active: 'Active',
+    closed: 'Closed',
+    drawing: 'Drawing',
+    completed: 'Completed',
+    cancelled: 'Cancelled',
+    archived: 'Archived'
+};
+const GIVEAWAY_PILL_CLASS = {
+    draft: 'pill-muted',
+    scheduled: '',
+    active: 'pill-success',
+    closed: 'pill-muted',
+    drawing: 'pill-warning',
+    completed: 'pill-success',
+    cancelled: 'pill-danger',
+    archived: 'pill-muted'
+};
+const giveawayState = { records: [], published: [], loaded: false, editing: null };
+
+async function giveawayRequest(action, body) {
+    const user = window.firebaseAuth && window.firebaseAuth.currentUser;
+    if (!user) throw new Error('Sign in again to continue.');
+    const res = await fetch('/api/giveaways/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() },
+        body: JSON.stringify(body || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Request failed (' + res.status + ').');
+    return data;
+}
+
+function giveawayStatusPill(status) {
+    const label = GIVEAWAY_STATUS_LABELS[status] || status || 'Draft';
+    const cls = GIVEAWAY_PILL_CLASS[status] || 'pill-muted';
+    return `<span class="pill ${cls}">${escapeHTML(label)}</span>`;
+}
+
+// Every giveaway the console knows about: the private authoring records, plus any public document
+// that has no authoring record yet (for example after a manual change on the server).
+function giveawayEntries() {
+    const entries = giveawayState.records.map(r => ({ ...r, orphan: false }));
+    const known = new Set(entries.filter(e => e.slug).map(e => e.slug));
+    giveawayState.published.forEach(p => {
+        if (!known.has(p.slug)) {
+            entries.push({
+                id: '',
+                slug: p.slug,
+                status: p.status,
+                title: p.title,
+                prizeName: p.prizeName,
+                opensAt: p.opensAt,
+                closesAt: p.closesAt,
+                orphan: true
+            });
+        }
+    });
+    return entries;
+}
+
+function giveawayDate(value) {
+    if (!value) return 'no dates';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return 'no dates';
+    return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadGiveaways(force) {
+    if (giveawayState.loaded && !force) { renderGiveaways(); return; }
+    const container = document.getElementById('giveaways-list');
+    container.innerHTML = '<div class="loading-placeholder">Loading…</div>';
+    try {
+        const data = await giveawayRequest('list', {});
+        giveawayState.records = Array.isArray(data.authoring) ? data.authoring : [];
+        giveawayState.published = Array.isArray(data.published) ? data.published : [];
+        giveawayState.loaded = true;
+        renderGiveaways();
+    } catch (err) {
+        container.innerHTML = `<div class="empty-state"><h3>Error</h3><p>${escapeHTML(err.message)}</p></div>`;
+    }
+}
+
+function renderGiveaways() {
+    const container = document.getElementById('giveaways-list');
+    const countLine = document.getElementById('giveaways-count');
+    const filter = document.getElementById('giveaways-filter').value;
+    const search = document.getElementById('giveaways-search').value.trim().toLowerCase();
+
+    let entries = giveawayEntries();
+    if (filter !== 'all') entries = entries.filter(e => (e.status || 'draft') === filter);
+    if (search) {
+        entries = entries.filter(e => [e.title, e.prizeName, e.slug]
+            .some(v => String(v || '').toLowerCase().includes(search)));
+    }
+
+    const live = giveawayState.records.filter(r => r.slug && r.status !== 'draft').length;
+    const drafts = giveawayState.records.filter(r => !r.slug || r.status === 'draft').length;
+    countLine.textContent = `${entries.length} shown · ${live} published · ${drafts} draft`;
+    setNavCount('nav-count-giveaways', live);
+
+    if (entries.length === 0) {
+        container.innerHTML = '<div class="empty-state"><h3>No giveaways</h3><p>Create one to get started. Drafts stay private until you publish.</p></div>';
+        return;
+    }
+
+    container.innerHTML = entries.map(e => `
+        <div class="list-item ${e.status === 'active' ? 'is-active' : ''} ${e.status === 'draft' ? 'is-inactive' : ''}">
+            <div class="list-item-body">
+                <div class="list-item-title">${escapeHTML(e.title || 'Untitled giveaway')}</div>
+                <div class="list-item-sub">
+                    ${giveawayStatusPill(e.status)}
+                    ${e.prizeName ? ' · ' + escapeHTML(truncate(e.prizeName, 60)) : ''}
+                    ${e.slug ? ' · /giveaways/' + escapeHTML(e.slug) : ''}
+                    · Opens ${escapeHTML(giveawayDate(e.opensAt))}
+                    · Closes ${escapeHTML(giveawayDate(e.closesAt))}
+                    ${e.orphan ? ' · no authoring record' : ''}
+                </div>
+            </div>
+            <div class="list-item-actions">
+                ${e.orphan ? '' : `<button class="btn-secondary btn-sm" onclick="openGiveawayEditor('${escapeAttr(e.id)}')">Edit</button>`}
+                ${e.slug ? `<button class="btn-ghost btn-sm" onclick="announceGiveaway('${escapeAttr(e.slug)}')">Announce</button>` : ''}
+                ${e.slug ? `<button class="btn-ghost btn-sm" onclick="copyGiveawayLink('${escapeAttr(e.slug)}')">Copy link</button>` : ''}
+                ${e.slug && e.status !== 'draft' ? `<button class="btn-warn btn-sm" onclick="setGiveawayStatus('${escapeAttr(e.id)}', 'draft')">Hide</button>` : ''}
+                ${e.orphan ? '' : (e.slug ? '' : `<button class="btn-danger btn-sm" onclick="deleteGiveawayDraft('${escapeAttr(e.id)}')">Delete</button>`)}
+            </div>
+        </div>
+    `).join('');
+}
+
+window.openGiveawayEditor = function(id) {
+    const record = id ? giveawayState.records.find(r => r.id === id) : null;
+    giveawayState.editing = record ? record.id : null;
+    document.getElementById('giveaway-editor-title').textContent = record ? 'Edit giveaway' : 'New giveaway';
+    document.getElementById('gw-error').textContent = '';
+
+    const value = (elementId, fallback) => {
+        const el = document.getElementById(elementId);
+        return el ? (el.value || fallback) : fallback;
+    };
+    document.getElementById('gw-title').value = record ? record.title || '' : '';
+    document.getElementById('gw-status').value = record ? (record.status || 'draft') : 'draft';
+    document.getElementById('gw-description').value = record ? record.description || '' : '';
+    document.getElementById('gw-prize-name').value = record ? record.prizeName || '' : '';
+    document.getElementById('gw-prize-details').value = record ? record.prizeDetails || '' : '';
+    document.getElementById('gw-retail-value').value = record && record.retailValue !== null ? record.retailValue : '';
+    document.getElementById('gw-currency').value = record ? record.currency || '' : '';
+    document.getElementById('gw-winner-count').value = record && record.winnerCount !== null ? record.winnerCount : '';
+    document.getElementById('gw-provider-name').value = record ? record.providerName || '' : '';
+    document.getElementById('gw-provider-url').value = record ? record.providerUrl || '' : '';
+    document.getElementById('gw-cover-url').value = record ? record.coverUrl || '' : '';
+    document.getElementById('gw-cover-alt').value = record ? record.coverAlt || '' : '';
+    document.getElementById('gw-opens-at').value = record ? toLocalDateTimeInput(record.opensAt) : '';
+    document.getElementById('gw-closes-at').value = record ? toLocalDateTimeInput(record.closesAt) : '';
+    document.getElementById('gw-eligibility').value = record ? record.eligibility || '' : '';
+    document.getElementById('gw-rules').value = record ? record.rules || '' : '';
+    document.getElementById('gw-rules-version').value = record ? record.rulesVersion || '' : '';
+    document.getElementById('gw-internal-notes').value = record ? record.internalNotes || '' : '';
+    document.getElementById('gw-winner-labels').value = record && Array.isArray(record.winnerLabels) ? record.winnerLabels.join('\n') : '';
+    document.getElementById('gw-cancellation-notice').value = record ? record.cancellationNotice || '' : '';
+
+    const slug = record && record.slug ? record.slug : '';
+    document.getElementById('gw-slug').value = slug ? '/giveaways/' + slug : '';
+    document.getElementById('gw-public-url').value = slug ? 'https://glitchrealm.ca/giveaways/' + slug : '';
+    document.getElementById('gw-delete').hidden = !record || !!record.slug;
+    document.getElementById('gw-save').textContent = slug ? 'Save changes' : 'Save draft';
+    updateGiveawayPublishButton();
+
+    document.getElementById('giveaway-editor-modal').style.display = 'flex';
+};
+
+// A draft is hidden on the site, so it has nothing to publish. The button follows the status and
+// says what will happen to the public page.
+function updateGiveawayPublishButton() {
+    const status = document.getElementById('gw-status').value;
+    const slug = document.getElementById('gw-slug').value;
+    const button = document.getElementById('gw-publish');
+    const hint = document.getElementById('gw-status-hint');
+    const isDraft = status === 'draft';
+    button.disabled = isDraft;
+    button.textContent = isDraft ? 'Publish' : (slug ? 'Update live page' : 'Publish');
+    if (isDraft) {
+        hint.textContent = slug
+            ? 'A draft is hidden. Updating the live page with this status hides the giveaway but keeps its address.'
+            : 'A draft is hidden. Pick a public status to publish the giveaway.';
+    } else {
+        hint.textContent = slug
+            ? 'Updating the live page replaces the public giveaway with these details.'
+            : 'Publishing writes the public page and reserves its address.';
+    }
+}
+
+window.closeGiveawayEditor = function() {
+    document.getElementById('giveaway-editor-modal').style.display = 'none';
+    giveawayState.editing = null;
+};
+
+// The datetime-local inputs work in the viewer's own time zone.
+function toLocalDateTimeInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromLocalDateTimeInput(value) {
+    if (!value) return null;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toISOString();
+}
+
+// The form is the full content of the giveaway, so every field is sent on every save.
+function giveawayFormPayload() {
+    const read = (elementId) => {
+        const el = document.getElementById(elementId);
+        return el ? el.value.trim() : '';
+    };
+    const winnerLabels = read('gw-winner-labels').split('\n').map(l => l.trim()).filter(Boolean);
+    return {
+        status: document.getElementById('gw-status').value,
+        title: read('gw-title'),
+        description: read('gw-description'),
+        prizeName: read('gw-prize-name'),
+        prizeDetails: read('gw-prize-details'),
+        retailValue: read('gw-retail-value') === '' ? null : Number(read('gw-retail-value')),
+        currency: read('gw-currency'),
+        winnerCount: read('gw-winner-count') === '' ? null : Number(read('gw-winner-count')),
+        providerName: read('gw-provider-name'),
+        providerUrl: read('gw-provider-url'),
+        coverUrl: read('gw-cover-url'),
+        coverAlt: read('gw-cover-alt'),
+        opensAt: fromLocalDateTimeInput(document.getElementById('gw-opens-at').value),
+        closesAt: fromLocalDateTimeInput(document.getElementById('gw-closes-at').value),
+        eligibility: read('gw-eligibility'),
+        rules: read('gw-rules'),
+        rulesVersion: read('gw-rules-version'),
+        internalNotes: read('gw-internal-notes'),
+        winnerLabels,
+        cancellationNotice: read('gw-cancellation-notice')
+    };
+}
+
+async function saveGiveaway(publish) {
+    const errorBox = document.getElementById('gw-error');
+    errorBox.textContent = '';
+    const buttons = ['gw-save', 'gw-publish'].map(id => document.getElementById(id));
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+        const payload = giveawayFormPayload();
+        if (publish && payload.status === 'draft') {
+            errorBox.textContent = 'Pick a public status before publishing. A draft stays hidden on the site.';
+            showToast('Nothing was published: the giveaway is still a draft.', 'error');
+            return;
+        }
+        const id = giveawayState.editing;
+        const saved = await giveawayRequest('save', { id: id || undefined, ...payload });
+        const recordId = saved.id || id;
+
+        let published = null;
+        if (publish) {
+            published = await giveawayRequest('publish', { id: recordId });
+        }
+
+        await recordAudit({
+            action: publish ? (id ? 'giveaway.publish' : 'giveaway.create') : 'giveaway.update',
+            targetType: 'giveaway',
+            targetId: recordId,
+            targetLabel: truncate(payload.title || 'Untitled giveaway', 120),
+            summary: publish
+                ? (published && published.slug
+                    ? `Published the giveaway at /giveaways/${published.slug}`
+                    : 'Saved the giveaway as a private draft')
+                : 'Saved the giveaway draft'
+        });
+
+        giveawayState.loaded = false;
+        await loadGiveaways(true);
+        window.openGiveawayEditor(recordId);
+        if (!publish) showToast('Giveaway saved.', 'success');
+        else if (published && published.slug) showToast('Giveaway published.', 'success');
+        else showToast((published && published.message) || 'Nothing was published.', 'info');
+    } catch (err) {
+        errorBox.textContent = err.message;
+        showToast('Could not save the giveaway: ' + err.message, 'error');
+    } finally {
+        buttons.forEach(b => { b.disabled = false; });
+        updateGiveawayPublishButton();
+    }
+}
+
+// Changes the status of a giveaway and refreshes the public page straight away.
+window.setGiveawayStatus = async function(id, status) {
+    if (status === 'draft') {
+        const ok = confirm('Hide this giveaway? The public page stops working, but the address is kept.');
+        if (!ok) return;
+    }
+    try {
+        const data = await giveawayRequest('set-status', { id, status });
+        await recordAudit({
+            action: status === 'draft' ? 'giveaway.unpublish' : 'giveaway.status',
+            targetType: 'giveaway',
+            targetId: id,
+            targetLabel: truncate((giveawayState.records.find(r => r.id === id) || {}).title || id, 120),
+            summary: status === 'draft'
+                ? 'Hid the giveaway from the public site'
+                : `Changed the giveaway status to ${status}`,
+            changes: [{ field: 'status', to: status }]
+        });
+        giveawayState.loaded = false;
+        await loadGiveaways(true);
+        showToast(data.message || 'Giveaway updated.', 'success');
+    } catch (err) {
+        showToast('Could not update the giveaway: ' + err.message, 'error');
+    }
+};
+
+window.deleteGiveawayDraft = async function(id) {
+    if (!confirm('Delete this draft? This cannot be undone.')) return;
+    try {
+        await giveawayRequest('delete', { id });
+        await recordAudit({
+            action: 'giveaway.delete',
+            targetType: 'giveaway',
+            targetId: id,
+            summary: 'Deleted an unpublished giveaway draft'
+        });
+        giveawayState.loaded = false;
+        await loadGiveaways(true);
+        showToast('Draft deleted.', 'info');
+    } catch (err) {
+        showToast('Could not delete the draft: ' + err.message, 'error');
+    }
+};
+
+// Fills in the banner form with the giveaway link, so the announcement follows the same workflow
+// as every other site banner.
+window.announceGiveaway = function(slug) {
+    // The title comes from the loaded records, never from the click handler, so a title can never
+    // break out of the inline attribute.
+    const record = giveawayState.records.find(r => r.slug === slug);
+    const title = record ? record.title : '';
+    document.getElementById('banner-message').value = title ? `${title} is live — enter now!` : 'A new giveaway is live.';
+    document.getElementById('banner-link').value = 'https://glitchrealm.ca/giveaways/' + slug;
+    document.getElementById('banner-link-text').value = 'View giveaway';
+    document.getElementById('banner-type').value = 'info';
+    const nav = document.querySelector('.nav-item[data-section="banners"]');
+    if (nav) nav.click();
+    showToast('Banner filled in. Review it and publish it when you are ready.', 'info');
+};
+
+window.copyGiveawayLink = async function(slug) {
+    const url = 'https://glitchrealm.ca/giveaways/' + slug;
+    try {
+        await navigator.clipboard.writeText(url);
+        showToast('Public link copied.', 'success');
+    } catch {
+        showToast(url, 'info');
+    }
+};
+
+function setupGiveaways() {
+    document.getElementById('giveaways-filter').addEventListener('change', () => renderGiveaways());
+    document.getElementById('giveaways-search').addEventListener('input', debounce(() => renderGiveaways(), 200));
+    document.getElementById('giveaways-new').addEventListener('click', () => window.openGiveawayEditor(null));
+    document.getElementById('gw-status').addEventListener('change', updateGiveawayPublishButton);
+    document.getElementById('gw-save').addEventListener('click', () => saveGiveaway(false));
+    document.getElementById('gw-publish').addEventListener('click', () => saveGiveaway(true));
+    document.getElementById('gw-delete').addEventListener('click', () => {
+        const id = giveawayState.editing;
+        window.closeGiveawayEditor();
+        window.deleteGiveawayDraft(id);
+    });
+    bindModal('giveaway-editor-modal', ['gw-close', 'gw-cancel'], window.closeGiveawayEditor);
+}
 
 // ================================================================
 // SITE BANNERS

@@ -2525,3 +2525,18 @@ button:disabled,
     .record-card-actions { justify-content: flex-start; }
     .records-frame { height: 60vh; }
 }
+
+/* ================================================================
+   GIVEAWAYS
+   ================================================================ */
+/* The button class sets its own display, so the hidden attribute needs help here. */
+#gw-delete[hidden] { display: none; }
+
+#gw-intro code {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 1px 5px;
+}

@@ -10,7 +10,8 @@
     "@netlify/blobs": "^11.1.15",
     "@netlify/database": "^2.0.4",
     "@netlify/functions": "^7.0.0",
-    "@simplewebauthn/server": "^14.2.0"
+    "@simplewebauthn/server": "^14.2.0",
+    "firebase-admin": "^14.7.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12"
