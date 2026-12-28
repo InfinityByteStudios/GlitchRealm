@@ -76,6 +76,8 @@
     <link rel="stylesheet" href="css/accessibility-performance.css">
     <link rel="stylesheet" href="css/editorial.css">
     <link rel="stylesheet" href="css/game-catalog.css">
+    <link rel="stylesheet" href="/css/giveaways.css">
+    <script type="module" src="/js/giveaways.js"></script>
     <link rel="stylesheet" href="css/play-now-enhancement.css">
     <!-- Auth toast styles are only needed after interaction; load without blocking render -->
     <link rel="stylesheet" href="css/auth-message.css" media="print" onload="this.media='all'">
@@ -132,6 +134,15 @@
             </div>
         </section>
 
+        <section class="giveaway-home" id="homepage-giveaways" aria-labelledby="homepage-giveaways-title" hidden>
+            <div class="container">
+                <div class="giveaway-home-heading">
+                    <h2 id="homepage-giveaways-title">Active Giveaways</h2>
+                    <a href="/giveaways">View all giveaways</a>
+                </div>
+                <div class="giveaway-grid"></div>
+            </div>
+        </section>
     </main>
 
 

@@ -1010,6 +1010,32 @@ service cloud.firestore {
     }
 
     // ================================
+    // Giveaways: only the server can publish or record an entry.
+    // List queries must constrain status to a subset of the directory states.
+    match /giveaways/{slug} {
+      allow get: if resource.data.status in
+        ['scheduled', 'active', 'closed', 'drawing', 'completed', 'cancelled', 'archived'];
+      allow list: if resource.data.status in
+        ['scheduled', 'active', 'closed', 'drawing', 'completed', 'cancelled'];
+      allow write: if false;
+    }
+    match /giveaway_admin/{document=**} {
+      allow read, write: if false;
+    }
+    match /giveaway_private/{document=**} {
+      allow read, write: if false;
+    }
+    match /giveaway_challenges/{document=**} {
+      allow read, write: if false;
+    }
+    match /giveaway_rate_limits/{document=**} {
+      allow read, write: if false;
+    }
+    match /giveaway_confirmation_outbox/{document=**} {
+      allow read, write: if false;
+    }
+
+    // ================================
     // Site Banners (public announcements)
     // ================================
     match /site_banners/{bannerId} {

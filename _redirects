@@ -22,6 +22,7 @@
 # llms.txt all use these extensionless URLs.
 /index.html                              /                        301!
 /games.html                              /games                   301!
+/giveaways.html                          /giveaways               301!
 /about.html                              /about                   301!
 /community.html                          /community               301!
 /contact.html                            /contact                 301!
@@ -279,6 +280,9 @@ https://legal.glitchrealm.ca/*     /sites/legal/:splat      200
 # =============================================================================
 /community.html                         /sites/main/pages/community/community.html   200
 /community                              /sites/main/pages/community/community.html   200
+
+# Giveaway detail pages are resolved live by the main site's Netlify Edge function.
+/giveaways                              /sites/main/pages/giveaways/giveaways.html   200
 
 # =============================================================================
 # URL-preserving rewrites - pages/guides/

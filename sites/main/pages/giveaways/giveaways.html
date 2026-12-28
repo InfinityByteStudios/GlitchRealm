@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#00fff9">
+    <title>Giveaways | GlitchRealm</title>
+    <meta name="description" content="Browse active, upcoming and past GlitchRealm giveaways. Enter with your email address, no account needed.">
+    <link rel="canonical" href="https://glitchrealm.ca/giveaways">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Giveaways | GlitchRealm">
+    <meta property="og:description" content="Browse active, upcoming and past GlitchRealm giveaways.">
+    <meta property="og:url" content="https://glitchrealm.ca/giveaways">
+    <meta property="og:image" content="https://glitchrealm.ca/assets/favicon-512.png">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/accessibility-performance.css">
+    <link rel="stylesheet" href="/css/giveaways.css">
+    <script type="module" src="/js/firebase-core.js"></script>
+    <script type="module" src="/js/giveaways.js"></script>
+    <script defer src="/js/script.js"></script>
+</head>
+<body>
+    <div class="background-animation" aria-hidden="true"></div>
+    <div id="header-placeholder"></div>
+    <main id="main-content" class="giveaway-shell">
+        <header class="giveaway-heading">
+            <h1>GlitchRealm Giveaways</h1>
+            <p>Explore prizes from GlitchRealm and our giveaway partners. Verify your email to enter; no account is needed.</p>
+            <nav class="giveaway-jumps" aria-label="Giveaway categories">
+                <a href="#active">Active</a>
+                <a href="#upcoming">Upcoming</a>
+                <a href="#past">Past</a>
+            </nav>
+        </header>
+        <p id="giveaway-directory-state" class="giveaway-state" role="status">Loading giveaways…</p>
+        <div id="giveaway-directory" hidden>
+            <section class="giveaway-group" id="active" aria-labelledby="active-title">
+                <h2 id="active-title">Active Giveaways</h2>
+                <div class="giveaway-grid" data-group="active"></div>
+            </section>
+            <section class="giveaway-group" id="upcoming" aria-labelledby="upcoming-title">
+                <h2 id="upcoming-title">Upcoming Giveaways</h2>
+                <div class="giveaway-grid" data-group="upcoming"></div>
+            </section>
+            <section class="giveaway-group" id="past" aria-labelledby="past-title">
+                <h2 id="past-title">Past Giveaways</h2>
+                <div class="giveaway-grid" data-group="past"></div>
+            </section>
+        </div>
+        <noscript><p>Enable JavaScript to browse the latest giveaways.</p></noscript>
+    </main>
+    <div id="footer-placeholder"></div>
+</body>
+</html>

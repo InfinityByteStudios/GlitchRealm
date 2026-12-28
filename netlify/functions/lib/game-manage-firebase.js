@@ -73,4 +73,9 @@ async function requireAdmin(event) {
   }
 }
 
-module.exports = { getDb, getAdminAuth, loadGame, isValidGameId, requireAdmin };
+function getFirebaseApp() {
+  init();
+  return app;
+}
+
+module.exports = { getDb, getFirebaseApp, getAdminAuth, loadGame, isValidGameId, requireAdmin };
