@@ -1,0 +1,12 @@
+{
+  "name": "glitchrealm-giveaway-admin-tests",
+  "private": true,
+  "description": "Giveaways admin console server tests. Runs against a local Firestore emulator, so no live data is written.",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-glitchrealm-admin --config firebase.json \"node --test --test-concurrency=1 *.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase-tools": "^16.0.1"
+  }
+}
