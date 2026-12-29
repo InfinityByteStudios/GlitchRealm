@@ -23,10 +23,12 @@
   var optionalAnalytics = location.origin === 'https://glitchrealm.ca';
   var CONSENT_VERSION = optionalAnalytics ? 2 : 1;
   // This script marker is only emitted in approved production GA4 builds.
-  var regionalModel = optionalAnalytics && Boolean(document.querySelector('script[data-analytics-page]'));
+  var analyticsBootstrap = optionalAnalytics ? document.querySelector('script[data-analytics-page]') : null;
+  var regionalModel = Boolean(analyticsBootstrap);
   var navigation = regionalModel ? window.performance?.getEntriesByType?.('navigation')?.[0] : null;
   var timing = navigation?.serverTiming || [];
-  var regionalDefault = Boolean(navigation?.transferSize > 0 && !navigation.workerStart &&
+  var regionalDefault = Boolean(analyticsBootstrap?.hasAttribute('data-analytics-regional-optout') &&
+    navigation?.transferSize > 0 && !navigation.workerStart &&
     navigation.deliveryType !== 'cache' && (!navigation.responseStatus || navigation.responseStatus === 200) &&
     timing.filter(function (entry) { return entry.name === 'gr-analytics-optout'; }).length === 1);
 

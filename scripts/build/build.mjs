@@ -33,6 +33,7 @@ import { minify as minifyHtml } from 'html-minifier-terser';
 import { bakeContent, finalizePrettyLinks } from './build-content.mjs';
 import { GOOGLE_CONSENT_DEFAULT, ORIGIN } from '../lib/site.mjs';
 import analyticsRelease from '../../config/analytics-release.json' with { type: 'json' };
+import analyticsOptOutRegions from '../../config/analytics-opt-out-regions.json' with { type: 'json' };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -252,10 +253,11 @@ function installAnalytics(html, file) {
 
   // Keep one consent default ahead of the GA4 loader, not a separate GTM
   // container that could also configure this destination and send page views.
+  const regionalOptOut = analyticsOptOutRegions.length > 0 ? ' data-analytics-regional-optout' : '';
   return html.replace(/<script data-google-consent>[\s\S]*?<\/script>\s*/g, '')
     .replace(/<head\b[^>]*>/i, (head) => `${head}
   ${GOOGLE_CONSENT_DEFAULT.replace("analytics_storage: 'granted'", "analytics_storage: 'denied'")}
-  <script defer src="/js/analytics.js" data-analytics-page="${giveawayTemplate ? 'giveaway' : pathname}"></script>`);
+  <script defer src="/js/analytics.js" data-analytics-page="${giveawayTemplate ? 'giveaway' : pathname}"${regionalOptOut}></script>`);
 }
 
 // ---------------------------------------------------------------------------
