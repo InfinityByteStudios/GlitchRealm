@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>GlitchRealm Google Analytics 4 implementation — 2026-12-29</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f3f4fa;
+      --surface: #fff;
+      --ink: #191f36;
+      --muted: #505872;
+      --line: #cdd2e3;
+      --accent: #4b3b87;
+      --mast: #21284c;
+      --accent-light: #e8e1ff;
+      --hot: #963827;
+      --warn: #795014;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+      --display: "Avenir Next", "Century Gothic", system-ui, sans-serif;
+      font: 16px/1.65 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    .shell { width: min(100% - 2 * clamp(1rem, 4vw, 3rem), 76rem); margin-inline: auto; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: .25em; }
+    [id] { scroll-margin-top: 1.25rem; }
+    .skip-link { position: absolute; top: .65rem; left: .65rem; z-index: 1; padding: .45rem .75rem; background: var(--surface); }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+    h1, h2, h3, p, ul, ol { margin: 0; }
+    p + p { margin-top: .85em; }
+    .masthead {
+      color: #f8f6ff;
+      background: var(--mast);
+      border-bottom: 1px solid #7f74ac;
+    }
+    .masthead .shell { padding-block: .95rem clamp(1.5rem, 4vw, 3.6rem); }
+    .masthead-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem 1.5rem; padding-bottom: .85rem; border-bottom: 1px solid #a7a5ca66; }
+    .brand { display: block; width: 3rem; height: 3rem; object-fit: contain; }
+    .masthead-bar time { color: #d7daf2; font-size: .82rem; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, .76fr); gap: clamp(1.7rem, 5vw, 5rem); align-items: center; padding-top: clamp(1.45rem, 5vw, 4rem); }
+    .classification { color: #ddd6ff; font-size: .86rem; }
+    .status-badge { display: inline-block; margin-bottom: .45rem; padding: .15rem .55rem; border: 1px solid #a8a1cf; border-radius: .25rem; color: #f8f6ff; font-size: .76rem; font-weight: 650; }
+    h1 { max-width: 16ch; font: 700 clamp(2.15rem, 4.9vw, 4.6rem)/1.02 var(--display); letter-spacing: -.05em; margin-block: .17em .35em; }
+    .baseline { max-width: 60ch; color: #e2e4f8; font-size: .8rem; }
+    .release { min-width: 0; background: var(--accent-light); color: var(--ink); padding: clamp(.9rem, 2.2vw, 1.55rem); border-top: .28rem solid #a492ea; }
+    .release h2 { font-size: clamp(1.23rem, 2.2vw, 1.75rem); margin-bottom: .45rem; }
+    .release p { font-size: .92rem; }
+    .layout { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: clamp(1.75rem, 5vw, 5rem); padding-block: clamp(1.6rem, 4vw, 3.5rem); align-items: start; }
+    .contents { position: sticky; top: 1.5rem; }
+    .contents p { color: var(--muted); font-size: .82rem; font-weight: 700; margin-bottom: .5rem; }
+    .contents a { display: block; width: fit-content; font-size: .9rem; padding-block: .44rem; color: var(--ink); }
+    .contents .register { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid var(--line); color: var(--accent); }
+    main { min-width: 0; }
+    section + section { margin-top: clamp(2.6rem, 5vw, 4.3rem); }
+    h2 { font: 700 clamp(1.8rem, 3.3vw, 2.65rem)/1.13 var(--display); letter-spacing: -.035em; margin-bottom: .9rem; }
+    h3 { font: 700 clamp(1.12rem, 2vw, 1.4rem)/1.3 var(--display); letter-spacing: -.018em; }
+    .meta { color: var(--muted); }
+    section > p, .finding p, .remediation-list { max-width: 76ch; }
+    .snapshot { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; padding-block: .65rem; margin-bottom: 1.15rem; border-block: 1px solid var(--line); font-size: .88rem; }
+    .finding { --lane: 7rem; --gutter: 1rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+    .finding h3 { display: grid; grid-template-columns: var(--lane) minmax(0, 1fr); gap: var(--gutter); align-items: baseline; }
+    .finding p { margin-left: calc(var(--lane) + var(--gutter)); }
+    .finding .meta { font-size: .84rem; margin-block: .4rem .85rem; }
+    .finding p:last-child { color: var(--muted); font-size: .83rem; }
+    .finding-id { display: block; width: fit-content; font: 700 .74rem/1.4 var(--mono); white-space: nowrap; color: var(--accent); padding: .14rem .32rem; border-left: 2px solid currentColor; }
+    .p0 { color: var(--hot); background: #fae8e2; }
+    .p1 { color: var(--warn); background: #fbefdb; }
+    .finding:target { outline: 2px solid var(--accent); outline-offset: .4rem; }
+    .table-wrap { overflow-x: auto; margin-block: .9rem 1.1rem; border: 1px solid var(--line); background: var(--surface); }
+    table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; line-height: 1.5; }
+    th, td { padding: .66rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: #e9e9f7; color: #35345c; font-size: .77rem; white-space: nowrap; }
+    tbody th { font-weight: 620; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    tbody tr:nth-child(even) { background: #f7f7fd; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .over-budget { color: var(--hot); font-weight: 700; }
+    code { overflow-wrap: anywhere; font: .9em var(--mono); }
+    .remediation-list { margin-left: 1rem; padding-left: 1rem; }
+    .remediation-list li { padding: .7rem .2rem; }
+    .remediation-list li + li { border-top: 1px solid var(--line); }
+    .remediation-list li::marker { color: var(--accent); font-weight: 750; }
+    footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; font-size: .84rem; }
+    @media (max-width: 55rem) {
+      .layout { display: block; }
+      .contents { position: static; display: flex; flex-wrap: wrap; gap: .1rem 1rem; border-bottom: 1px solid var(--line); padding-bottom: .8rem; margin-bottom: 1.35rem; }
+      .contents p { flex: 0 0 100%; margin-bottom: 0; }
+      .contents .register { margin: 0; border: 0; padding-block: .44rem; }
+    }
+    @media (max-width: 40rem) {
+      .hero { grid-template-columns: 1fr; }
+      .finding h3 { display: block; }
+      .finding-id { margin-bottom: .4rem; }
+      .finding p { margin-left: 0; }
+      th, td { padding-inline: .55rem; }
+    }
+    @media print {
+      body { background: #fff; font-size: 10pt; }
+      .shell { width: 100%; }
+      .masthead { color: var(--ink); background: none; border-bottom: 2px solid var(--accent); }
+      .masthead .shell { padding-block: 0 .8rem; }
+      .masthead-bar { border-color: var(--line); }
+      .masthead-bar time, .classification, .baseline { color: var(--muted); }
+      .status-badge { color: var(--ink); }
+      .hero { display: block; padding-top: .85rem; }
+      .release { margin-top: .85rem; padding: .6rem .8rem; background: none; border: 1px solid var(--line); }
+      h1 { max-width: none; font-size: 32pt; }
+      .layout { display: block; padding-block: 1rem; }
+      .contents, .skip-link { display: none; }
+      .table-wrap { overflow: visible; }
+      .finding, .release, .snapshot, tr { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#summary">Skip to report</a>
+<header class="masthead">
+  <div class="shell">
+    <div class="masthead-bar">
+      <img class="brand" src="../../assets/Favicon%20and%20Icons/web-app-manifest-512x512.png" alt="GlitchRealm" width="512" height="512">
+      <time datetime="2026-12-29">29 Dec 2026 (UTC)</time>
+    </div>
+    <div class="hero">
+      <div>
+        <span class="status-badge">Completed</span>
+        <p class="classification">Phases 1–3 · Locally validated · Production release pending</p>
+        <h1>Google Analytics 4 implementation</h1>
+        <p class="baseline">Baseline: main at <code>f1c01b9cee9a97d0d4d790205860823b85ce526b</code>. Reviewed local implementation: <code>d2ea52ed0e8f3da0852f5472d671abaa536849a1</code>, clean before this record. Review model: Codex, GPT‑6 family; exact variant not recorded.</p>
+      </div>
+      <div class="release" role="region" aria-labelledby="release-heading">
+        <h2 id="release-heading">Release recommendation</h2>
+        <p>The implementation is prepared for merge. This implementation can be merged for Legal Center review with the checked-in release gate off. Collection requires the <a href="#sec-015">Legal Center updates</a>, a confirmed <a href="#sec-013">production-only Netlify build flag</a>, and explicit release approval.</p>
+        <p><a href="#local-follow-up">Offline checks passed</a>. Administrative settings were read back from GA4 where supported; the new implementation has not been deployed or validated against live traffic.</p>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="shell layout">
+  <nav class="contents" aria-label="Report sections">
+    <p>On this page</p>
+    <a href="#summary">Summary</a>
+    <a href="#security">Security</a>
+    <a href="#performance">Performance</a>
+    <a href="#verification">Verification</a>
+    <a href="#remediation">Remediation plan</a>
+    <a class="register" href="README.md">Change Records register</a>
+  </nav>
+  <main>
+
+  <section id="summary">
+    <h2>Summary</h2>
+    <nav class="snapshot" aria-label="Audit at a glance">
+      <a href="#security">8 security and privacy findings</a>
+      <a href="#performance">5 performance and cost findings</a>
+      <a href="#mobile-baseline">No new production performance measurements</a>
+    </nav>
+    <p><strong>Follow-up, <time datetime="2026-12-29">29 Dec 2026 (UTC)</time>:</strong> The Admin API verified all five disabled Enhanced Measurement options. Admin and Data API metadata agree on eight custom dimensions and the Player Open Duration metric. The owner confirmed both internal IP rules and filter activation. <a href="#local-follow-up">See what was verified.</a></p>
+    <p>Scope: Phase 1 configured property-scoped OAuth and GA4 reporting definitions; Phase 2 implemented public main-site tagging and game and giveaway events; Phase 3 validated release behavior and corrected consent and event ordering. Only GlitchRealm property <code>properties/571813493</code>, web stream <code>16640455434</code>, and Measurement ID <code>G-736NXB5SK6</code> were used for implementation and final verification. The Privacy Policy, Cookie Policy and Admin Portal were not changed.</p>
+    <p>The public site sends directly to Google Analytics after consent. The build no longer adds a separate GTM bootstrap or initializes the duplicate Firebase Analytics sender on main-site pages. No analytics collector, event database, or separate backend was added. Implementation commit <code>d2ea52e</code> identifies the locally reviewed consent integration. No new production or preview deployment was run during that review.</p>
+  </section>
+
+  <section id="security">
+    <h2>Security</h2>
+
+    <article class="finding" id="sec-009">
+      <h3><span class="finding-id p0">P0 · SEC-009</span> Analytics had to wait for explicit consent</h3>
+      <p class="meta">Fixed and verified offline; production enablement remains pending.</p>
+      <p><strong>Evidence and impact:</strong> The previous version treated Analytics as essential and could mark old records as granted without a separate choice. Starting the new tag on that basis could collect before explicit opt-in.</p>
+      <p><strong>Owner decision (2026-12-29):</strong> Do not enable the new integration or trigger deployment before the owner confirms the Legal Center updates, the production-only Netlify build variable, and approval to release.</p>
+      <p><strong>Remediation (2026-12-29 UTC):</strong> Added an optional Analytics choice separate from advertising and essential cookies. Legacy preferences do not grant Analytics consent. The Google tag does not load before a saved opt-in. Manage Consent can revoke permission; future events stop, including across tabs. Google Signals and Analytics ad personalization are disabled for this sender.</p>
+      <p><strong>Fix and verification:</strong> Offline tests and intercepted Chromium verified legacy preferences, advertising-only approval, Analytics opt-in, withdrawal and regrant. Granting consent again did not duplicate the Google tag configuration or re-emit a page view. Withdrawal does not erase previously collected data. Actual Google delivery was not tested live.</p>
+      <p><strong>Sources:</strong> <a href="../../js/cookie-consent.js">cookie-consent.js:26, 40, 57</a>, <a href="../../js/analytics.js">analytics.js:212</a>, <a href="../../AGENTS.md">AGENTS.md:9</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-010">
+      <h3><span class="finding-id p1">P1 · SEC-010</span> OAuth access must be scoped explicitly to GlitchRealm</h3>
+      <p class="meta">Completed and API-verified; the user credential itself is broader than the project scope.</p>
+      <p><strong>Evidence and impact:</strong> The official Google Analytics MCP 1.1.1 starts in Codex with supported writes enabled. GA4 did not recognize the initial service-account identity. User-based OAuth can see properties beyond GlitchRealm; the Analytics OAuth scopes do not themselves isolate a property.</p>
+      <p><strong>Fix and verification:</strong> Use the verified property, stream and child resources explicitly on every Analytics operation. Verify via property details and property-specific metadata, not global account/property enumeration. Verify the Admin API and Data API with read-only calls scoped to this property.</p>
+      <p><strong>Remediation:</strong> Authorized property-scoped operator verification; credentials remain outside source control. Production reporting must use separately scoped credentials, not local OAuth.</p>
+      <p><strong>Sources:</strong> <a href="../../AGENTS.md">AGENTS.md:5–8</a>, <a href="../guides/analytics-implementation.md#scope-and-implementation-status">analytics-implementation.md:3</a>, <a href="https://developers.google.com/analytics/devguides/MCP">Google Analytics MCP documentation</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-011">
+      <h3><span class="finding-id p1">P1 · SEC-011</span> Keep internal traffic out of production reports</h3>
+      <p class="meta">Rules and Active filter are owner-confirmed; no independent API readback or live effectiveness check.</p>
+      <p><strong>Evidence and impact:</strong> The owner configured one exact-match IPv4 condition and one exact-match IPv6 condition in GlitchRealm Internal Traffic, assigning <code>traffic_type=internal</code>. The owner confirmed the Internal Traffic exclusion filter is Active. No address values, prefixes or other personal identifiers appear in this record.</p>
+      <p><strong>Fix and verification:</strong> The installed MCP and available Analytics Admin API client do not expose the rule values or filter state. An empty Data API filter result is not evidence that the exclusion works. After authorized rollout, use passive review of ordinary traffic and existing authorized GA4 access; do not generate production traffic.</p>
+      <p><strong>Remediation:</strong> Documented the rules as owner-confirmed and recorded the exact-match maintenance process. Replace only the changed address if it rotates. Exclusions apply to matching incoming Analytics events, not to previous data or ordinary Netlify traffic. The IP rules do not cover cloud-hosted testers or bots using other addresses.</p>
+      <p><strong>Sources:</strong> <a href="../guides/analytics-implementation.md#ga4-operator-runbook-internal-traffic-first">analytics-implementation.md:19</a>, <a href="https://support.google.com/analytics/answer/10104470">GA4 internal traffic filtering</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-012">
+      <h3><span class="finding-id p1">P1 · SEC-012</span> Automatic capture and payloads must not include private data</h3>
+      <p class="meta">Required stream settings verified through Admin API; custom payload protections verified offline.</p>
+      <p><strong>Evidence and impact:</strong> Automatically collected form, search and link information could include private values. Query strings and referrer paths can carry sensitive data. Giveaway entry fields and verification codes are operational data, not analytics fields.</p>
+      <p><strong>Fix and verification:</strong> Verified disabled: automatic form interactions, site search, outbound clicks, file downloads and page changes based on browser history. Enhanced Measurement, scrolls and video engagement remain enabled; ordinary initial page views continue. Email redaction is on; query-parameter redaction is off. Do not treat provider redaction as the primary protection.</p>
+      <p><strong>Remediation:</strong> Pass the canonical page URL without its query or fragment and only the referrer origin. Use event and parameter allowlists and bounded categories. Omit raw search terms, full external URLs, identity data, verification codes, private giveaway data and raw errors. Intercepted browser payloads and unit tests verified the omissions using fixtures.</p>
+      <p><strong>Sources:</strong> <a href="../../js/analytics.js">analytics.js:92, 113, 189</a>, <a href="../../js/giveaway-form.js">giveaway-form.js:131, 172</a>, <a href="../../scripts/checks/test-analytics.mjs">test-analytics.mjs:1</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-013">
+      <h3><span class="finding-id p1">P1 · SEC-013</span> Prevent analytics from running on preview and tester traffic</h3>
+      <p class="meta">Source and offline checks passed; production-only Netlify configuration still awaiting owner confirmation.</p>
+      <p><strong>Evidence and impact:</strong> Historical property reports included preview traffic. Host filtering after collection cannot prevent new contamination, and the owner’s internal IPs cannot represent every test browser or agent.</p>
+      <p><strong>Fix and verification:</strong> Require the exact HTTPS production origin and eligible canonical pages at runtime. Keep the checked-in release gate off until approval; it prevents a build from enabling Analytics even if the Netlify variable is already set. The build suppresses the bootstrap in non-production Netlify contexts and Preview Servers, even if their flag is true. Confirm the production setting is build-scoped and never set it globally.</p>
+      <p><strong>Remediation:</strong> Added browser opt-out via <code>gr_analytics_opt_out</code>, an explicit pre-document automation opt-out, and suppression of known WebDriver sessions. Main-site auth/admin routes, preview and non-approved hosts do not initialize this sender. Historical reports may filter by exact production hostname without deleting data.</p>
+      <p><strong>Sources:</strong> <a href="../../scripts/build/build.mjs">build.mjs:234</a>, <a href="../../js/analytics.js">analytics.js:6–40</a>, <a href="../guides/analytics-implementation.md#release-and-rollback">analytics-implementation.md:37</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-014">
+      <h3><span class="finding-id p1">P1 · SEC-014</span> Keep game and giveaway events accurate</h3>
+      <p class="meta">Implemented and verified offline for the covered lifecycle and giveaway scenarios; live event receipt is unverified.</p>
+      <p><strong>Evidence and impact:</strong> Automatic player opens are not deliberate launches; an iframe load is not gameplay. A reload, repeated page departure, withheld consent, snapshot replay or duplicate giveaway entry could inflate counts or expose activity outside the consent window.</p>
+      <p><strong>Fix and verification:</strong> Exercise opens, deliberate launch and reload, back/forward cache, duplicate departures and consent changes with all browser requests intercepted. Verify rejected codes and duplicate giveaway entries never emit a new confirmation.</p>
+      <p><strong>Remediation:</strong> Main-site tracking includes <code>game_view</code>, <code>game_launch</code>, <code>game_player_open</code>, <code>game_player_exit</code>, <code>game_fullscreen</code>, <code>game_external_visit</code>, <code>game_load_error</code>, <code>game_share</code>, <code>game_search</code>, <code>game_category_select</code> and <code>game_featured_click</code>. Tracked giveaway transitions are <code>giveaway_view</code>, <code>giveaway_entry_start</code>, <code>giveaway_verification_requested</code>, <code>giveaway_entry_confirmed</code> and <code>giveaway_share</code>. Confirmation requires a newly persisted entry. The giveaway bootstrap now waits for the canonical URL. Player exit duration excludes browser cache suspension, drops frames opened without consent, and drops frames interrupted by withdrawal.</p>
+      <p><strong>Sources:</strong> <a href="../../js/game-player.js">game-player.js:158, 427, 478</a>, <a href="../../js/giveaways.js">giveaways.js:167, 219</a>, <a href="../../js/giveaway-form.js">giveaway-form.js:85, 131, 172</a>, <a href="../../scripts/build/build.mjs">build.mjs:234</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-015">
+      <h3><span class="finding-id p1">P1 · SEC-015</span> Align the Legal Center with optional main-site analytics</h3>
+      <p class="meta">Pending owner confirmation; no policy edits were made.</p>
+      <p><strong>Evidence and impact:</strong> The current Cookie Policy calls Analytics essential, while this implementation makes it optional. The Privacy Policy’s blanket two-year Analytics claim does not describe this property’s verified two-month event-data retention. These are separate from cookie lifetime and aggregate-report retention.</p>
+      <p><strong>Fix and verification:</strong> The Legal Center owner must confirm notices describe Google Analytics, consent and withdrawal, collection purposes and event categories, retention, and the separation of giveaway operations from analytics. Preserve accurate disclosures for other hosts and services.</p>
+      <p><strong>Remediation:</strong> Recorded the exact Legal Center handoff and release hold in the persistent specification. Kept consent and privacy safeguards in the main-site code; did not change property retention or the independently managed policies.</p>
+      <p><strong>Sources:</strong> <a href="../../sites/legal/documents/cookie-policy.html">cookie-policy.html:206</a>, <a href="../../sites/legal/documents/privacy-policy.html">privacy-policy.html:745, 768</a>, <a href="../guides/analytics-implementation.md#legal-center-ai-and-maintenance">analytics-implementation.md:124</a>.</p>
+    </article>
+
+    <article class="finding" id="sec-016">
+      <h3><span class="finding-id">P2 · SEC-016</span> Defer key events and distinguish definitions from collected data</h3>
+      <p class="meta">Definitions verified; both proposed key events deferred.</p>
+      <p><strong>Evidence and impact:</strong> Eight event-scoped dimensions are registered: <code>game_id</code>, <code>game_category</code>, <code>game_hosting_type</code>, <code>game_player_type</code>, <code>launch_source</code>, <code>giveaway_id</code>, <code>error_type</code> and <code>content_type</code>. The owner-created Player Open Duration metric is event-scoped, with parameter <code>player_duration_seconds</code> and unit Seconds. The Data API lists the sum, average and count forms, but metadata does not prove live receipt.</p>
+      <p><strong>Fix and verification:</strong> Keep the built-in <code>purchase</code> unchanged. Defer <code>game_play_qualified</code> until a trusted gameplay signal exists. Defer marking <code>giveaway_entry_confirmed</code> as a key event until its existing event hook is validated after release and activation is approved.</p>
+      <p><strong>Remediation:</strong> Verified custom definitions and confirmed that <code>purchase</code> remains the only configured key event. No custom metric was created through MCP; the owner created it in GA4. No speculative gameplay events, conversion writes or live Analytics test events were sent.</p>
+      <p><strong>Sources:</strong> <a href="../guides/analytics-implementation.md#definitions-and-consent">analytics-implementation.md:82–99</a>, <a href="../../js/analytics.js">analytics.js:66–84</a>, <a href="../../js/giveaway-form.js">giveaway-form.js:172</a>.</p>
+    </article>
+  </section>
+
+  <section id="performance">
+    <h2>Performance</h2>
+    <p><strong>Mobile lab baseline:</strong> No new Lighthouse or production performance baseline was taken for this change. These are the eligible routes used to review the Analytics integration; the fields below are retained without carrying over numbers from the earlier audit.</p>
+    <div class="table-wrap" id="mobile-baseline" tabindex="0" role="region" aria-label="Mobile Lighthouse results">
+      <table aria-label="Local mobile Lighthouse baseline">
+        <thead><tr><th scope="col">Route</th><th scope="col" class="number">Score / 100</th><th scope="col" class="number">LCP</th><th scope="col" class="number">CLS</th><th scope="col" class="number">TBT</th><th scope="col" class="number">Transfer</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>/</code></th><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td></tr>
+          <tr><th scope="row"><code>/games</code></th><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td></tr>
+          <tr><th scope="row"><code>/game/xfps/</code></th><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Cost protection was verified from the architecture and offline request behavior, not from timed visitor runs or billed Netlify usage. No production timing, credit saving or traffic uplift is claimed.</p>
+    <h3 id="remediation-baseline">Local rerun after remediation</h3>
+    <p>29 Dec 2026 UTC. A local Node 22 production-context build and intercepted Chromium flows were run. They exercised behavioral controls rather than Lighthouse metrics; no requests from the browser test reached Google or the production site.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Remediation Lighthouse results">
+      <table>
+        <thead><tr><th scope="col">Route</th><th scope="col" class="number">Score / 100</th><th scope="col" class="number">LCP</th><th scope="col" class="number">CLS</th><th scope="col" class="number">TBT</th><th scope="col" class="number">Transfer</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>/</code></th><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td></tr>
+          <tr><th scope="row"><code>/games</code></th><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td></tr>
+          <tr><th scope="row"><code>/game/xfps/</code></th><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td><td class="number">Not measured</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Sample sizes below are from the locally built Preview Server artifact at the reviewed revision, where the Analytics bootstrap was intentionally omitted. Values are file bytes and estimated Brotli bytes (Node zlib, quality 5), rounded to 0.1 KiB. They are not browser transfer, production measurements or before/after comparisons.</p>
+    <div class="table-wrap">
+      <table aria-label="Local artifact sizes">
+        <thead><tr><th scope="col">Artifact</th><th scope="col" class="number">Raw</th><th scope="col" class="number">Brotli estimate</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Home HTML</th><td class="number">67.8 KiB</td><td class="number">17.2 KiB</td></tr>
+          <tr><th scope="row">Games HTML</th><td class="number">241.5 KiB</td><td class="number">44.5 KiB</td></tr>
+          <tr><th scope="row">XFPS detail HTML</th><td class="number">82.4 KiB</td><td class="number">21.3 KiB</td></tr>
+          <tr><th scope="row">Analytics script</th><td class="number">5.8 KiB</td><td class="number">2.4 KiB</td></tr>
+          <tr><th scope="row">Cookie consent script</th><td class="number">9.0 KiB</td><td class="number">2.7 KiB</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <article class="finding" id="perf-006">
+      <h3><span class="finding-id p1">P1 · PERF-006</span> Use one Google tag and reuse standard GA4 signals</h3>
+      <p class="meta">Verified in local builds; actual production delivery unverified.</p>
+      <p>The separate GTM bootstrap and Firebase Analytics initializers could overlap measurement when combined with the new sender. Use the verified Measurement ID explicitly and rely on GA4 for ordinary page views, engagement, acquisition and device attributes rather than emitting duplicate standard events.</p>
+      <p><strong>Remediation:</strong> The eligible public build now inserts one deferred bootstrap. It queues one Google tag configuration on explicit consent. Existing editorial article and review page views use GA4; featured content or promotional interactions use <code>select_content</code>. Editorial sharing and confirmed newsletter subscriptions remain deferred pending supported product signals.</p>
+      <p><strong>Sources:</strong> <a href="../../scripts/build/build.mjs">build.mjs:234</a>, <a href="../../js/analytics.js">analytics.js:142, 212</a>, <a href="../guides/analytics-implementation.md#giveaways-and-content-events">analytics-implementation.md:64</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-007">
+      <h3><span class="finding-id p1">P1 · PERF-007</span> Measure player-open time without heartbeat requests</h3>
+      <p class="meta">Verified in the intercepted player lifecycle; live duration reporting remains pending.</p>
+      <p>Player-open time and verified gameplay are different measurements. Continuous pings would spend resources without establishing real play. A duration report should summarize only eligible, recorded exits.</p>
+      <p><strong>Remediation:</strong> Use a monotonic clock, send once at exit, and suppress records for intervals without continuous consent. Filter duration reports to <code>game_player_exit</code>; the Data API metric is in seconds. No per-frame or timer-driven analytics requests were added.</p>
+      <p><strong>Sources:</strong> <a href="../../js/game-player.js">game-player.js:158, 478</a>, <a href="../guides/analytics-implementation.md#definitions-and-consent">analytics-implementation.md:82</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-008">
+      <h3><span class="finding-id">P2 · PERF-008</span> Avoid analytics traffic from tests and preview builds</h3>
+      <p class="meta">Build exclusions and browser gates verified offline.</p>
+      <p>Preview and test events can distort attribution. Internal traffic filters exclude data from GA4 reports, not site visits or infrastructure billing.</p>
+      <p><strong>Remediation:</strong> Tested production-like HTML with an intercepted browser and no production requests. Both Deploy Preview and Preview Server builds omitted the bootstrap with the feature flag deliberately set. For later verification, use Analytics API reports based on naturally occurring activity, not repeated browsing or production load tests.</p>
+      <p><strong>Sources:</strong> <a href="../../scripts/build/build.mjs">build.mjs:234</a>, <a href="../../scripts/checks/test-analytics.mjs">test-analytics.mjs:1</a>, <a href="../guides/analytics-implementation.md#validation-before-activation">analytics-implementation.md:102</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-009">
+      <h3><span class="finding-id">P2 · PERF-009</span> Keep collection and reporting infrastructure bounded</h3>
+      <p class="meta">Collection architecture implemented; cost and usage improvements are not measured.</p>
+      <p>Tracking events must not add Netlify Functions, Firebase/Neon/Netlify Database writes, a custom event store, polling, a custom collection server or retry loops. Analytics failures must not block site interactions.</p>
+      <p><strong>Remediation:</strong> The browser uses standard Google collection after consent, with bounded local state, explicit event allowlists and transition-based dispatch. There is no per-event GlitchRealm compute or persistence. Keep any future reporting aggregation separate from collection.</p>
+      <p><strong>Sources:</strong> <a href="../../js/analytics.js">analytics.js:92, 212</a>, <a href="../guides/analytics-implementation.md#validation-before-activation">analytics-implementation.md:100–106</a>.</p>
+    </article>
+
+    <article class="finding" id="perf-010">
+      <h3><span class="finding-id">P2 · PERF-010</span> Scope future Admin Portal reporting to read-only GA4</h3>
+      <p class="meta">Specification completed; Admin Portal implementation deferred and unchanged.</p>
+      <p>Future reports should distinguish acquisition, plays, player-open duration, confirmed giveaways and data freshness without creating a second data collection service. GA4 Realtime and Core reporting have different compatibility and quota limits.</p>
+      <p><strong>Remediation:</strong> The handoff specifies separate server-side, least-privilege GA4 credentials; exact hostname filtering; caching by report and normalized dates; in-flight deduplication; rate-limited manual refresh, bounded retries and last-good results; and filtered CSV/JSON exports. Local OAuth credentials, raw IP rules and property administration must not be exposed in the portal.</p>
+      <p><strong>Sources:</strong> <a href="../guides/analytics-implementation.md#admin-portal-ai-future-reporting-contract">analytics-implementation.md:108–122</a>.</p>
+    </article>
+  </section>
+
+  <section id="verification">
+    <h2>Verification</h2>
+    <div class="table-wrap">
+      <table aria-label="Verification results">
+        <thead><tr><th scope="col">Check</th><th scope="col">Result and limits</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Isolated static build</th><td>Passed on Node 22.24.0 with a local production-context build. Separate Deploy Preview and Preview Server builds omitted the GA4 bootstrap with the flag forced on. None of these builds was deployed.</td></tr>
+          <tr><th scope="row">Static checks</th><td>Asset links, SEO, static content, content depth, crawler files, ad placement, public-output privacy and the Netlify function-runtime check passed.</td></tr>
+          <tr><th scope="row">Community fixture</th><td>No standalone community fixture suite was rerun for this change; current input snapshots were consumed by the normal build. Intercepted browser fixtures covered game and giveaway analytics.</td></tr>
+          <tr><th scope="row">Lighthouse and syntax</th><td>The build verified inline script syntax. Five Node analytics tests and intercepted Chromium flows passed. No new Lighthouse run, field timing or production benchmark.</td></tr>
+          <tr><th scope="row">Dependency advisories</th><td>No new repository dependency or lockfile change. A fresh dependency advisory scan was not part of GA4 validation.</td></tr>
+          <tr><th scope="row">Lint</th><td><code>git diff --check</code> passed; no separate repository-wide lint result is claimed for this change.</td></tr>
+          <tr><th scope="row">Credentials</th><td>Operator credentials remain outside the repository. Staged files were checked for the privately supplied IPs and credential-file markers; this was not a full Git history or environment secret audit.</td></tr>
+          <tr><th scope="row">Emulators and production</th><td>No emulator rollout, production website visits, synthetic live events, new production deployment or production validation was performed. The Active traffic filter and Netlify enablement were not changed.</td></tr>
+          <tr id="local-follow-up"><th scope="row">Local remediation</th><td>29 Dec 2026 UTC: intercepted Chromium verified no pre-consent or duplicate bootstrap, consent withdrawal/regrant, preview/automation and tester exclusions, single player exits across reload and back/forward navigation, and no duration if consent did not cover the frame. Failed and duplicate giveaway verifications did not count as confirmations. Fixture PII was absent from analytics payloads. Local commit <code>d2ea52e</code> passed a merge check against remote main without pushing.</td></tr>
+          <tr><th scope="row">Analytics Admin API</th><td>Read property and stream configuration on GlitchRealm only. Confirmed the five disabled Enhanced Measurement options, eight event-scoped dimensions, Player Open Duration in seconds and that <code>purchase</code> is the sole key event. Property event-data retention is two months; no change was made to retention.</td></tr>
+          <tr><th scope="row">Analytics Data API and MCP</th><td>Property-scoped metadata exposes the eight dimensions and Player Open Duration sum/average/count. Prior read-only reporting identified historical preview traffic; it is not evidence of the new integration collecting events. The official MCP does not provide all Admin settings operations.</td></tr>
+          <tr><th scope="row">Internal traffic</th><td>Both exact-address rules and the Active exclusion filter were confirmed by the owner. The available APIs could not independently read back the match values or state. No effective filtering of live traffic is claimed.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="remediation">
+    <h2>Remediation plan</h2>
+    <ol class="remediation-list">
+      <li><strong>Before the next publish — data and release owners:</strong> Follow the <a href="../guides/analytics-implementation.md#release-and-rollback">rollout checklist</a>. Confirm optional Analytics, withdrawal and retention disclosures in the Legal Center. In the GlitchRealm Netlify project, confirm <code>GLITCHREALM_GA4_ENABLED=true</code> under Project configuration → Environment variables, scoped to Builds and Production only. Obtain explicit release approval before switching on the checked-in gate or manually triggering a deployment.</li>
+      <li><strong>Staging — app and backend owners:</strong> Keep preview collection disabled. Verify generated artifacts and use mocked or intercepted browser checks. After an approved production rollout, observe naturally occurring traffic through the property-scoped Data API and verify receipt, duration and hostname boundaries without artificial visits. Verify internal-filter effectiveness using authorized passive evidence; defer activating either proposed key event until its respective signal is reliable and approved.</li>
+      <li><strong>Performance follow-through — hosting and frontend owners:</strong> Monitor Google API quotas and infrastructure usage without production crawling. For the separate Admin Portal project, implement only the approved, cached read-only reporting design after authorization; use separate credentials and no new collector. Record live results in a follow-up rather than editing this snapshot.</li>
+    </ol>
+  </section>
+
+  <footer class="meta"><a href="README.md">Change Records register</a> · Findings are a dated snapshot. Reuse their IDs in follow-up reports.</footer>
+  </main>
+</div>
+</body>
+</html>

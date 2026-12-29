@@ -32,6 +32,7 @@ import { transform as lightningTransform } from 'lightningcss';
 import { minify as minifyHtml } from 'html-minifier-terser';
 import { bakeContent, finalizePrettyLinks } from './build-content.mjs';
 import { GOOGLE_CONSENT_DEFAULT, ORIGIN } from '../lib/site.mjs';
+import analyticsRelease from '../../config/analytics-release.json' with { type: 'json' };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -232,8 +233,10 @@ function stripStaleHints(html) {
 }
 
 function installAnalytics(html, file) {
-  // Enable only after the stream's privacy settings pass the rollout checks.
-  if (process.env.GLITCHREALM_GA4_ENABLED !== 'true' ||
+  // An existing Netlify variable must not activate collection when code is
+  // merged for review. Change the checked-in approval only after sign-off.
+  if (analyticsRelease.approved !== true ||
+      process.env.GLITCHREALM_GA4_ENABLED !== 'true' ||
       process.env.NETLIFY_PREVIEW_SERVER === 'true' ||
       (process.env.CONTEXT && process.env.CONTEXT !== 'production')) return html;
   const giveawayTemplate = path.relative(DIST, file).split(path.sep).join('/') ===
