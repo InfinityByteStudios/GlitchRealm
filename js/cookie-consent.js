@@ -9,6 +9,7 @@
  * Exposes:
  *   window.openConsentManager()  — open the full preferences modal
  *   window.getCookieConsent()    — returns stored consent object or null
+ *   window.getEffectiveCookieConsent() — includes applicable defaults and GPC
  */
 (function () {
   'use strict';
@@ -21,6 +22,18 @@
   var STORAGE_KEY = 'gr_cookie_consent';
   var optionalAnalytics = location.origin === 'https://glitchrealm.ca';
   var CONSENT_VERSION = optionalAnalytics ? 2 : 1;
+  // This script marker is only emitted in approved production GA4 builds.
+  var regionalModel = optionalAnalytics && Boolean(document.querySelector('script[data-analytics-page]'));
+  var navigation = regionalModel ? window.performance?.getEntriesByType?.('navigation')?.[0] : null;
+  var timing = navigation?.serverTiming || [];
+  var regionalDefault = Boolean(navigation?.transferSize > 0 && !navigation.workerStart &&
+    navigation.deliveryType !== 'cache' && (!navigation.responseStatus || navigation.responseStatus === 200) &&
+    timing.filter(function (entry) { return entry.name === 'gr-analytics-optout'; }).length === 1);
+
+  function gpcEnabled() {
+    return optionalAnalytics && (navigator.globalPrivacyControl === true ||
+      timing.some(function (entry) { return entry.name === 'gr-gpc'; }));
+  }
 
   /* ── helpers ───────────────────────────────────────────── */
   function getConsent() {
@@ -37,6 +50,19 @@
     } catch (e) { return null; }
   }
 
+  function getEffectiveConsent() {
+    if (gpcEnabled()) return { analytics: false, advertising: false, source: 'gpc' };
+    var choice = getConsent();
+    if (choice?.version === CONSENT_VERSION) {
+      return { analytics: choice.analytics, advertising: choice.advertising === true, source: 'selection' };
+    }
+    return {
+      analytics: regionalDefault,
+      advertising: choice?.advertising === true,
+      source: regionalDefault ? 'regional-default' : 'opt-in-required'
+    };
+  }
+
   function saveConsent(advertising, analytics) {
     var obj = {
       version: CONSENT_VERSION,
@@ -47,7 +73,7 @@
     };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch (e) { /* quota */ }
     try { window.dispatchEvent(new CustomEvent('gr:consentchange', { detail: obj })); } catch (e) { /* ignore */ }
-    if (!googleCmpActive()) updateGoogleConsent(obj.advertising);
+    if (!optionalAnalytics && !googleCmpActive()) updateGoogleConsent(obj.advertising);
     return obj;
   }
 
@@ -72,6 +98,15 @@
 
   /* ── expose global helpers ─────────────────────────────── */
   window.getCookieConsent = getConsent;
+  window.getEffectiveCookieConsent = getEffectiveConsent;
+
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted || !regionalDefault) return;
+    // A restored page cannot establish the visitor's current region.
+    regionalDefault = false;
+    updateBannerNotice();
+    window.dispatchEvent(new CustomEvent('gr:consentchange'));
+  });
 
   /* ── inject styles ─────────────────────────────────────── */
   var style = document.createElement('style');
@@ -87,6 +122,7 @@
     '}',
     '#gr-cookie-bar.visible{transform:translateY(0);opacity:1;visibility:visible;}',
     '#gr-cookie-bar a{color:#00fff9;text-decoration:underline;}',
+    '#gr-cookie-bar :focus-visible,#gr-consent-modal button:focus-visible{outline:2px solid #fff;outline-offset:3px;}',
     '#gr-cookie-bar button{',
       'border:none;border-radius:6px;padding:8px 18px;cursor:pointer;font-family:inherit;font-weight:600;font-size:.9rem;transition:background .2s,box-shadow .2s;',
     '}',
@@ -157,9 +193,10 @@
          appearing late hurt Lighthouse Speed Index on mobile. */
       '#gr-cookie-bar{gap:6px 8px;padding:8px 10px;font-size:.8rem;line-height:1.3;text-align:center;}',
       '#gr-cookie-bar>span{flex:1 1 100%;}',
-      '#gr-cookie-bar button{flex:1 1 0;padding:6px 4px;font-size:.78rem;}',
+      '#gr-cookie-bar button{flex:1 1 0;padding:6px 4px;font-size:.82rem;min-height:40px;}',
       '.gr-cc-actions{flex-direction:column;}',
-    '}'
+    '}',
+    '@media (prefers-reduced-motion:reduce){#gr-cookie-bar,.gr-toggle .slider,.gr-toggle .slider::after{transition:none;}}'
   ].join('');
   document.head.appendChild(style);
 
@@ -167,18 +204,19 @@
   var wrapper = document.createElement('div');
   wrapper.innerHTML = [
     /* ---- bottom bar ---- */
-    '<div id="gr-cookie-bar">',
-      '<span>' + (optionalAnalytics
+    '<div id="gr-cookie-bar" role="region" aria-label="Cookie choices">',
+      '<span><span id="gr-cookie-notice">' + (optionalAnalytics
         ? 'Choose whether to allow optional analytics and advertising cookies.'
         : 'We use cookies to keep the site running and improve your experience.') +
-        ' <a href="https://legal.glitchrealm.ca/cookie-policy">Learn more</a></span>',
+        '</span> <a href="https://legal.glitchrealm.ca/' + (optionalAnalytics ? '' : 'cookie-policy') + '">' +
+        (optionalAnalytics ? 'Legal Center' : 'Learn more') + '</a></span>',
       '<button id="gr-cb-accept">Accept All</button>',
       '<button id="gr-cb-reject">' + (optionalAnalytics ? 'Reject optional' : 'Reject Ads') + '</button>',
-      '<button id="gr-cb-prefs">Preferences</button>',
+      '<button id="gr-cb-prefs">' + (optionalAnalytics ? 'Modify Preferences' : 'Preferences') + '</button>',
     '</div>',
 
     /* ---- modal overlay ---- */
-    '<div id="gr-consent-overlay" role="dialog" aria-label="Cookie preferences">',
+    '<div id="gr-consent-overlay" role="dialog" aria-modal="true" aria-label="Cookie preferences">',
       '<div id="gr-consent-modal">',
         '<h2>Cookie Preferences</h2>',
         '<p class="subtitle">Choose which cookies you allow. Essential cookies cannot be disabled.</p>',
@@ -206,7 +244,9 @@
         '<div class="gr-cc-row">',
           '<div>',
             '<div class="gr-cc-label">Advertising</div>',
-            '<div class="gr-cc-desc" id="gr-cc-advertising-help">Personalized ads that help fund GlitchRealm (e.g., Google AdSense).</div>',
+            '<div class="gr-cc-desc" id="gr-cc-advertising-help">' + (optionalAnalytics
+              ? 'Save a preference for future ads. GlitchRealm does not currently serve ads.'
+              : 'Personalized ads that help fund GlitchRealm (e.g., Google AdSense).') + '</div>',
           '</div>',
           '<label class="gr-toggle"><input type="checkbox" id="gr-cc-advertising" aria-label="Advertising" aria-describedby="gr-cc-advertising-help"><span class="slider"></span></label>',
         '</div>',
@@ -228,24 +268,52 @@
   var overlay      = document.getElementById('gr-consent-overlay');
   var chkAds       = document.getElementById('gr-cc-advertising');
   var chkAnalytics = document.getElementById('gr-cc-analytics');
+  var returnFocus;
+
+  function updateBannerNotice() {
+    if (!regionalModel) return;
+    var effective = getEffectiveConsent();
+    document.getElementById('gr-cookie-notice').textContent = effective.source === 'gpc'
+      ? 'Your browser’s privacy signal keeps optional analytics off.'
+      : effective.source === 'regional-default'
+        ? 'GlitchRealm uses optional analytics to improve games. You can turn it off anytime.'
+        : 'Allow optional analytics to help GlitchRealm improve games.';
+    document.getElementById('gr-cb-reject').hidden = effective.source === 'regional-default';
+    document.getElementById('gr-cb-accept').disabled = effective.source === 'gpc';
+  }
+  updateBannerNotice();
 
   /* ── actions ───────────────────────────────────────────── */
   function hideBar() { bar.classList.remove('visible'); }
   function showBar() { requestAnimationFrame(function () { bar.classList.add('visible'); }); }
   function openModal() {
-    var c = getConsent();
+    returnFocus = document.activeElement;
+    var c = optionalAnalytics ? getEffectiveConsent() : getConsent();
     chkAds.checked = c?.advertising === true;
-    chkAds.disabled = optionalAnalytics && googleCmpActive();
-    document.getElementById('gr-cc-advertising-help').textContent = chkAds.disabled
-      ? 'Manage personalized ads in the Google consent prompt.'
-      : 'Personalized ads that help fund GlitchRealm (e.g., Google AdSense).';
-    if (chkAnalytics) chkAnalytics.checked = c?.analytics === true;
+    chkAds.disabled = gpcEnabled();
+    if (chkAnalytics) {
+      document.getElementById('gr-cc-accept-all').disabled = chkAds.disabled;
+      chkAnalytics.checked = c?.analytics === true;
+      chkAnalytics.disabled = gpcEnabled();
+      document.getElementById('gr-cc-analytics-help').textContent = chkAnalytics.disabled
+        ? 'Your browser’s Global Privacy Control keeps analytics off.'
+        : 'Helps us understand game discovery, player use, and giveaways.';
+      document.getElementById('gr-cc-advertising-help').textContent = chkAds.disabled
+        ? 'Your browser’s Global Privacy Control keeps advertising off.'
+        : 'Save a preference for future ads. GlitchRealm does not currently serve ads.';
+    }
     overlay.classList.add('open');
+    document.getElementById('gr-cc-save').focus();
   }
-  function closeModal() { overlay.classList.remove('open'); }
+  function closeModal() {
+    if (!overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    if (returnFocus?.offsetWidth && (!bar.contains(returnFocus) || bar.classList.contains('visible'))) returnFocus.focus();
+    else document.querySelector('[onclick*="openConsentManager"]')?.focus();
+  }
 
   function accept(advertising, analytics) {
-    if (optionalAnalytics && googleCmpActive()) advertising = getConsent()?.advertising === true;
+    if (gpcEnabled()) advertising = analytics = false;
     saveConsent(advertising, analytics);
     hideBar();
     closeModal();
@@ -275,7 +343,19 @@
 
   /* Escape key closes modal */
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
+    if (!overlay.classList.contains('open')) return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key !== 'Tab') return;
+    var focusable = overlay.querySelectorAll('input:not(:disabled), button:not(:disabled)');
+    var first = focusable[0];
+    var last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   });
 
   /* ── expose global open function (footer "Manage Consent" link) ── */
@@ -290,6 +370,7 @@
      injects #googlefcPresent when it renders a message, so we step aside
      there and let Google collect the choice directly. */
   function googleCmpActive() {
+    if (optionalAnalytics) return false;
     if (document.getElementById('googlefcPresent')) return true;
     return !!(window.googlefc && typeof window.googlefc.getConsentData === 'function');
   }
@@ -308,8 +389,12 @@
 
   /* ── boot: show bar if no consent stored ──────────────── */
   var storedConsent = getConsent();
-  if (storedConsent && !googleCmpActive()) {
+  if (storedConsent && !optionalAnalytics && !googleCmpActive()) {
     updateGoogleConsent(!!storedConsent.advertising);
+  }
+  if (optionalAnalytics) {
+    if (storedConsent?.version !== CONSENT_VERSION) showBar();
+    return;
   }
   if (watchForGoogleCmp() || storedConsent?.version === CONSENT_VERSION) {
     /* Google's CMP owns this visitor's choice; nothing to do. */

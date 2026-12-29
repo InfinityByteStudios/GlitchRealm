@@ -19,6 +19,7 @@
  */
 
 import type { Context } from "@netlify/edge-functions";
+import { withRegionalConsent } from "../edge-lib/consent-region.mjs";
 
 import {
   buildGameCard,
@@ -368,7 +369,7 @@ export default async (request: Request, context: Context) => {
   if (!isHtmlResponse(response)) return response;
 
   const catalog = await catalogPromise;
-  if (!catalog) return response;
+  if (!catalog) return withRegionalConsent(request, context, response);
   const baked = await response.text();
   let html = baked;
   try {
@@ -380,5 +381,5 @@ export default async (request: Request, context: Context) => {
   const changed = html !== baked;
   const headers = rewrittenHeaders(response, changed);
   headers.set("x-glitchrealm-render", changed ? "static+live" : "static");
-  return new Response(html, { status: 200, headers });
+  return withRegionalConsent(request, context, new Response(html, { status: 200, headers }));
 };

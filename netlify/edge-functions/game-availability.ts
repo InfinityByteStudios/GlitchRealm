@@ -17,6 +17,7 @@
  */
 
 import type { Context } from "@netlify/edge-functions";
+import { withRegionalConsent } from "../edge-lib/consent-region.mjs";
 
 import { isPublished } from "../../scripts/lib/game-catalog.mjs";
 import { FEATURED_GAME_IDS } from "../../scripts/lib/game-cards.mjs";
@@ -174,7 +175,7 @@ export default async (request: Request, context: Context) => {
   const headers = new Headers(response.headers);
   headers.set("cache-control", "no-store");
   headers.set("netlify-cdn-cache-control", "no-store");
-  return new Response(response.body, { status: response.status, headers });
+  return withRegionalConsent(request, context, new Response(response.body, { status: response.status, headers }));
 };
 
 function temporarilyUnavailable() {

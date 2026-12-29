@@ -34,6 +34,13 @@
   let consentEpoch = 0;
 
   function hasConsent() {
+    // The preference UI and sender share the same regional defaults and GPC
+    // decision. Missing UI support never bypasses explicit opt-in or GPC.
+    if (typeof window.getEffectiveCookieConsent === 'function') {
+      return window.getEffectiveCookieConsent().analytics === true;
+    }
+    if (navigator.globalPrivacyControl === true || window.performance?.getEntriesByType?.('navigation')?.[0]
+      ?.serverTiming?.some((entry) => entry.name === 'gr-gpc')) return false;
     try {
       const choice = JSON.parse(localStorage.getItem(consentKey));
       return choice?.version === 2 && choice.analytics === true;
@@ -234,7 +241,10 @@
   }
 
   document.addEventListener('click', recordSelection, { capture: true });
-  document.addEventListener('DOMContentLoaded', recordGameView, { once: true });
+  document.addEventListener('DOMContentLoaded', () => {
+    syncConsent();
+    recordGameView();
+  }, { once: true });
   window.addEventListener('gr:consentchange', syncConsent);
   window.addEventListener('pageshow', syncConsent);
   window.addEventListener('storage', (event) => {

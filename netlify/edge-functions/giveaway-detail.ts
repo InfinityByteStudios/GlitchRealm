@@ -1,4 +1,5 @@
 import type { Context } from '@netlify/edge-functions';
+import { withRegionalConsent } from '../edge-lib/consent-region.mjs';
 import { PUBLIC_STATUSES, SITE, giveawayUrl, httpsUrl, validSlug } from '../../js/giveaway-model.mjs';
 import { fetchStaticHtml, isHtmlResponse, rewrittenHeaders } from '../edge-lib/static-html.ts';
 
@@ -39,7 +40,9 @@ export default async (request: Request, context: Context) => {
   const url = new URL(request.url);
   const { pathname } = url;
 
-  if (pathname === '/giveaways/' || pathname === '/giveaways') return context.next();
+  if (pathname === '/giveaways/' || pathname === '/giveaways') {
+    return withRegionalConsent(request, context, await context.next());
+  }
   const slug = pathname.match(/^\/giveaways\/([^/]+)\/?$/)?.[1];
   if (!validSlug(slug)) return new Response('Giveaway not found.', { status: 404 });
   if (pathname.endsWith('/')) return Response.redirect(new URL(pathname.slice(0, -1) + url.search, url), 301);
@@ -67,5 +70,5 @@ export default async (request: Request, context: Context) => {
 
   const html = await page.text();
   if (!found || !fields) return new Response(html, { status, headers });
-  return new Response(withGiveawayMetadata(html, slug, fields), { status, headers });
+  return withRegionalConsent(request, context, new Response(withGiveawayMetadata(html, slug, fields), { status, headers }));
 };
