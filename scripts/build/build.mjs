@@ -231,23 +231,28 @@ function stripStaleHints(html) {
   return html;
 }
 
-const GTM_CONTAINER_URL = 'https://www.googletagmanager.com/gtm.js?id=GTM-NC6B2SVS';
+function installAnalytics(html, file) {
+  // Enable only after the stream's privacy settings pass the rollout checks.
+  if (process.env.GLITCHREALM_GA4_ENABLED !== 'true' ||
+      process.env.NETLIFY_PREVIEW_SERVER === 'true' ||
+      (process.env.CONTEXT && process.env.CONTEXT !== 'production')) return html;
+  const giveawayTemplate = path.relative(DIST, file).split(path.sep).join('/') ===
+    'sites/main/pages/giveaways/giveaway.html';
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/i)?.[1];
+  if (!canonical?.startsWith(`${ORIGIN}/`)) return html;
+  const pathname = new URL(canonical).pathname;
+  const game = /^\/game\/[a-z0-9-]+\/$/.test(pathname);
+  if (!giveawayTemplate && !game && (
+    pathname === '/game-detail.html' ||
+    /<meta[^>]+name=["']robots["'][^>]*noindex/i.test(html)
+  )) return html;
 
-function installGoogleTagManager(html) {
-  // Only tag public content on the main domain, using baked page metadata.
-  if (!html.includes(`<link rel="canonical" href="${ORIGIN}/`) ||
-      /<meta[^>]+name=["']robots["'][^>]*noindex/i.test(html)) return html;
-
-  // Put the existing consent defaults ahead of the async loader. Keep just
-  // one default so later scripts cannot reset consent after GTM starts.
+  // Keep one consent default ahead of the GA4 loader, not a separate GTM
+  // container that could also configure this destination and send page views.
   return html.replace(/<script data-google-consent>[\s\S]*?<\/script>\s*/g, '')
     .replace(/<head\b[^>]*>/i, (head) => `${head}
-  ${GOOGLE_CONSENT_DEFAULT}
-  <script>
-    gtag('js', new Date());
-    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-  </script>
-  <script async src="${GTM_CONTAINER_URL}"></script>`);
+  ${GOOGLE_CONSENT_DEFAULT.replace("analytics_storage: 'granted'", "analytics_storage: 'denied'")}
+  <script defer src="/js/analytics.js" data-analytics-page="${giveawayTemplate ? 'giveaway' : pathname}"></script>`);
 }
 
 // ---------------------------------------------------------------------------
@@ -517,7 +522,7 @@ async function main() {
   const scriptErrors = [];
   for (const file of htmlFiles) {
     const inlined = inlinePartials(file, header, footer);
-    const html = installGoogleTagManager(inlined ?? readText(file));
+    const html = installAnalytics(inlined ?? readText(file), file);
     const cleaned = stripStaleHints(dedupeTags(html, file));
     writeText(file, addVersion(cleaned, buildId));
     scriptErrors.push(...(await validateInlineScripts(file, html)));

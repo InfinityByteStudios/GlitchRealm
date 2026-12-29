@@ -57,19 +57,6 @@
     
     <!-- Unified Firebase core (loads app+auth+firestore once, sets local persistence) -->
     <script type="module" src="js/firebase-core.js"></script>
-    <!-- Lazy-load Analytics only when browser is idle -->
-    <script type="module">
-        const loadAnalytics = () => {
-            import('https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js').then(({ getAnalytics }) => {
-                if (window.firebaseApp) getAnalytics(window.firebaseApp);
-            }).catch(() => {});
-        };
-        if ('requestIdleCallback' in window) {
-            requestIdleCallback(loadAnalytics, { timeout: 5000 });
-        } else {
-            setTimeout(loadAnalytics, 3000);
-        }
-    </script>
     
     <!-- Google AdSense (publisher ID also in /ads.txt) -->
     <!-- Accessibility & Performance Enhancements -->
@@ -251,6 +238,8 @@
             const infoDiv = document.getElementById('newest-game-info');
             const cardDiv = document.getElementById('newest-game-card');
             if (!imageDiv || !infoDiv || !cardDiv) return;
+            cardDiv.dataset.bakedId = String(game.id);
+            cardDiv.dataset.slot = game.featured === true ? 'featured' : 'newest';
 
             const displayCover = coverUrl || game.coverImageUrl;
             // The build baked this exact game (with its small thumbnail) into the

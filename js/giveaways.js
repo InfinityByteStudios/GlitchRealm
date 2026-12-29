@@ -129,6 +129,7 @@ function startDetail(db) {
   const state = byId('giveaway-detail-state');
   let giveaway;
   let form;
+  let measuredView = false;
   const missing = () => {
     giveaway = null;
     document.title = 'Giveaway unavailable | GlitchRealm';
@@ -163,6 +164,7 @@ function startDetail(db) {
         await navigator.clipboard.writeText(url);
         share.textContent = 'Giveaway link copied.';
       }
+      window.GRAnalytics?.track('giveaway_share', { giveaway_id: slug });
     } catch (error) {
       if (error.name === 'AbortError') return;
       const input = byId('giveaway-share-url');
@@ -212,6 +214,10 @@ function startDetail(db) {
     intro.hidden = false;
     content.hidden = false;
     state.hidden = true;
+    if (!measuredView) {
+      measuredView = true;
+      window.GRAnalytics?.track('giveaway_view', { giveaway_id: slug });
+    }
     refreshStatus();
   }, (error) => {
     missing();

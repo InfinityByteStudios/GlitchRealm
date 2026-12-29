@@ -113,13 +113,35 @@
     };
 
     catalog.hidden = false;
-    if (cSearch) cSearch.addEventListener('input', applyCatalog);
+    if (cSearch) {
+      var lastSearch = norm(cSearch.value);
+      var recordSearch = function () {
+        var query = norm(cSearch.value);
+        if (query === lastSearch) return;
+        lastSearch = query;
+        if (query) window.GRAnalytics?.track('game_search');
+      };
+      cSearch.addEventListener('input', applyCatalog);
+      cSearch.addEventListener('change', recordSearch);
+      cSearch.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' && !event.isComposing) recordSearch();
+      });
+    }
     cChips.forEach(function (chip) {
-      chip.addEventListener('click', function () { setGenre(chip.getAttribute('data-genre') || ''); });
+      chip.addEventListener('click', function () {
+        var selected = chip.dataset.genre || '';
+        if (selected && selected !== genre) {
+          window.GRAnalytics?.track('game_category_select', { category_name: selected, game_category: selected });
+        }
+        setGenre(selected);
+      });
     });
     if (reset) {
       reset.addEventListener('click', function () {
-        if (cSearch) cSearch.value = '';
+        if (cSearch) {
+          cSearch.value = '';
+          lastSearch = '';
+        }
         setGenre('');
       });
     }
@@ -130,7 +152,10 @@
       var params = new URLSearchParams(window.location.search);
       var q = params.get('q');
       var g = params.get('genre');
-      if (q && cSearch) cSearch.value = q;
+      if (q && cSearch) {
+        cSearch.value = q;
+        lastSearch = norm(q);
+      }
       if (g) setGenre(norm(g)); else applyCatalog();
     } catch (e) { applyCatalog(); }
   }

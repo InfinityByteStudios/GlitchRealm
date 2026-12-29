@@ -84,29 +84,22 @@
     });
   }
 
-  function recordPlay(game, buttonEl, frame) {
-    var url = game.url;
+  function measure(game, name, mode, url, extra) {
+    var analytics = window.GRAnalytics;
+    if (!analytics) return false;
     try {
-      var analytics = window.grAnalytics;
-      var result = analytics && analytics.playClick({
-        gameId: game.id,
-        gameName: game.title,
-        gameUrl: game.url,
-        buttonEl: buttonEl,
-        locationOnPage: window.location.pathname
+      return analytics.track(name, {
+        game_id: game.id,
+        game_category: analytics.category(document.getElementById('gameContent')?.dataset.gaGameTags),
+        game_player_type: mode,
+        game_hosting_type: new URL(url, window.location.href).origin === window.location.origin ? 'first_party' : 'third_party',
+        launch_source: analytics.launchSource,
+        ...extra
       });
-      if (result) {
-        if (result.url) url = result.url;
-        analytics.startPlay({
-          gameId: game.id,
-          gameName: game.title,
-          playId: result.playId,
-          attribution: result.snapshot,
-          frame: frame
-        });
-      }
-    } catch (error) { /* analytics must never block a game */ }
-    return url;
+    } catch (error) {
+      // Analytics must never block a game.
+      return false;
+    }
   }
 
   function hasNotice(game) {
@@ -119,14 +112,19 @@
     link.target = '_blank';
     link.rel = 'noopener';
     link.onclick = function (event) {
+      function measureExternal() {
+        measure(game, 'game_launch', 'external', game.url);
+        measure(game, 'game_external_visit', 'external', game.url);
+      }
       if (hasNotice(game)) {
         event.preventDefault();
         window.GRPlayNotices.showNotice(game.id, function () {
-          window.open(recordPlay(game, link), '_blank', 'noopener');
+          measureExternal();
+          window.open(game.url, '_blank', 'noopener');
         });
         return;
       }
-      link.href = recordPlay(game, link);
+      measureExternal();
     };
   }
 
@@ -145,7 +143,29 @@
     var frame = null;
     var timer = 0;
     var attempt = 0;
-    var played = false;
+    var openedAt = null;
+    var priorOpenMs = 0;
+    var playerOpen = false;
+    var openConsentEpoch = null;
+    var reportedError = -1;
+
+    function stopOpenClock() {
+      if (openedAt === null) return;
+      priorOpenMs += performance.now() - openedAt;
+      openedAt = null;
+    }
+
+    function measureExit() {
+      if (!playerOpen) return;
+      playerOpen = false;
+      stopOpenClock();
+      // Only report the duration of an open that was continuously consented.
+      if (openConsentEpoch !== null && openConsentEpoch === window.GRAnalytics?.consentEpoch) {
+        measure(game, 'game_player_exit', 'embedded', frameUrl, { player_duration_seconds: priorOpenMs / 1000 });
+      }
+      priorOpenMs = 0;
+      openConsentEpoch = null;
+    }
 
     // Stage
     var stage = el('div', 'gr-player-stage');
@@ -275,14 +295,18 @@
       var canonical = document.querySelector('link[rel="canonical"]');
       var url = canonical ? canonical.href : window.location.href;
       function copy() {
+        if (!navigator.clipboard?.writeText) return window.prompt('Copy this link', url);
         return navigator.clipboard.writeText(url)
-          .then(function () { notify('Link copied'); })
+          .then(function () {
+            measure(game, 'game_share', undefined, game.url);
+            notify('Link copied');
+          })
           .catch(function () { window.prompt('Copy this link', url); });
       }
       if (!navigator.share) return copy();
-      navigator.share({ title: game.title, url: url }).catch(function (error) {
-        if (error.name !== 'AbortError') copy();
-      });
+      navigator.share({ title: game.title, url: url })
+        .then(function () { measure(game, 'game_share', undefined, game.url); })
+        .catch(function (error) { if (error.name !== 'AbortError') copy(); });
     });
 
     controls.appendChild(el('span', 'gr-player-divider'));
@@ -305,6 +329,7 @@
 
     function removeFrame() {
       clearTimeout(timer);
+      measureExit();
       if (frame) frame.remove();
       frame = null;
       fullscreen.disabled = true;
@@ -327,7 +352,11 @@
       showOverlay([el('span', 'gr-player-spinner'), el('strong', '', game.title), el('p', '', 'Loading game...')]);
     }
 
-    function showError(canRecover) {
+    function showError(canRecover, errorType) {
+      if (reportedError !== attempt) {
+        reportedError = attempt;
+        measure(game, 'game_load_error', 'embedded', frameUrl, { error_type: errorType });
+      }
       setStatus('error', 'Error');
       var symbol = el('span', 'gr-player-warning');
       symbol.innerHTML = icon('warning');
@@ -335,7 +364,7 @@
       bindLaunchLink(open, game);
       var actions = el('div', 'gr-player-actions');
       actions.appendChild(open);
-      if (canRecover) actions.appendChild(actionButton('Try again', load));
+      if (canRecover) actions.appendChild(actionButton('Try again', launch));
       showOverlay([
         symbol,
         el('strong', '', 'Unable to Load Game'),
@@ -378,20 +407,30 @@
       check.then(function (embeddable) {
         if (current !== attempt || embeddable !== false) return;
         removeFrame();
-        showError(true);
+        showError(true, 'blocked');
       });
 
       next.src = frameUrl;
       frame = next;
       stage.insertBefore(next, overlay);
+      playerOpen = true;
+      if (measure(game, 'game_player_open', 'embedded', frameUrl)) {
+        openConsentEpoch = window.GRAnalytics.consentEpoch;
+        openedAt = performance.now();
+      }
       fitFrame(stage, next);
       fullscreen.disabled = !document.fullscreenEnabled;
       // The frame is kept, so a very slow game can still finish and show.
-      timer = setTimeout(function () { showError(true); }, LOAD_TIMEOUT_MS);
+      timer = setTimeout(function () { showError(true, 'timeout'); }, LOAD_TIMEOUT_MS);
+    }
+
+    function launch() {
+      measure(game, 'game_launch', 'embedded', frameUrl);
+      load();
     }
 
     reload.addEventListener('click', function () {
-      if (frame || root.dataset.state === 'error') load();
+      if (frame || root.dataset.state === 'error') launch();
       else start();
     });
     fullscreen.addEventListener('click', function () {
@@ -424,6 +463,9 @@
     }
     document.addEventListener('fullscreenchange', function () {
       var isFullscreen = document.fullscreenElement === root;
+      if (isFullscreen && !root.classList.contains('is-fullscreen')) {
+        measure(game, 'game_fullscreen', 'embedded', frameUrl);
+      }
       root.classList.toggle('is-fullscreen', isFullscreen);
       clearTimeout(barHideTimer);
       if (isFullscreen) revealBar();
@@ -433,27 +475,30 @@
       }
     });
 
-    // A click inside a cross-origin frame only shows up as this window losing
-    // focus to it. That first interaction is what counts as a play.
-    window.addEventListener('blur', function () {
-      setTimeout(function () {
-        if (played || !frame || document.activeElement !== frame || root.dataset.state !== 'ready') return;
-        played = true;
-        recordPlay(game, frame, frame);
-      }, 0);
+    window.addEventListener('pagehide', function (event) {
+      if (event.persisted) stopOpenClock();
+      else measureExit();
+    });
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted && playerOpen && openConsentEpoch !== null && openedAt === null) {
+        openedAt = performance.now();
+      }
     });
 
     /** Flagged games show their notice before anything is loaded. */
     function start() {
-      if (!hasNotice(game)) return load();
+      if (!hasNotice(game)) {
+        if (attempt === 0 && window.GRAnalytics?.initialPlayIntent) return launch();
+        return load();
+      }
       checkEmbeddable().then(function (embeddable) {
-        if (embeddable === false) return showError(false);
+        if (embeddable === false) return showError(false, 'blocked');
         setStatus('idle', 'Notice');
         showOverlay([
           el('strong', '', game.title),
           el('p', '', 'This game has a notice to read before you play.'),
           actionButton('Read notice and play', function () {
-            window.GRPlayNotices.showNotice(game.id, load);
+            window.GRPlayNotices.showNotice(game.id, launch);
           })
         ]);
       });

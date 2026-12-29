@@ -80,6 +80,16 @@ export function setupGiveawayForm(slug) {
   let pending = false;
   let confirmed = false;
   let cooldownUntil = 0;
+  let entryStarted = false;
+
+  function measureEntryStart() {
+    if (entryStarted || status !== 'active' || confirmed) return;
+    entryStarted = true;
+    window.GRAnalytics?.track('giveaway_entry_start', { giveaway_id: slug, entry_source: 'detail' });
+  }
+
+  element('giveaway-enter-link').addEventListener('click', measureEntryStart);
+  entry.addEventListener('input', measureEntryStart);
 
   function render() {
     const active = status === 'active' && Boolean(snapshot?.rulesVersion);
@@ -95,7 +105,7 @@ export function setupGiveawayForm(slug) {
   }
 
   async function run(message, fn) {
-    if (pending || status !== 'active') return;
+    if (pending || confirmed || status !== 'active') return;
     pending = true;
     entryState.textContent = message;
     render();
@@ -118,6 +128,7 @@ export function setupGiveawayForm(slug) {
   async function sendCode(details) {
     const result = await submit({ ...details, action: 'request' });
     if (details.rulesVersion !== snapshot?.rulesVersion || status !== 'active') return;
+    window.GRAnalytics?.track('giveaway_verification_requested', { giveaway_id: slug });
     payload = details;
     challengeId = result.challengeId;
     cooldownUntil = Date.now() + result.retryAfter * 1000;
@@ -130,6 +141,7 @@ export function setupGiveawayForm(slug) {
 
   entry.addEventListener('submit', (event) => {
     event.preventDefault();
+    measureEntryStart();
     const fields = new FormData(entry);
     const details = {
       slug, rulesVersion: snapshot?.rulesVersion, email: String(fields.get('email')).trim(),
@@ -157,6 +169,9 @@ export function setupGiveawayForm(slug) {
         action: 'verify', code: enteredCode,
       });
       confirmed = true;
+      if (result.alreadyEntered === false) {
+        window.GRAnalytics?.track('giveaway_entry_confirmed', { giveaway_id: slug });
+      }
       verification.reset();
       entry.reset();
       payload = null;

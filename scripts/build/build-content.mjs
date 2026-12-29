@@ -456,7 +456,7 @@ function renderGamePage(template, game, games, options = {}) {
   html = replaceOnce(
     html,
     '<article id="gameContent" itemscope itemtype="https://schema.org/VideoGame" style="display:none;">',
-    '<article id="gameContent" itemscope itemtype="https://schema.org/VideoGame">',
+    `<article id="gameContent" itemscope itemtype="https://schema.org/VideoGame" data-ga-game-id="${escapeAttr(game.id)}" data-ga-game-tags="${escapeAttr(game.tags.join('|'))}"${game.playUrl ? ` data-ga-game-hosting="${game.playUrl.startsWith(ORIGIN + '/') ? 'first_party' : 'third_party'}"` : ''}>`,
     'game content'
   );
 

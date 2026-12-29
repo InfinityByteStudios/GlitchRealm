@@ -75,7 +75,6 @@
         import { getAuth, deleteUser } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
         import { getStorage } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js';
         import { getFirestore, collection, addDoc, query, where, orderBy, limit, getDocs } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-        import { getAnalytics } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js';
         
         const firebaseConfig = {
             apiKey: "AIzaSyCo5hr7ULHLL_0UAAst74g8ePZxkB7OHFQ",
@@ -91,7 +90,6 @@
     // Explicitly target the default bucket using gs:// URL
         const storage = window.firebaseStorage || getStorage(app, 'gs://shared-sign-in.appspot.com');
         const firestore = window.firebaseFirestore || getFirestore(app);
-        const analytics = getAnalytics(app);
         
         window.firebaseApp = app;
     window.firebaseConfig = firebaseConfig;
@@ -3785,6 +3783,10 @@
             if (tagSelect) {
                 tagSelect.addEventListener('change', () => {
                     catalogFilter.tag = tagSelect.value;
+                    if (catalogFilter.tag) window.GRAnalytics?.track('game_category_select', {
+                        category_name: catalogFilter.tag,
+                        game_category: catalogFilter.tag,
+                    });
                     applyStaticCardFilters();
                     if (!bakedLibrary) loadCatalogSubmissions();
                 });
