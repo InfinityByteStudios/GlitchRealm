@@ -257,6 +257,7 @@ function installAnalytics(html, file) {
   return html.replace(/<script data-google-consent>[\s\S]*?<\/script>\s*/g, '')
     .replace(/<head\b[^>]*>/i, (head) => `${head}
   ${GOOGLE_CONSENT_DEFAULT.replace("analytics_storage: 'granted'", "analytics_storage: 'denied'")}
+  <script defer src="/js/cookie-consent.js"></script>
   <script defer src="/js/analytics.js" data-analytics-page="${giveawayTemplate ? 'giveaway' : pathname}"${regionalOptOut}></script>`);
 }
 

@@ -476,8 +476,19 @@
   updateBannerNotice();
 
   /* ── actions ───────────────────────────────────────────── */
+  function markConsentUiReady() {
+    window.__grConsentUiReady = true;
+    window.dispatchEvent(new CustomEvent('gr:consentready'));
+  }
   function hideBar() { bar.classList.remove('visible'); }
-  function showBar() { requestAnimationFrame(function () { bar.classList.add('visible'); }); }
+  function showBar() {
+    requestAnimationFrame(function () {
+      bar.classList.add('visible');
+      // Let the notice reach a rendered frame before the Analytics sender may
+      // act on a regional default. Explicit saved choices do not need a prompt.
+      requestAnimationFrame(markConsentUiReady);
+    });
+  }
   function openModal() {
     if (dialog.open) return;
     returnFocus = document.activeElement;
@@ -590,6 +601,7 @@
   }
   if (optionalAnalytics) {
     if (storedConsent?.version !== CONSENT_VERSION) showBar();
+    else markConsentUiReady();
     return;
   }
   if (watchForGoogleCmp() || storedConsent?.version === CONSENT_VERSION) {

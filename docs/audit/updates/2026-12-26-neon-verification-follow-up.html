@@ -128,10 +128,10 @@
     </div>
     <div class="hero">
       <div>
-        <span class="status-badge">Complete</span>
+        <span class="status-badge">Database deployed; email flow open</span>
         <p class="classification">Game-management verification · Neon Postgres</p>
         <h1>Neon verification update</h1>
-        <p class="baseline">Production commit <code>1b8d285e0e5948b3c2b4efeaa7476a432a280ee4</code> (includes <code>origin/main</code> at <code>f77e989</code>); unrelated local changes remained uncommitted. Review model: GPT 6 Luna.</p>
+        <p class="baseline">Report checkout: <code>main</code> at <code>2bacee13b4e657a01e9c53f71ec79be44d085cc9</code> with unrelated local changes uncommitted. Production commit: <code>1b8d285e0e5948b3c2b4efeaa7476a432a280ee4</code>; its parent <code>origin/main</code> revision was <code>f77e989fe5bb6de43a5db0f1858ef69927f9bda6</code>. Review model: GPT 6 Luna.</p>
       </div>
       <div class="release" role="region" aria-labelledby="release-heading">
         <h2 id="release-heading">Release recommendation</h2>
@@ -160,18 +160,24 @@
       </nav>
       <p>This is a bounded follow-up to the developer ownership-verification failure, not a new whole-site security or performance audit. The storage helper now uses Neon through <code>DATABASE_URL</code>; the six-table game-management schema has been applied to the production Neon branch. Firestore remains the source of game submission records.</p>
       <p><strong>Deployment status:</strong> Netlify deployed commit <code>1b8d285</code> to production. The production smoke request confirmed the updated handler could use Neon and read Firebase without attempting to send mail.</p>
+      <p><strong>Assessment scope:</strong> Game-management persistence and the ownership-verification handler only. This follow-up does not reassess unrelated authentication, game-player, Firestore-rule, or whole-site security controls. No latency or throughput baseline was collected.</p>
+      <p><strong>Finding disposition:</strong> Database initialization failure is resolved for the deployed path. The matching-email verification and delivery flow remains open; no email was sent during the recorded smoke test. This follow-up adds no new security or performance finding IDs.</p>
       <p>The original <a href="./2026-12-25-security-performance.html">security and performance audit</a> remains the source of its prior findings and rollout checklist. This follow-up adds no new finding IDs.</p>
+      <p><strong>Documentation update, <time datetime="2026-12-27">27 Dec 2026 (UTC)</time>:</strong> Report fields were expanded to match the audit format. No additional production request, database mutation, or email test was performed during this documentation update.</p>
     </section>
 
     <section id="security">
       <h2>Security</h2>
-      <p>No new security assessment was performed beyond the changed storage path and existing verification handler. The handler retains the same response for matching and non-matching emails, and only sends a code on a match. The database connection string must remain server-side; it is not exposed by the static client.</p>
+      <p><strong>Evidence and impact:</strong> The changed handler stores verification state through the Neon-backed server helper while reading game submission records from Firestore. The database connection string is server-side and must not be exposed by the static client.</p>
+      <p><strong>Fix and verification:</strong> The production smoke test exercised an invalid game ID through the handler and confirmed the expected not-found response after database rate-limit operations. It did not exercise a matching email, send a verification code, or validate session creation.</p>
+      <p><strong>Assessment limit:</strong> No new security review of the broader authentication, authorization, Firestore rules, or deployed access policies was performed. The handler's generic matching/non-matching response and send-only-on-match behavior were documented as existing code behavior, not independently tested end to end.</p>
       <p class="meta"><strong>Evidence:</strong> <a href="../../../netlify/functions/lib/game-manage-db.js">game-manage-db.js:5-15</a>, <a href="../../../netlify/functions/game-manage-start-verification.js">game-manage-start-verification.js:30-32, 89-107</a>, <a href="../../../netlify/database/migrations/20261226190000_create-game-management/migration.sql">migration.sql:1-4</a>.</p>
     </section>
 
     <section id="performance">
       <h2>Performance</h2>
-      <p>No latency, throughput, or user-facing performance measurements were taken for this change. The serverless Neon driver is used by the existing Netlify Functions; there is no client-side database connection.</p>
+      <p><strong>Measurement status:</strong> No latency, throughput, connection-pool, or user-facing performance measurements were taken. There is no before/after performance baseline in this follow-up.</p>
+      <p><strong>Architecture:</strong> The serverless Neon driver is used by existing Netlify Functions; there is no client-side database connection. The production smoke test establishes connectivity for one request only, not sustained load or cold-start performance.</p>
       <p class="meta"><strong>Evidence:</strong> <a href="../../../package.json">package.json:30-35</a>, <a href="../../../netlify/functions/lib/game-manage-db.js">game-manage-db.js:5-15</a>.</p>
     </section>
 
@@ -197,12 +203,13 @@
     <section id="remediation">
       <h2>Remediation plan</h2>
       <ol class="remediation-list">
-        <li><strong>Controlled email check — backend owner:</strong> Verify a matching-email request and Resend delivery with an authorized developer address; the current production smoke test intentionally sent no email.</li>
-        <li><strong>Release owner:</strong> Confirm successful code verification and session creation before treating the full developer email flow as end-to-end tested.</li>
+        <li><strong>Backend/email owner — open:</strong> Verify a matching-email request and Resend delivery with an authorized developer address; the current production smoke test intentionally sent no email.</li>
+        <li><strong>Backend owner — open:</strong> Confirm successful code verification and session creation before treating the full developer email flow as end-to-end tested.</li>
+        <li><strong>Local development owner — open:</strong> Supply the required Firebase service-account configuration through the approved local environment and repeat the valid synthetic request. The recorded local HTTP 500 was not diagnosed; do not copy credentials into source or the report.</li>
       </ol>
     </section>
 
-    <footer class="meta"><a href="README.md">Audit register and format</a> · Findings are a dated snapshot. Reuse existing IDs in follow-up reports.</footer>
+    <footer class="meta"><a href="README.md">Audit register and format</a> · Findings are a dated snapshot. Reuse existing IDs in follow-up reports; this documentation-only update adds no finding ID.</footer>
   </main>
 </div>
 </body>

@@ -242,7 +242,6 @@
 
   document.addEventListener('click', recordSelection, { capture: true });
   document.addEventListener('DOMContentLoaded', () => {
-    syncConsent();
     recordGameView();
   }, { once: true });
   window.addEventListener('gr:consentchange', syncConsent);
@@ -250,5 +249,9 @@
   window.addEventListener('storage', (event) => {
     if (event.key === null || event.key === consentKey || event.key === optOut) syncConsent();
   });
-  syncConsent();
+  // The consent UI is injected before this sender by the production build.
+  // Wait until an unrecorded visitor has actually been shown the regional
+  // notice; saved choices can proceed as soon as the UI reports ready.
+  if (window.__grConsentUiReady) syncConsent();
+  else window.addEventListener('gr:consentready', syncConsent, { once: true });
 })();
