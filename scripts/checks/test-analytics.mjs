@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { consentTiming } from '../../netlify/edge-lib/consent-region.mjs';
 
 const script = readFileSync(new URL('../../js/analytics.js', import.meta.url), 'utf8');
 const origin = 'https://glitchrealm.ca';
@@ -15,6 +16,8 @@ function loadTag({
   optedOut = false,
   automation = false,
   webdriver = false,
+  gpc = false,
+  effectiveConsent,
   storageBlocked = false,
   consent = { version: 2, analytics: true },
   details,
@@ -28,6 +31,7 @@ function loadTag({
     GLITCHREALM_ANALYTICS_DISABLED: automation,
     gtag: (...args) => calls.push(args),
     addEventListener: (name, listener) => windowListeners.set(name, listener),
+    getEffectiveCookieConsent: effectiveConsent,
   };
   const document = {
     currentScript: { dataset: { analyticsPage: page } },
@@ -39,7 +43,7 @@ function loadTag({
     querySelector: (selector) => selector === 'link[rel=canonical]' ? { href: canonical } : details,
   };
   const sandbox = {
-    window, document, location: new URL(url), navigator: { webdriver }, URL,
+    window, document, location: new URL(url), navigator: { webdriver, globalPrivacyControl: gpc }, URL,
     localStorage: {
       getItem(key) {
         if (storageBlocked) throw new Error('Storage not permitted');
@@ -102,6 +106,33 @@ test('one approved destination with a sanitized page context', () => {
   assert.equal(config.page_location, origin + '/editorial/articles/example');
   assert.equal(config.page_referrer, 'https://example.org');
   assert.equal(config.allow_google_signals, false);
+});
+
+test('regional signals use an explicit allowlist and yield to GPC', () => {
+  assert.equal(consentTiming('US', 'OR', false, ['US-OR']), 'gr-analytics-optout');
+  assert.equal(consentTiming('US', 'WA', false, ['US-OR']), 'gr-analytics-optout');
+  assert.equal(consentTiming('US', undefined, false, ['US-OR']), 'gr-analytics-optout');
+  assert.equal(consentTiming(undefined, undefined, false, ['US']), 'gr-analytics-optout');
+  assert.equal(consentTiming('CH', 'ZH', false, ['CH']), 'gr-analytics-optin');
+  assert.equal(consentTiming('US', 'OR', true, ['US-OR']), 'gr-gpc');
+  assert.equal(consentTiming('GB', undefined, false, ['US-OR']), 'gr-analytics-optin');
+  assert.equal(consentTiming('ZZ', undefined, false, ['US-OR']), 'gr-analytics-optout');
+  assert.equal(consentTiming('US', 'OR', false), 'gr-analytics-optout', 'US is explicitly allowlisted by LC-2026.9');
+  assert.equal(loadTag({ gpc: true }).scripts.length, 0);
+});
+
+test('the sender acts on an effective regional default without requiring stored consent', () => {
+  let allowed = true;
+  const tag = loadTag({
+    consent: null,
+    effectiveConsent: () => ({ analytics: allowed, source: 'regional-default' }),
+  });
+  assert.equal(tag.scripts.length, 1);
+  assert.equal(tag.window.GRAnalytics.track('game_search'), true);
+  allowed = false;
+  tag.setConsent(null);
+  assert.equal(tag.window.GRAnalytics.track('game_search'), false);
+  assert.equal(tag.window['ga-disable-' + measurementId], true);
 });
 
 test('analytics requires a stored explicit choice and honors revocation without adding another page view', () => {

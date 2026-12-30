@@ -135,7 +135,7 @@
       </div>
       <div class="release" role="region" aria-labelledby="release-heading">
         <h2 id="release-heading">Release recommendation</h2>
-        <p>The implementation is prepared for merge. This implementation can be merged for Legal Center review with the checked-in release gate off. Collection requires the <a href="#sec-015">Legal Center updates</a>, a confirmed <a href="#sec-013">production-only Netlify build flag</a>, and explicit release approval.</p>
+        <p>The implementation is prepared for merge. Local Legal Center sources now contain LC-2026.9 and Privacy/Cookie Policy v1.4, but those Legal changes are not yet pushed or published. Keep the checked-in release gate off; collection requires publication verification, the <a href="#sec-015">Legal Center updates</a>, a confirmed <a href="#sec-013">production-only Netlify build flag</a>, and explicit release approval.</p>
         <p><a href="#local-follow-up">Offline checks passed</a>. Administrative settings were read back from GA4 where supported; the new implementation has not been deployed or validated against live traffic.</p>
       </div>
     </div>
@@ -226,10 +226,10 @@
     <article class="finding" id="sec-015">
       <h3><span class="finding-id p1">P1 · SEC-015</span> Align the Legal Center with optional main-site analytics</h3>
       <p class="meta">Pending owner confirmation; no policy edits were made.</p>
-      <p><strong>Evidence and impact:</strong> The current Cookie Policy calls Analytics essential, while this implementation makes it optional. The Privacy Policy’s blanket two-year Analytics claim does not describe this property’s verified two-month event-data retention. These are separate from cookie lifetime and aggregate-report retention.</p>
+      <p><strong>Evidence and impact:</strong> Local Legal Center sources now publish the LC-2026.9 release with Privacy and Cookie Policy v1.4, documenting the scheduled regional default-on model, explicit opt-in exceptions, GPC and 14-month event retention. The Legal repository has not yet been pushed or published in this release flow; the Main Site must remain gated until that happens.</p>
       <p><strong>Fix and verification:</strong> The Legal Center owner must confirm notices describe Google Analytics, consent and withdrawal, collection purposes and event categories, retention, and the separation of giveaway operations from analytics. Preserve accurate disclosures for other hosts and services.</p>
-      <p><strong>Remediation:</strong> Recorded the exact Legal Center handoff and release hold in the persistent specification. Kept consent and privacy safeguards in the main-site code; did not change property retention or the independently managed policies.</p>
-      <p><strong>Sources:</strong> <a href="../../sites/legal/documents/cookie-policy.html">cookie-policy.html:206</a>, <a href="../../sites/legal/documents/privacy-policy.html">privacy-policy.html:745, 768</a>, <a href="../guides/analytics-implementation.md#legal-center-ai-and-maintenance">analytics-implementation.md:124</a>.</p>
+      <p><strong>Remediation:</strong> Recorded the LC-2026.9/v1.4 local-release handoff and release hold in the persistent specification. Updated the Main Site allowlist to US plus Canadian province/territory codes outside Quebec, while keeping the checked-in gate off. Kept consent and privacy safeguards in the Main Site code; did not modify the separate Legal repository or change GA4 retention or permissions.</p>
+      <p><strong>Sources:</strong> <a href="../guides/analytics-implementation.md#legal-center-ai-and-maintenance">analytics-implementation.md:143</a>, <a href="../config/analytics-opt-out-regions.json">analytics-opt-out-regions.json</a>, local Legal repository Policy v1.4 files (not part of this repository).</p>
     </article>
 
     <article class="finding" id="sec-016">

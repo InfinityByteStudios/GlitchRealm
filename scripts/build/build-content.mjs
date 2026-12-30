@@ -833,9 +833,9 @@ function applyHeadMetadata(dist, games) {
       html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(page.title)}</title>`);
       html = setMeta(html, 'name', 'description', page.description);
       html = setMeta(html, 'name', 'robots', ROBOTS_INDEX);
-      // Support and contact pages are functional help pages, not publisher
-      // content: they carry no AdSense loader.
-      const withAds = !NO_ADS_PATHS.includes(page.path);
+      // Main Site advertising preferences are stored for future use only.
+      // Leave the separately managed Legal Center's build behavior unchanged.
+      const withAds = url.startsWith(`${LEGAL_ORIGIN}/`) && !NO_ADS_PATHS.includes(page.path);
       if (withAds) html = setMeta(html, 'name', 'google-adsense-account', 'ca-pub-7271783548299942');
 
       // Google Auto ads: one loader per public page. The loader is injected on

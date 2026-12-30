@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build guard — content depth and AdSense readiness.
+ * Build guard — content depth and advertising placement.
  *
  * AdSense rejected the site once for "low value content". This check keeps the
  * pages that review depends on from drifting back to thin, machine-generated
@@ -8,7 +8,7 @@
  *   - every indexed page has a real description and one <h1>
  *   - every game page has About / Controls / Tips / FAQ / Details sections
  *   - game pages carry VideoGame + FAQPage structured data
- *   - no hand-placed ad units (Auto ads only) and one consent-mode default
+ *   - the Main Site does not load AdSense or render manual ad units
  *   - retired URLs (/newsletter, /projects) are not linked internally
  */
 
@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ORIGIN, LEGAL_ORIGIN, LEGAL_PAGES, EDITORIAL_ADS_ENABLED } from '../lib/site.mjs';
+import { ORIGIN, LEGAL_ORIGIN, LEGAL_PAGES } from '../lib/site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIST = path.join(ROOT, 'dist');
@@ -78,6 +78,9 @@ for (const loc of locs) {
   }
 
   if (/data-ad-slot=/.test(html)) fail(`${loc}: hand-placed ad unit present`);
+  if (loc.startsWith(`${ORIGIN}/`) && /adsbygoogle\.js|data-ads-loader/i.test(html)) {
+    fail(`${loc}: advertising must remain inactive on the Main Site`);
+  }
 
   if (loc.startsWith(`${ORIGIN}/game/`)) {
     gamePages += 1;
@@ -90,7 +93,6 @@ for (const loc of locs) {
     }
     if (!/"@type":"VideoGame"/.test(html)) fail(`${loc}: VideoGame JSON-LD missing`);
     if (!/"@type":"FAQPage"/.test(html)) fail(`${loc}: FAQPage JSON-LD missing`);
-    if (!/google-adsense-account/.test(html)) fail(`${loc}: AdSense account meta missing`);
     if (/data-ad-slot=/.test(html)) fail(`${loc}: hand-placed ad unit still present`);
     if (/Loading game details/.test(text)) fail(`${loc}: loading placeholder leaked into the HTML`);
   }
@@ -131,19 +133,6 @@ const walk = (dir) => {
 };
 walk(DIST);
 
-// Auto ads: public pages declare consent defaults once and ship no manual units.
-const adFiles = ['index.html', 'games.html', path.join('game', 'xfps', 'index.html')];
-for (const rel of adFiles) {
-  const file = path.join(DIST, rel);
-  if (!fs.existsSync(file)) continue;
-  const html = fs.readFileSync(file, 'utf8');
-  if ((html.match(/adsbygoogle\.js/g) || []).length !== 1) {
-    fail(`${rel}: expected exactly one AdSense loader`);
-  }
-  if (!/gtag\(\s*['"]consent['"]\s*,\s*['"]default['"]/.test(html)) fail(`${rel}: consent-mode default missing`);
-  if (/data-ad-slot=/.test(html)) fail(`${rel}: hand-placed ad unit present`);
-}
-
 // Legal centralisation: every legal document lives on the legal subdomain, so
 // no main-site page may link to a main-domain copy of one.
 const legalSlugs = LEGAL_PAGES.map((page) => page.path.slice(1));
@@ -167,16 +156,12 @@ const legalWalk = (dir) => {
 };
 legalWalk(DIST);
 
-// Editorial pages stay ad-free until EDITORIAL_ADS_ENABLED is switched on.
+// Editorial publication dates must be visible on dated entries.
 for (const loc of locs) {
   if (!/\/editorial(?:\/|$)/.test(loc) || !loc.startsWith(ORIGIN)) continue;
   const file = distFile(loc);
   if (!file || !fs.existsSync(file)) continue;
   const html = fs.readFileSync(file, 'utf8');
-  const hasLoader = /adsbygoogle\.js/.test(html);
-  if (hasLoader !== EDITORIAL_ADS_ENABLED) {
-    fail(`${loc}: AdSense loader ${hasLoader ? 'present' : 'missing'} but EDITORIAL_ADS_ENABLED is ${EDITORIAL_ADS_ENABLED}`);
-  }
   if (!/<time datetime=/.test(html) && !/\/editorial\/(?:collections)?$/.test(loc) && loc !== `${ORIGIN}/editorial`) {
     // dated entries show their publication date; hub pages are exempt
     if (!/\/(authors|guidelines|corrections|advertising|review-methodology)/.test(loc)) fail(`${loc}: no visible publication date`);
