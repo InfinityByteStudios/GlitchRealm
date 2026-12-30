@@ -67,7 +67,7 @@
       width: var(--tester-player-width); margin: 0 auto 28px; padding: 2px;
       background: linear-gradient(135deg, #19e6e6, rgba(25,230,230,.16) 28%, rgba(255,42,138,.16) 72%, #ff2a8a);
     }
-    body:has(#gr-cookie-bar.visible) .tester-player-stack { --grp-banner: 66px; }
+    body:has(#gr-cookie-bar.visible) .tester-player-stack { --grp-banner: var(--gr-consent-clearance, 66px); }
     .tester-form { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px 8px 16px; background: #101117; }
     .tester-field { display: flex; align-items: center; gap: 12px; flex: 1 1 420px; min-width: 0; }
     .tester-field label { flex: none; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
