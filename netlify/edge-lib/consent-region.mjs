@@ -24,7 +24,10 @@ export function withRegionalConsent(request, context, response) {
   if (!timing) return response;
 
   const headers = new Headers(response.headers);
-  headers.append("Server-Timing", timing);
+  const country = context.geo?.country?.code ?? "unknown";
+  const subdivision = context.geo?.subdivision?.code;
+  const region = subdivision ? `${country}-${subdivision}` : country;
+  headers.append("Server-Timing", `${timing};desc="${region}"`);
   // Do not reuse a per-request eligibility signal in another location.
   for (const name of ["Cache-Control", "CDN-Cache-Control", "Netlify-CDN-Cache-Control"]) {
     headers.set(name, "no-store");

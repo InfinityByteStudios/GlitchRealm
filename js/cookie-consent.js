@@ -27,6 +27,9 @@
   var regionalModel = Boolean(analyticsBootstrap);
   var navigation = regionalModel ? window.performance?.getEntriesByType?.('navigation')?.[0] : null;
   var timing = navigation?.serverTiming || [];
+  var detectedRegion = (timing.find(function (entry) {
+    return entry.name === 'gr-analytics-optin' || entry.name === 'gr-analytics-optout';
+  }) || {}).description || 'Not available';
   var regionalDefault = Boolean(analyticsBootstrap?.hasAttribute('data-analytics-regional-model') &&
     navigation?.transferSize > 0 && !navigation.workerStart &&
     navigation.deliveryType !== 'cache' && (!navigation.responseStatus || navigation.responseStatus === 200) &&
@@ -154,6 +157,7 @@
       'margin:0 0 6px;font-size:1.35rem;color:#00fff9;font-family:Orbitron,monospace;letter-spacing:1px;',
     '}',
     '#gr-consent-modal p.subtitle{margin:0 0 18px;font-size:.88rem;color:#999;}',
+    '.gr-region{margin:0 0 14px;padding:9px 11px;border-left:2px solid #00fff9;background:rgba(0,255,249,.06);color:#b9c7cd;font-size:.82rem;}',
 
     /* category rows */
     '.gr-cc-row{',
@@ -223,6 +227,7 @@
       '<div id="gr-consent-modal">',
         '<h2>Cookie Preferences</h2>',
         '<p class="subtitle">Choose which cookies you allow. Essential cookies cannot be disabled.</p>',
+        optionalAnalytics ? '<p class="gr-region" aria-live="polite">Detected region: <strong>' + detectedRegion + '</strong></p>' : '',
 
         /* Essential */
         '<div class="gr-cc-row">',
