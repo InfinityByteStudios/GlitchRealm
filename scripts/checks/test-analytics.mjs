@@ -115,7 +115,7 @@ test('regional signals use an explicit allowlist and yield to GPC', () => {
   assert.equal(consentTiming(undefined, undefined, false, ['US']), null);
   assert.equal(consentTiming('CH', 'ZH', false, ['CH']), null);
   assert.equal(consentTiming('US', 'OR', true, ['US-OR']), 'gr-gpc');
-  assert.equal(consentTiming('US', 'OR', false), null, 'checked-in allowlist is pending approval');
+  assert.equal(consentTiming('US', 'OR', false), 'gr-analytics-optout', 'US is explicitly allowlisted by LC-2026.9');
   assert.equal(loadTag({ gpc: true }).scripts.length, 0);
 });
 
