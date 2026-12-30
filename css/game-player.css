@@ -12,7 +12,7 @@
   font-family: 'Rajdhani', 'Rajdhani Fallback', sans-serif;
 }
 /* Stay clear of the cookie banner while it is showing. */
-body:has(#gr-cookie-bar.visible) .gr-player { --grp-banner: 66px; }
+body:has(#gr-cookie-bar.visible) .gr-player { --grp-banner: var(--gr-consent-clearance, 66px); }
 /* Reserves the player's height until the script builds it. */
 .gr-player:empty { aspect-ratio: 16 / 9.7; }
 .gr-player[hidden] { display: none; }

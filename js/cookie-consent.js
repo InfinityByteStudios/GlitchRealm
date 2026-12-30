@@ -27,9 +27,6 @@
   var regionalModel = Boolean(analyticsBootstrap);
   var navigation = regionalModel ? window.performance?.getEntriesByType?.('navigation')?.[0] : null;
   var timing = navigation?.serverTiming || [];
-  var detectedRegion = (timing.find(function (entry) {
-    return entry.name === 'gr-analytics-optin' || entry.name === 'gr-analytics-optout';
-  }) || {}).description || 'Not available';
   var regionalDefault = Boolean(analyticsBootstrap?.hasAttribute('data-analytics-regional-model') &&
     navigation?.transferSize > 0 && !navigation.workerStart &&
     navigation.deliveryType !== 'cache' && (!navigation.responseStatus || navigation.responseStatus === 200) &&
@@ -114,180 +111,363 @@
     window.dispatchEvent(new CustomEvent('gr:consentchange'));
   });
 
-  /* ── inject styles ─────────────────────────────────────── */
   var style = document.createElement('style');
-  style.textContent = [
-    /* -- banner bar ------------------------------------------------- */
-    '#gr-cookie-bar{',
-      'position:fixed;bottom:0;left:0;right:0;z-index:100000;',
-      'background:linear-gradient(135deg,rgba(10,17,27,.99),rgba(14,24,36,.98));border-top:1px solid rgba(0,255,249,.42);',
-      'padding:13px clamp(16px,4vw,48px);display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;',
-      'font-family:Rajdhani,sans-serif;font-size:.96rem;color:#e6f2f5;',
-      'backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);',
-      'box-shadow:0 -14px 36px rgba(0,0,0,.32);',
-      'transform:translateY(100%);opacity:0;transition:transform .2s ease,opacity .2s ease,visibility .2s;visibility:hidden;',
-    '}',
-    '#gr-cookie-bar.visible{transform:translateY(0);opacity:1;visibility:visible;}',
-    '#gr-cookie-bar a{color:#00fff9;text-decoration:underline;}',
-    '#gr-cookie-bar :focus-visible,#gr-consent-modal button:focus-visible{outline:2px solid #fff;outline-offset:3px;}',
-    '#gr-cookie-bar button{',
-      'border:none;border-radius:8px;padding:9px 19px;cursor:pointer;font-family:inherit;font-weight:700;font-size:.88rem;transition:background .2s,box-shadow .2s,transform .2s;',
-    '}',
-    '#gr-cb-accept{background:#00fff9;color:#0a0a0a;}',
-    '#gr-cb-accept:hover{box-shadow:0 0 16px rgba(0,255,249,.45);transform:translateY(-1px);}',
-    '#gr-cb-reject{background:transparent;color:#00fff9;border:1px solid #00fff9;}',
-    '#gr-cb-reject:hover{background:rgba(0,255,249,.1);}',
-    '#gr-cb-prefs{background:transparent;color:#aaa;border:1px solid #444;}',
-    '#gr-cb-prefs:hover{border-color:#00fff9;color:#00fff9;}',
+  style.textContent = `
+    .gr-consent-surface {
+      --gr-consent-bg: #151d29;
+      --gr-consent-divider: #344355;
+      --gr-consent-fg: #f2f6fb;
+      --gr-consent-muted: #b9c6d6;
+      --gr-consent-accent: #a1ece6;
+      box-sizing: border-box;
+      color-scheme: dark;
+      color: var(--gr-consent-fg);
+      background: var(--gr-consent-bg);
+      font: 400 .875rem/1.5 system-ui, sans-serif;
+      text-align: start;
+    }
+    .gr-consent-surface *, .gr-consent-surface *::before, .gr-consent-surface *::after {
+      box-sizing: border-box;
+    }
+    .gr-consent-surface :focus-visible {
+      outline: 2px solid var(--gr-consent-accent);
+      outline-offset: 3px;
+    }
+    .gr-consent-surface a {
+      color: var(--gr-consent-accent);
+      text-decoration: underline;
+      text-underline-offset: .2em;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .gr-consent-surface button {
+      min-block-size: 44px;
+      border: 1px solid #64748a;
+      border-radius: 6px;
+      padding: .55rem .85rem;
+      background: transparent;
+      color: var(--gr-consent-fg);
+      font: inherit;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .gr-consent-surface button[hidden] { display: none; }
+    .gr-consent-surface button:hover:not(:disabled) { background: #263448; }
+    .gr-consent-surface button.gr-consent-primary {
+      border-color: var(--gr-consent-accent);
+      background: var(--gr-consent-accent);
+      color: #102523;
+    }
+    .gr-consent-surface button.gr-consent-primary:hover:not(:disabled) {
+      border-color: #c6faf6;
+      background: #c6faf6;
+    }
+    .gr-consent-surface button:disabled { opacity: .55; cursor: not-allowed; }
 
-    /* -- modal overlay ---------------------------------------------- */
-    '#gr-consent-overlay{',
-      'position:fixed;inset:0;z-index:100001;background:rgba(2,6,12,.78);',
-      'display:none;align-items:center;justify-content:center;padding:20px;',
-      'backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);',
-    '}',
-    '#gr-consent-overlay.open{display:flex;}',
+    #gr-cookie-bar {
+      position: fixed;
+      z-index: 100000;
+      inset-inline: 1.25rem;
+      inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
+      margin-inline: auto;
+      max-inline-size: 72rem;
+      max-block-size: calc(100% - 2.5rem);
+      overflow: auto;
+      border: 1px solid var(--gr-consent-divider);
+      border-inline-start: 3px solid var(--gr-consent-accent);
+      border-radius: 10px;
+      padding: .95rem 1.25rem;
+      box-shadow: 0 12px 36px #0008;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: .85rem 1.5rem;
+      transition-property: none;
+    }
+    #gr-cookie-bar.visible { display: flex; }
+    #gr-cookie-bar:has(~ #gr-consent-overlay[open]) { opacity: 0; }
+    #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept {
+      border-color: #64748a;
+      background: transparent;
+      color: var(--gr-consent-fg);
+    }
+    #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept:hover:not(:disabled) {
+      background: #263448;
+    }
+    #gr-cookie-bar h2, #gr-consent-modal h2 {
+      margin: 0;
+      color: var(--gr-consent-fg);
+      font: 700 1.125rem/1.3 system-ui, sans-serif;
+      text-transform: none;
+      letter-spacing: -.015em;
+    }
+    .gr-consent-copy, .gr-consent-region {
+      margin: .3rem 0 0;
+      color: var(--gr-consent-muted);
+    }
+    .gr-consent-region { font-size: .8125rem; }
+    .gr-consent-region strong { color: var(--gr-consent-fg); font-weight: 600; }
+    .gr-consent-actions { display: flex; align-items: stretch; gap: .5rem; flex-wrap: wrap; }
+    #gr-cookie-bar .gr-consent-actions { flex: 0 0 auto; }
 
-    /* -- modal ------------------------------------------------------ */
-    '#gr-consent-modal{',
-      'background:#0e1621;border:1px solid rgba(0,255,249,.35);border-radius:18px;',
-      'max-width:520px;width:100%;padding:30px clamp(22px,5vw,34px);color:#e4eef1;font-family:Rajdhani,sans-serif;',
-      'box-shadow:0 24px 80px rgba(0,0,0,.55),0 0 28px rgba(0,255,249,.08);max-height:90vh;overflow-y:auto;',
-    '}',
-    '#gr-consent-modal h2{',
-      'margin:0 0 7px;font-size:1.42rem;color:#f4fbfc;font-family:Orbitron,monospace;letter-spacing:.04em;',
-    '}',
-    '#gr-consent-modal p.subtitle{margin:0 0 18px;font-size:.9rem;color:#aebfc7;line-height:1.45;}',
-    '.gr-region{margin:0 0 16px;padding:10px 13px;border:1px solid rgba(0,255,249,.2);border-radius:9px;background:rgba(0,255,249,.065);color:#b9c7cd;font-size:.82rem;}',
-    '.gr-region strong{color:#00fff9;font-weight:700;}',
+    #gr-consent-overlay {
+      inline-size: min(36rem, calc(100% - 2rem));
+      max-inline-size: none;
+      max-block-size: calc(100% - 2rem);
+      max-block-size: calc(100dvh - 2rem);
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--gr-consent-divider);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px #0009;
+    }
+    #gr-consent-overlay::backdrop { background: #050a14be; }
+    #gr-consent-modal {
+      display: flex;
+      flex-direction: column;
+      max-block-size: calc(100vh - 2rem - 2px);
+      max-block-size: calc(100dvh - 2rem - 2px);
+    }
+    #gr-consent-modal h2 { font-size: 1.5rem; }
+    .gr-consent-scroll { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+    .gr-consent-header { padding: 1.4rem 1.5rem 1.1rem; }
+    .gr-consent-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+    .gr-consent-surface .gr-consent-close {
+      flex: 0 0 44px;
+      align-self: start;
+      border-color: transparent;
+      padding: 0;
+      color: var(--gr-consent-muted);
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+    .gr-consent-header .gr-consent-region { margin-block-start: .7rem; }
+    .gr-consent-categories { margin-inline: 1.5rem; border-block-start: 1px solid var(--gr-consent-divider); }
+    .gr-consent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .85rem;
+      padding-block: .9rem;
+    }
+    .gr-consent-row + .gr-consent-row { border-block-start: 1px solid var(--gr-consent-divider); }
+    .gr-consent-label { color: var(--gr-consent-fg); font-weight: 650; }
+    .gr-consent-description { margin: .15rem 0 0; color: var(--gr-consent-muted); }
+    .gr-consent-required {
+      flex: 0 0 auto;
+      border-radius: 4px;
+      padding: .2rem .5rem;
+      background: #263448;
+      color: var(--gr-consent-fg);
+      font-size: .75rem;
+      font-weight: 600;
+    }
 
-    /* category rows */
-    '.gr-cc-row{',
-      'display:flex;align-items:center;justify-content:space-between;',
-      'padding:14px 12px;border:1px solid rgba(255,255,255,.075);border-radius:10px;margin-top:9px;',
-    '}',
-    '.gr-cc-row:last-of-type{border-bottom:none;}',
-    '.gr-cc-label{font-weight:700;font-size:1rem;color:#f2f7f8;}',
-    '.gr-cc-desc{font-size:.84rem;color:#aebdc4;margin-top:3px;line-height:1.35;max-width:34rem;}',
+    .gr-consent-switch { position: relative; display: grid; flex: 0 0 46px; min-block-size: 44px; place-items: center; }
+    .gr-consent-switch input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+    .gr-consent-switch input:disabled { cursor: not-allowed; }
+    .gr-consent-track {
+      display: block;
+      position: relative;
+      inline-size: 44px;
+      block-size: 24px;
+      border: 1px solid #8495aa;
+      border-radius: 999px;
+      background: #233144;
+      pointer-events: none;
+    }
+    .gr-consent-track::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 3px;
+      inset-inline-start: 3px;
+      inline-size: 16px;
+      block-size: 16px;
+      border-radius: 50%;
+      background: #d5e0eb;
+    }
+    .gr-consent-switch input:checked + .gr-consent-track {
+      border-color: var(--gr-consent-accent);
+      background: var(--gr-consent-accent);
+    }
+    .gr-consent-switch input:checked + .gr-consent-track::after {
+      inset-inline-start: 23px;
+      background: #102523;
+    }
+    .gr-consent-switch input:focus-visible + .gr-consent-track {
+      outline: 2px solid var(--gr-consent-accent);
+      outline-offset: 3px;
+    }
+    .gr-consent-switch input:disabled + .gr-consent-track { opacity: .55; }
+    @media (forced-colors: active) {
+      .gr-consent-track::after { background: ButtonText; forced-color-adjust: none; }
+    }
+    #gr-consent-modal .gr-consent-actions {
+      padding: .85rem 1.5rem;
+      border-block-start: 1px solid var(--gr-consent-divider);
+      background: #111925;
+    }
+    #gr-cc-save { margin-inline-start: auto; }
 
-    /* toggle switch */
-    '.gr-toggle{position:relative;width:44px;height:24px;flex-shrink:0;cursor:pointer;}',
-    '.gr-toggle input{opacity:0;width:0;height:0;}',
-    '.gr-toggle .slider{',
-      'position:absolute;inset:0;background:#333;border-radius:24px;transition:background .2s;',
-    '}',
-    '.gr-toggle .slider::after{',
-      'content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;',
-      'background:#888;border-radius:50%;transition:transform .2s,background .2s;',
-    '}',
-    '.gr-toggle input:checked + .slider{background:rgba(0,255,249,.25);}',
-    '.gr-toggle input:checked + .slider::after{transform:translateX(20px);background:#00fff9;}',
-    '.gr-toggle input:focus-visible + .slider{outline:2px solid #00fff9;outline-offset:3px;}',
-    '.gr-toggle input:disabled + .slider{opacity:.5;cursor:not-allowed;}',
-
-    /* modal buttons */
-    '.gr-cc-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.08);padding-top:18px;}',
-    '.gr-cc-actions button{flex:1;min-width:110px;padding:10px 0;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:700;font-size:.92rem;transition:background .2s,box-shadow .2s;}',
-    '#gr-cc-save{background:#00fff9;color:#0a0a0a;}',
-    '#gr-cc-save:hover{box-shadow:0 0 14px rgba(0,255,249,.45);}',
-    '#gr-cc-accept-all{background:transparent;color:#00fff9;border:1px solid #00fff9;}',
-    '#gr-cc-accept-all:hover{background:rgba(0,255,249,.1);}',
-    '#gr-cc-reject-all{background:transparent;color:#aaa;border:1px solid #444;}',
-    '#gr-cc-reject-all:hover{border-color:#00fff9;color:#00fff9;}',
-
-    /* responsive */
-    '@media (max-width:540px){',
-      /* Compact bar on phones: one short line of text with the three buttons
-         in a single row. A tall stacked bar covered half the first screen and
-         appearing late hurt Lighthouse Speed Index on mobile. */
-      '#gr-cookie-bar{gap:6px 8px;padding:8px 10px;font-size:.8rem;line-height:1.3;text-align:center;}',
-      '#gr-cookie-bar>span{flex:1 1 100%;}',
-      '#gr-cookie-bar button{flex:1 1 0;padding:6px 4px;font-size:.82rem;min-height:40px;}',
-      '.gr-cc-actions{flex-direction:column;}',
-    '}',
-    '@media (prefers-reduced-motion:reduce){#gr-cookie-bar,.gr-toggle .slider,.gr-toggle .slider::after{transition:none;}}'
-  ].join('');
+    @media (max-width: 850px) {
+      #gr-cookie-bar.visible { flex-wrap: wrap; }
+      #gr-cookie-bar .gr-consent-actions { flex: 1 1 100%; }
+    }
+    @media (max-width: 540px) {
+      #gr-cookie-bar {
+        inset-inline: .65rem;
+        inset-block-end: max(.65rem, env(safe-area-inset-bottom));
+        padding: .75rem .85rem;
+      }
+      .gr-consent-header { padding: .9rem 1rem .75rem; }
+      .gr-consent-categories { margin-inline: 1rem; }
+      #gr-consent-modal .gr-consent-actions { padding: .7rem 1rem; }
+      .gr-consent-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .gr-consent-actions button { padding-inline: .4rem; }
+      #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-prefs,
+      #gr-cc-save { grid-column: 1 / -1; margin-inline-start: 0; }
+    }
+    @media (max-height: 340px) {
+      #gr-consent-overlay { overflow: auto; }
+      #gr-consent-modal { max-block-size: none; }
+    }
+  `;
   document.head.appendChild(style);
 
-  /* ── inject HTML ───────────────────────────────────────── */
+  var legalLink = optionalAnalytics
+    ? '<a href="https://legal.glitchrealm.ca/">Legal Center</a>'
+    : '<a href="https://legal.glitchrealm.ca/cookie-policy">Learn more</a>';
+  var regionNotice = optionalAnalytics
+    ? '<p class="gr-consent-region">Detected region: <strong data-gr-consent-region></strong></p>'
+    : '';
+  var rejectLabel = optionalAnalytics ? 'Reject optional' : 'Reject Ads';
+  var analyticsDescription = 'Helps us understand how people discover and play games.';
+  var advertisingDescription = optionalAnalytics
+    ? 'Saves a choice for future ads. No ads run today.'
+    : 'Personalized ads that help fund GlitchRealm (e.g., Google AdSense).';
   var wrapper = document.createElement('div');
-  wrapper.innerHTML = [
-    /* ---- bottom bar ---- */
-    '<div id="gr-cookie-bar" role="region" aria-label="Cookie choices">',
-      '<span><span id="gr-cookie-notice">' + (optionalAnalytics
-        ? 'Choose whether to allow optional analytics and advertising cookies.'
-        : 'We use cookies to keep the site running and improve your experience.') +
-        '</span> <a href="https://legal.glitchrealm.ca/' + (optionalAnalytics ? '' : 'cookie-policy') + '">' +
-        (optionalAnalytics ? 'Legal Center' : 'Learn more') + '</a></span>',
-      '<button id="gr-cb-accept">Accept All</button>',
-      '<button id="gr-cb-reject">' + (optionalAnalytics ? 'Reject optional' : 'Reject Ads') + '</button>',
-      '<button id="gr-cb-prefs">' + (optionalAnalytics ? 'Modify Preferences' : 'Preferences') + '</button>',
-    '</div>',
+  wrapper.innerHTML = `
+    <section id="gr-cookie-bar" class="gr-consent-surface" aria-labelledby="gr-cookie-heading">
+      <div>
+        <h2 id="gr-cookie-heading">Your privacy choices</h2>
+        <p class="gr-consent-copy"><span id="gr-cookie-notice">${optionalAnalytics
+          ? 'Choose whether to allow optional analytics. You can change your choice anytime.'
+          : 'We use cookies to keep the site running and improve your experience.'}</span> ${legalLink}</p>
+        ${regionNotice}
+      </div>
+      <div class="gr-consent-actions">
+        <button type="button" class="gr-consent-primary" id="gr-cb-accept">Accept All</button>
+        <button type="button" id="gr-cb-reject">${rejectLabel}</button>
+        <button type="button" id="gr-cb-prefs">${optionalAnalytics ? 'Modify Preferences' : 'Preferences'}</button>
+      </div>
+    </section>
 
-    /* ---- modal overlay ---- */
-    '<div id="gr-consent-overlay" role="dialog" aria-modal="true" aria-label="Cookie preferences">',
-      '<div id="gr-consent-modal">',
-        '<h2>Cookie Preferences</h2>',
-        '<p class="subtitle">Choose which cookies you allow. Essential cookies cannot be disabled.</p>',
-        optionalAnalytics ? '<p class="gr-region" aria-live="polite">Detected region: <strong>' + detectedRegion + '</strong></p>' : '',
-
-        /* Essential */
-        '<div class="gr-cc-row">',
-          '<div>',
-            '<div class="gr-cc-label">Essential</div>',
-            '<div class="gr-cc-desc">Authentication, security, and site preferences' + (optionalAnalytics ? '.' : ', plus first-party usage analytics.') + '</div>',
-          '</div>',
-          '<label class="gr-toggle"><input type="checkbox" checked disabled><span class="slider"></span></label>',
-        '</div>',
-
-        optionalAnalytics ? [
-          '<div class="gr-cc-row">',
-            '<div>',
-              '<div class="gr-cc-label" id="gr-cc-analytics-label">Analytics</div>',
-              '<div class="gr-cc-desc" id="gr-cc-analytics-help">Helps us understand game discovery, player use, and giveaways.</div>',
-            '</div>',
-            '<label class="gr-toggle"><input type="checkbox" id="gr-cc-analytics" aria-labelledby="gr-cc-analytics-label" aria-describedby="gr-cc-analytics-help"><span class="slider"></span></label>',
-          '</div>'
-        ].join('') : '',
-
-        /* Advertising */
-        '<div class="gr-cc-row">',
-          '<div>',
-            '<div class="gr-cc-label">Advertising</div>',
-            '<div class="gr-cc-desc" id="gr-cc-advertising-help">' + (optionalAnalytics
-              ? 'Save a preference for future ads. GlitchRealm does not currently serve ads.'
-              : 'Personalized ads that help fund GlitchRealm (e.g., Google AdSense).') + '</div>',
-          '</div>',
-          '<label class="gr-toggle"><input type="checkbox" id="gr-cc-advertising" aria-label="Advertising" aria-describedby="gr-cc-advertising-help"><span class="slider"></span></label>',
-        '</div>',
-
-        /* Actions */
-        '<div class="gr-cc-actions">',
-          '<button id="gr-cc-save">Save Preferences</button>',
-          '<button id="gr-cc-accept-all">Accept All</button>',
-          '<button id="gr-cc-reject-all">' + (optionalAnalytics ? 'Reject optional' : 'Reject Ads') + '</button>',
-        '</div>',
-      '</div>',
-    '</div>'
-  ].join('');
+    <dialog id="gr-consent-overlay" class="gr-consent-surface" aria-labelledby="gr-consent-title">
+      <div id="gr-consent-modal">
+        <div class="gr-consent-scroll">
+          <header class="gr-consent-header">
+            <div class="gr-consent-heading">
+              <h2 id="gr-consent-title" tabindex="-1">Cookie preferences</h2>
+              <button type="button" id="gr-cc-close" class="gr-consent-close" aria-label="Close preferences"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <p class="gr-consent-copy">Choose what to allow on this device. ${legalLink}</p>
+            ${regionNotice}
+          </header>
+          <div class="gr-consent-categories">
+            <div class="gr-consent-row">
+              <div>
+                <div class="gr-consent-label">Essential</div>
+                <p class="gr-consent-description">Required for sign-in, security, and site settings${optionalAnalytics ? '.' : ', plus first-party usage analytics.'}</p>
+              </div>
+              <span class="gr-consent-required">Always on</span>
+            </div>
+            ${optionalAnalytics ? `
+              <div class="gr-consent-row">
+                <div>
+                  <label class="gr-consent-label" for="gr-cc-analytics">Analytics</label>
+                  <p class="gr-consent-description" id="gr-cc-analytics-help">${analyticsDescription}</p>
+                </div>
+                <div class="gr-consent-switch">
+                  <input type="checkbox" role="switch" id="gr-cc-analytics" aria-describedby="gr-cc-analytics-help">
+                  <span class="gr-consent-track" aria-hidden="true"></span>
+                </div>
+              </div>` : ''}
+            <div class="gr-consent-row">
+              <div>
+                <label class="gr-consent-label" for="gr-cc-advertising">Advertising</label>
+                <p class="gr-consent-description" id="gr-cc-advertising-help">${advertisingDescription}</p>
+              </div>
+              <div class="gr-consent-switch">
+                <input type="checkbox" role="switch" id="gr-cc-advertising" aria-describedby="gr-cc-advertising-help">
+                <span class="gr-consent-track" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="gr-consent-actions">
+          <button type="button" id="gr-cc-reject-all">${rejectLabel}</button>
+          <button type="button" id="gr-cc-accept-all">Accept All</button>
+          <button type="button" id="gr-cc-save" class="gr-consent-primary">Save Preferences</button>
+        </div>
+      </div>
+    </dialog>
+  `;
 
   document.body.appendChild(wrapper);
 
-  /* ── DOM refs ──────────────────────────────────────────── */
-  var bar          = document.getElementById('gr-cookie-bar');
-  var overlay      = document.getElementById('gr-consent-overlay');
-  var chkAds       = document.getElementById('gr-cc-advertising');
+  var bar = document.getElementById('gr-cookie-bar');
+  var dialog = document.getElementById('gr-consent-overlay');
+  var chkAds = document.getElementById('gr-cc-advertising');
   var chkAnalytics = document.getElementById('gr-cc-analytics');
   var returnFocus;
 
+  // The game player reserves room for the notice without guessing its wrapped height.
+  if (window.ResizeObserver && document.querySelector('.gr-player, .tester-player-stack')) {
+    new ResizeObserver(function () {
+      var top = bar.getBoundingClientRect().top;
+      if (bar.classList.contains('visible')) {
+        document.documentElement.style.setProperty('--gr-consent-clearance', (window.innerHeight - top) + 'px');
+      }
+    }).observe(bar);
+  }
+
+  function updateRegionDisplay() {
+    if (!optionalAnalytics) return;
+    var code = timing.find(function (entry) {
+      return entry.name === 'gr-analytics-optin' || entry.name === 'gr-analytics-optout' || entry.name === 'gr-gpc';
+    })?.description;
+    var region = 'Not available';
+    if (/^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/.test(code) && !code.startsWith('ZZ')) {
+      var country = Intl.DisplayNames && new Intl.DisplayNames(['en'], {
+        type: 'region', fallback: 'none'
+      }).of(code.slice(0, 2));
+      region = country && country !== code ? country + ' (' + code + ')' : code;
+    }
+    wrapper.querySelectorAll('[data-gr-consent-region]').forEach(function (element) {
+      element.textContent = region;
+    });
+  }
+  updateRegionDisplay();
+
   function updateBannerNotice() {
-    if (!regionalModel) return;
+    if (!optionalAnalytics) return;
     var effective = getEffectiveConsent();
+    if (!regionalModel && effective.source !== 'gpc') return;
     document.getElementById('gr-cookie-notice').textContent = effective.source === 'gpc'
-      ? 'Your browser’s privacy signal keeps optional analytics off.'
+      ? 'Your browser’s Global Privacy Control keeps optional tracking off.'
       : effective.source === 'regional-default'
-        ? 'GlitchRealm uses optional analytics to improve games. You can turn it off anytime.'
-        : 'Allow optional analytics to help GlitchRealm improve games.';
+        ? 'Analytics is on by default. You can turn it off anytime.'
+        : 'Allow optional analytics to help us improve GlitchRealm.';
     document.getElementById('gr-cb-reject').hidden = effective.source === 'regional-default';
     document.getElementById('gr-cb-accept').disabled = effective.source === 'gpc';
   }
@@ -297,6 +477,7 @@
   function hideBar() { bar.classList.remove('visible'); }
   function showBar() { requestAnimationFrame(function () { bar.classList.add('visible'); }); }
   function openModal() {
+    if (dialog.open) return;
     returnFocus = document.activeElement;
     var c = optionalAnalytics ? getEffectiveConsent() : getConsent();
     chkAds.checked = c?.advertising === true;
@@ -307,20 +488,24 @@
       chkAnalytics.disabled = gpcEnabled();
       document.getElementById('gr-cc-analytics-help').textContent = chkAnalytics.disabled
         ? 'Your browser’s Global Privacy Control keeps analytics off.'
-        : 'Helps us understand game discovery, player use, and giveaways.';
+        : analyticsDescription;
       document.getElementById('gr-cc-advertising-help').textContent = chkAds.disabled
         ? 'Your browser’s Global Privacy Control keeps advertising off.'
-        : 'Save a preference for future ads. GlitchRealm does not currently serve ads.';
+        : advertisingDescription;
     }
-    overlay.classList.add('open');
-    document.getElementById('gr-cc-save').focus();
+    dialog.showModal();
+    document.getElementById('gr-consent-title').focus();
   }
   function closeModal() {
-    if (!overlay.classList.contains('open')) return;
-    overlay.classList.remove('open');
-    if (returnFocus?.offsetWidth && (!bar.contains(returnFocus) || bar.classList.contains('visible'))) returnFocus.focus();
-    else document.querySelector('[onclick*="openConsentManager"]')?.focus();
+    if (dialog.open) dialog.close();
   }
+  dialog.addEventListener('close', function () {
+    if (returnFocus?.offsetWidth && (!bar.contains(returnFocus) || bar.classList.contains('visible'))) {
+      returnFocus.focus({ preventScroll: true });
+    } else {
+      document.querySelector('[onclick*="openConsentManager"]')?.focus({ preventScroll: true });
+    }
+  });
 
   function accept(advertising, analytics) {
     if (gpcEnabled()) advertising = analytics = false;
@@ -346,24 +531,23 @@
     accept(false, false);
   });
 
-  /* close modal on overlay click */
-  overlay.addEventListener('click', function (e) {
-    if (e.target === overlay) closeModal();
+  document.getElementById('gr-cc-close').addEventListener('click', closeModal);
+  dialog.addEventListener('cancel', function (event) {
+    event.preventDefault();
+    closeModal();
   });
-
-  /* Escape key closes modal */
-  document.addEventListener('keydown', function (e) {
-    if (!overlay.classList.contains('open')) return;
-    if (e.key === 'Escape') closeModal();
-    if (e.key !== 'Tab') return;
-    var focusable = overlay.querySelectorAll('input:not(:disabled), button:not(:disabled)');
-    var first = focusable[0];
-    var last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
+  dialog.addEventListener('click', function (event) {
+    if (event.target === dialog) closeModal();
+  });
+  dialog.addEventListener('keydown', function (event) {
+    if (event.key !== 'Tab') return;
+    var first = document.getElementById('gr-cc-close');
+    var last = document.getElementById('gr-cc-save');
+    if (event.shiftKey && (event.target === first || event.target.id === 'gr-consent-title')) {
+      event.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
+    } else if (!event.shiftKey && event.target === last) {
+      event.preventDefault();
       first.focus();
     }
   });
