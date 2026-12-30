@@ -253,7 +253,7 @@ function installAnalytics(html, file) {
 
   // Keep one consent default ahead of the GA4 loader, not a separate GTM
   // container that could also configure this destination and send page views.
-  const regionalOptOut = analyticsOptOutRegions.length > 0 ? ' data-analytics-regional-optout' : '';
+  const regionalOptOut = analyticsOptOutRegions.length > 0 ? ' data-analytics-regional-model' : '';
   return html.replace(/<script data-google-consent>[\s\S]*?<\/script>\s*/g, '')
     .replace(/<head\b[^>]*>/i, (head) => `${head}
   ${GOOGLE_CONSENT_DEFAULT.replace("analytics_storage: 'granted'", "analytics_storage: 'denied'")}

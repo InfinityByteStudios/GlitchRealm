@@ -6,11 +6,12 @@ const optInCountries = new Set("AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT 
 
 export function consentTiming(country, subdivision, gpc, approvedRegions = regions) {
   if (gpc) return "gr-gpc";
-  if (!/^[A-Z]{2}$/.test(country ?? "") || optInCountries.has(country) || !Array.isArray(approvedRegions)) return null;
-  const hasSubdivision = /^[A-Z0-9]{1,3}$/.test(subdivision ?? "");
-  return approvedRegions.includes(country) ||
-    (hasSubdivision && approvedRegions.includes(`${country}-${subdivision}`))
-    ? "gr-analytics-optout" : null;
+  if (optInCountries.has(country)) return "gr-analytics-optin";
+  if (!/^[A-Z]{2}$/.test(country ?? "") || !Array.isArray(approvedRegions)) return "gr-analytics-optout";
+  // Every non-prior-opt-in region defaults on under LC-2026.9. The allowlist
+  // remains available for documenting reviewed jurisdictions and future policy
+  // narrowing, but it does not change this default branch.
+  return "gr-analytics-optout";
 }
 
 export function withRegionalConsent(request, context, response) {

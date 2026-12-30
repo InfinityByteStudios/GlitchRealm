@@ -110,11 +110,13 @@ test('one approved destination with a sanitized page context', () => {
 
 test('regional signals use an explicit allowlist and yield to GPC', () => {
   assert.equal(consentTiming('US', 'OR', false, ['US-OR']), 'gr-analytics-optout');
-  assert.equal(consentTiming('US', 'WA', false, ['US-OR']), null);
-  assert.equal(consentTiming('US', undefined, false, ['US-OR']), null);
-  assert.equal(consentTiming(undefined, undefined, false, ['US']), null);
-  assert.equal(consentTiming('CH', 'ZH', false, ['CH']), null);
+  assert.equal(consentTiming('US', 'WA', false, ['US-OR']), 'gr-analytics-optout');
+  assert.equal(consentTiming('US', undefined, false, ['US-OR']), 'gr-analytics-optout');
+  assert.equal(consentTiming(undefined, undefined, false, ['US']), 'gr-analytics-optout');
+  assert.equal(consentTiming('CH', 'ZH', false, ['CH']), 'gr-analytics-optin');
   assert.equal(consentTiming('US', 'OR', true, ['US-OR']), 'gr-gpc');
+  assert.equal(consentTiming('GB', undefined, false, ['US-OR']), 'gr-analytics-optin');
+  assert.equal(consentTiming('ZZ', undefined, false, ['US-OR']), 'gr-analytics-optout');
   assert.equal(consentTiming('US', 'OR', false), 'gr-analytics-optout', 'US is explicitly allowlisted by LC-2026.9');
   assert.equal(loadTag({ gpc: true }).scripts.length, 0);
 });

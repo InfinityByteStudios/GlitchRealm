@@ -27,9 +27,10 @@
   var regionalModel = Boolean(analyticsBootstrap);
   var navigation = regionalModel ? window.performance?.getEntriesByType?.('navigation')?.[0] : null;
   var timing = navigation?.serverTiming || [];
-  var regionalDefault = Boolean(analyticsBootstrap?.hasAttribute('data-analytics-regional-optout') &&
+  var regionalDefault = Boolean(analyticsBootstrap?.hasAttribute('data-analytics-regional-model') &&
     navigation?.transferSize > 0 && !navigation.workerStart &&
     navigation.deliveryType !== 'cache' && (!navigation.responseStatus || navigation.responseStatus === 200) &&
+    !timing.some(function (entry) { return entry.name === 'gr-analytics-optin'; }) &&
     timing.filter(function (entry) { return entry.name === 'gr-analytics-optout'; }).length === 1);
 
   function gpcEnabled() {
