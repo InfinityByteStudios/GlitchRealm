@@ -27,6 +27,10 @@
   var regionalModel = Boolean(analyticsBootstrap);
   var navigation = regionalModel ? window.performance?.getEntriesByType?.('navigation')?.[0] : null;
   var timing = navigation?.serverTiming || [];
+  var regionTiming = timing.find(function (entry) {
+    return entry.name === 'gr-analytics-optin' || entry.name === 'gr-analytics-optout' || entry.name === 'gr-gpc';
+  });
+  var detectedRegion = regionTiming?.description || 'Not available';
   var regionalDefault = Boolean(analyticsBootstrap?.hasAttribute('data-analytics-regional-model') &&
     navigation?.transferSize > 0 && !navigation.workerStart &&
     navigation.deliveryType !== 'cache' && (!navigation.responseStatus || navigation.responseStatus === 200) &&
@@ -443,9 +447,7 @@
 
   function updateRegionDisplay() {
     if (!optionalAnalytics) return;
-    var code = timing.find(function (entry) {
-      return entry.name === 'gr-analytics-optin' || entry.name === 'gr-analytics-optout' || entry.name === 'gr-gpc';
-    })?.description;
+    var code = detectedRegion;
     var region = 'Not available';
     if (/^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/.test(code) && !code.startsWith('ZZ')) {
       var country = Intl.DisplayNames && new Intl.DisplayNames(['en'], {
