@@ -118,227 +118,154 @@
   var style = document.createElement('style');
   style.textContent = `
     .gr-consent-surface {
-      --gr-consent-bg: #151d29;
-      --gr-consent-divider: #344355;
-      --gr-consent-fg: #f2f6fb;
-      --gr-consent-muted: #b9c6d6;
-      --gr-consent-accent: #a1ece6;
+      --gr-consent-bg: #fff;
+      --gr-consent-divider: #dadce0;
+      --gr-consent-fg: #202124;
+      --gr-consent-muted: #5f6368;
+      --gr-consent-accent: #1967d2;
       box-sizing: border-box;
-      color-scheme: dark;
+      color-scheme: light;
       color: var(--gr-consent-fg);
       background: var(--gr-consent-bg);
-      font: 400 .875rem/1.5 system-ui, sans-serif;
+      font: 400 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       text-align: start;
+      letter-spacing: normal;
+      text-shadow: none;
     }
-    .gr-consent-surface *, .gr-consent-surface *::before, .gr-consent-surface *::after {
-      box-sizing: border-box;
-    }
-    .gr-consent-surface :focus-visible {
-      outline: 2px solid var(--gr-consent-accent);
-      outline-offset: 3px;
-    }
-    .gr-consent-surface a {
-      color: var(--gr-consent-accent);
-      text-decoration: underline;
-      text-underline-offset: .2em;
-      font-weight: 600;
-      white-space: nowrap;
-    }
+    .gr-consent-surface *, .gr-consent-surface *::before, .gr-consent-surface *::after { box-sizing: border-box; }
+    .gr-consent-surface :focus-visible { outline: 2px solid var(--gr-consent-accent); outline-offset: 3px; }
+    .gr-consent-surface a { color: var(--gr-consent-accent); text-decoration: underline; text-underline-offset: 3px; font-weight: 400; white-space: nowrap; }
     .gr-consent-surface button {
       min-block-size: 44px;
-      border: 1px solid #64748a;
-      border-radius: 6px;
-      padding: .55rem .85rem;
+      border: 1px solid var(--gr-consent-accent);
+      border-radius: 999px;
+      padding: 10px 22px;
       background: transparent;
-      color: var(--gr-consent-fg);
+      color: var(--gr-consent-accent);
       font: inherit;
       font-weight: 600;
+      line-height: 1.4;
       text-align: center;
+      text-transform: none;
+      letter-spacing: normal;
+      box-shadow: none;
       cursor: pointer;
     }
     .gr-consent-surface button[hidden] { display: none; }
-    .gr-consent-surface button:hover:not(:disabled) { background: #263448; }
-    .gr-consent-surface button.gr-consent-primary {
-      border-color: var(--gr-consent-accent);
-      background: var(--gr-consent-accent);
-      color: #102523;
-    }
-    .gr-consent-surface button.gr-consent-primary:hover:not(:disabled) {
-      border-color: #c6faf6;
-      background: #c6faf6;
-    }
-    .gr-consent-surface button:disabled { opacity: .55; cursor: not-allowed; }
+    .gr-consent-surface button:hover:not(:disabled) { background: #f0f5fc; }
+    .gr-consent-surface button.gr-consent-primary { background: var(--gr-consent-accent); color: #fff; }
+    .gr-consent-surface button.gr-consent-primary:hover:not(:disabled) { background: #1557b0; border-color: #1557b0; }
+    .gr-consent-surface button:disabled { opacity: .5; cursor: not-allowed; }
 
     #gr-cookie-bar {
       position: fixed;
       z-index: 100000;
-      inset-inline: 1.25rem;
-      inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
-      margin-inline: auto;
-      max-inline-size: 72rem;
-      max-block-size: calc(100% - 2.5rem);
+      inset-inline: 0;
+      inset-block-end: 0;
+      max-block-size: 100%;
+      max-block-size: 100dvh;
       overflow: auto;
-      border: 1px solid var(--gr-consent-divider);
-      border-inline-start: 3px solid var(--gr-consent-accent);
-      border-radius: 10px;
-      padding: .95rem 1.25rem;
-      box-shadow: 0 12px 36px #0008;
+      border: 0;
+      border-block-start: 1px solid var(--gr-consent-divider);
+      border-radius: 0;
+      padding: 24px max(32px, calc((100vw - 1200px) / 2));
+      padding-block-end: max(24px, env(safe-area-inset-bottom));
+      box-shadow: 0 -2px 12px #0000000a;
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: .85rem 1.5rem;
-      transition-property: none;
+      gap: 24px 48px;
     }
     #gr-cookie-bar.visible { display: flex; }
-    #gr-cookie-bar:has(~ #gr-consent-overlay[open]) { opacity: 0; }
-    #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept {
-      border-color: #64748a;
-      background: transparent;
-      color: var(--gr-consent-fg);
-    }
-    #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept:hover:not(:disabled) {
-      background: #263448;
-    }
+    #gr-cookie-bar:has(~ #gr-consent-overlay[open]) { visibility: hidden; }
+    #gr-cookie-bar > div:first-child { flex: 1 1 480px; max-inline-size: 66ch; }
     #gr-cookie-bar h2, #gr-consent-modal h2 {
       margin: 0;
       color: var(--gr-consent-fg);
-      font: 700 1.125rem/1.3 system-ui, sans-serif;
+      font: 600 18px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       text-transform: none;
-      letter-spacing: -.015em;
+      letter-spacing: -.02em;
+      text-shadow: none;
     }
-    .gr-consent-copy, .gr-consent-region {
-      margin: .3rem 0 0;
-      color: var(--gr-consent-muted);
-    }
-    .gr-consent-region { font-size: .8125rem; }
-    .gr-consent-region strong { color: var(--gr-consent-fg); font-weight: 600; }
-    .gr-consent-actions { display: flex; align-items: stretch; gap: .5rem; flex-wrap: wrap; }
-    #gr-cookie-bar .gr-consent-actions { flex: 0 0 auto; }
+    .gr-consent-copy { margin: 8px 0 0; color: var(--gr-consent-muted); }
+    .gr-consent-region { margin: 12px 0 0; color: var(--gr-consent-muted); font-size: 12px; }
+    .gr-consent-region strong { color: inherit; font-weight: 400; }
+    #gr-cookie-bar .gr-consent-region { margin-block-start: 6px; }
+    .gr-consent-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    #gr-cookie-bar .gr-consent-actions { flex: 0 0 auto; justify-content: end; }
+    #gr-cb-accept, #gr-cb-reject { min-inline-size: 124px; }
+    #gr-cookie-bar #gr-cb-prefs { border-color: transparent; padding-inline: 12px; }
 
     #gr-consent-overlay {
-      inline-size: min(36rem, calc(100% - 2rem));
+      inline-size: min(560px, calc(100% - 40px));
       max-inline-size: none;
-      max-block-size: calc(100% - 2rem);
-      max-block-size: calc(100dvh - 2rem);
+      max-block-size: calc(100% - 40px);
+      max-block-size: calc(100dvh - 40px);
       margin: auto;
       padding: 0;
       border: 1px solid var(--gr-consent-divider);
-      border-radius: 14px;
+      border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 24px 64px #0009;
+      box-shadow: 0 16px 48px #00000026;
     }
-    #gr-consent-overlay::backdrop { background: #050a14be; }
-    #gr-consent-modal {
-      display: flex;
-      flex-direction: column;
-      max-block-size: calc(100vh - 2rem - 2px);
-      max-block-size: calc(100dvh - 2rem - 2px);
-    }
-    #gr-consent-modal h2 { font-size: 1.5rem; }
+    #gr-consent-overlay::backdrop { background: #20212466; }
+    #gr-consent-modal { display: flex; flex-direction: column; max-block-size: calc(100vh - 42px); max-block-size: calc(100dvh - 42px); }
+    #gr-consent-modal h2 { font-size: 24px; font-weight: 500; }
     .gr-consent-scroll { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
-    .gr-consent-header { padding: 1.4rem 1.5rem 1.1rem; }
-    .gr-consent-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+    .gr-consent-header { padding: 28px 32px 24px; }
+    .gr-consent-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
     .gr-consent-surface .gr-consent-close {
       flex: 0 0 44px;
-      align-self: start;
+      margin-inline-end: -12px;
       border-color: transparent;
       padding: 0;
       color: var(--gr-consent-muted);
-      font-size: 1.5rem;
+      font-size: 28px;
+      font-weight: 400;
       line-height: 1;
     }
-    .gr-consent-header .gr-consent-region { margin-block-start: .7rem; }
-    .gr-consent-categories { margin-inline: 1.5rem; border-block-start: 1px solid var(--gr-consent-divider); }
-    .gr-consent-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .85rem;
-      padding-block: .9rem;
-    }
+    .gr-consent-categories { margin-inline: 32px; border-block-start: 1px solid var(--gr-consent-divider); }
+    .gr-consent-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 22px; }
     .gr-consent-row + .gr-consent-row { border-block-start: 1px solid var(--gr-consent-divider); }
-    .gr-consent-label { color: var(--gr-consent-fg); font-weight: 650; }
-    .gr-consent-description { margin: .15rem 0 0; color: var(--gr-consent-muted); }
-    .gr-consent-required {
-      flex: 0 0 auto;
-      border-radius: 4px;
-      padding: .2rem .5rem;
-      background: #263448;
-      color: var(--gr-consent-fg);
-      font-size: .75rem;
-      font-weight: 600;
-    }
-
-    .gr-consent-switch { position: relative; display: grid; flex: 0 0 46px; min-block-size: 44px; place-items: center; }
-    .gr-consent-switch input {
-      position: absolute;
-      inset: 0;
-      inline-size: 100%;
-      block-size: 100%;
-      opacity: 0;
-      margin: 0;
-      cursor: pointer;
-    }
+    .gr-consent-label { color: var(--gr-consent-fg); font-size: 15px; font-weight: 600; }
+    .gr-consent-description { margin: 6px 0 0; color: var(--gr-consent-muted); }
+    .gr-consent-required { flex: 0 0 auto; color: var(--gr-consent-muted); font-size: 12px; }
+    .gr-consent-switch { position: relative; display: grid; flex: 0 0 48px; min-block-size: 44px; place-items: center; }
+    .gr-consent-switch input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; margin: 0; cursor: pointer; }
     .gr-consent-switch input:disabled { cursor: not-allowed; }
-    .gr-consent-track {
-      display: block;
-      position: relative;
-      inline-size: 44px;
-      block-size: 24px;
-      border: 1px solid #8495aa;
-      border-radius: 999px;
-      background: #233144;
-      pointer-events: none;
-    }
-    .gr-consent-track::after {
-      content: "";
-      position: absolute;
-      inset-block-start: 3px;
-      inset-inline-start: 3px;
-      inline-size: 16px;
-      block-size: 16px;
-      border-radius: 50%;
-      background: #d5e0eb;
-    }
-    .gr-consent-switch input:checked + .gr-consent-track {
-      border-color: var(--gr-consent-accent);
-      background: var(--gr-consent-accent);
-    }
-    .gr-consent-switch input:checked + .gr-consent-track::after {
-      inset-inline-start: 23px;
-      background: #102523;
-    }
-    .gr-consent-switch input:focus-visible + .gr-consent-track {
-      outline: 2px solid var(--gr-consent-accent);
-      outline-offset: 3px;
-    }
-    .gr-consent-switch input:disabled + .gr-consent-track { opacity: .55; }
+    .gr-consent-track { display: block; position: relative; inline-size: 44px; block-size: 26px; border: 1px solid #80868b; border-radius: 999px; background: #80868b; pointer-events: none; }
+    .gr-consent-track::after { content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; inline-size: 20px; block-size: 20px; border-radius: 50%; background: #fff; }
+    .gr-consent-switch input:checked + .gr-consent-track { border-color: var(--gr-consent-accent); background: var(--gr-consent-accent); }
+    .gr-consent-switch input:checked + .gr-consent-track::after { inset-inline-start: 20px; }
+    .gr-consent-switch input:focus-visible + .gr-consent-track { outline: 2px solid var(--gr-consent-accent); outline-offset: 3px; }
+    .gr-consent-switch input:disabled + .gr-consent-track { opacity: .5; }
     @media (forced-colors: active) {
-      .gr-consent-track::after { background: ButtonText; forced-color-adjust: none; }
+      .gr-consent-track { forced-color-adjust: none; background: Canvas; border-color: ButtonText; }
+      .gr-consent-track::after { background: ButtonText; }
+      .gr-consent-switch input:checked + .gr-consent-track { background: Highlight; border-color: Highlight; }
+      .gr-consent-switch input:checked + .gr-consent-track::after { background: HighlightText; }
     }
-    #gr-consent-modal .gr-consent-actions {
-      padding: .85rem 1.5rem;
-      border-block-start: 1px solid var(--gr-consent-divider);
-      background: #111925;
-    }
+    #gr-consent-modal .gr-consent-actions { padding: 20px 32px; border-block-start: 1px solid var(--gr-consent-divider); gap: 8px; }
+    #gr-consent-modal .gr-consent-actions button { padding-inline: 16px; }
     #gr-cc-save { margin-inline-start: auto; }
 
-    @media (max-width: 850px) {
-      #gr-cookie-bar.visible { flex-wrap: wrap; }
-      #gr-cookie-bar .gr-consent-actions { flex: 1 1 100%; }
+    @media (max-width: 1100px) {
+      #gr-cookie-bar.visible { flex-wrap: wrap; gap: 20px; }
+      #gr-cookie-bar > div:first-child { flex-basis: 100%; max-inline-size: 80ch; }
+      #gr-cookie-bar .gr-consent-actions { justify-content: start; }
     }
     @media (max-width: 540px) {
-      #gr-cookie-bar {
-        inset-inline: .65rem;
-        inset-block-end: max(.65rem, env(safe-area-inset-bottom));
-        padding: .75rem .85rem;
-      }
-      .gr-consent-header { padding: .9rem 1rem .75rem; }
-      .gr-consent-categories { margin-inline: 1rem; }
-      #gr-consent-modal .gr-consent-actions { padding: .7rem 1rem; }
-      .gr-consent-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .gr-consent-actions button { padding-inline: .4rem; }
-      #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-prefs,
+      #gr-cookie-bar { padding: 20px; padding-block-end: max(20px, env(safe-area-inset-bottom)); }
+      #gr-cookie-bar .gr-consent-actions { inline-size: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      #gr-cookie-bar .gr-consent-actions button { min-inline-size: 0; padding-inline: 12px; }
+      #gr-cookie-bar #gr-cb-prefs { grid-column: 1 / -1; }
+      #gr-consent-overlay { inline-size: calc(100% - 24px); max-block-size: calc(100dvh - 24px); border-radius: 16px; }
+      #gr-consent-modal { max-block-size: calc(100dvh - 26px); }
+      .gr-consent-header { padding: 20px 24px; }
+      .gr-consent-categories { margin-inline: 24px; }
+      .gr-consent-row { gap: 16px; padding-block: 20px; }
+      #gr-consent-modal .gr-consent-actions { padding: 16px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #gr-consent-modal .gr-consent-actions button { padding-inline: 8px; }
       #gr-cc-save { grid-column: 1 / -1; margin-inline-start: 0; }
     }
     @media (max-height: 340px) {
@@ -354,7 +281,7 @@
   var regionNotice = optionalAnalytics
     ? '<p class="gr-consent-region">Detected region: <strong data-gr-consent-region></strong></p>'
     : '';
-  var rejectLabel = optionalAnalytics ? 'Reject optional' : 'Reject Ads';
+  var rejectLabel = optionalAnalytics ? 'Reject optional' : 'Reject ads';
   var analyticsDescription = 'Helps us understand how people discover and play games.';
   var advertisingDescription = optionalAnalytics
     ? 'Saves a choice for future ads. No ads run today.'
@@ -370,9 +297,9 @@
         ${regionNotice}
       </div>
       <div class="gr-consent-actions">
-        <button type="button" class="gr-consent-primary" id="gr-cb-accept">Accept All</button>
+        <button type="button" id="gr-cb-accept">Accept all</button>
         <button type="button" id="gr-cb-reject">${rejectLabel}</button>
-        <button type="button" id="gr-cb-prefs">${optionalAnalytics ? 'Modify Preferences' : 'Preferences'}</button>
+        <button type="button" id="gr-cb-prefs">Manage preferences</button>
       </div>
     </section>
 
@@ -420,8 +347,8 @@
         </div>
         <div class="gr-consent-actions">
           <button type="button" id="gr-cc-reject-all">${rejectLabel}</button>
-          <button type="button" id="gr-cc-accept-all">Accept All</button>
-          <button type="button" id="gr-cc-save" class="gr-consent-primary">Save Preferences</button>
+          <button type="button" id="gr-cc-accept-all">Accept all</button>
+          <button type="button" id="gr-cc-save" class="gr-consent-primary">Save preferences</button>
         </div>
       </div>
     </dialog>
