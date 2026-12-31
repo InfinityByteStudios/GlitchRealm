@@ -43,6 +43,12 @@
   # one file instead of walking node_modules, which avoids that failure mode.
   node_bundler = "esbuild"
 
+# Provide the request-scoped region signal to the shared consent UI on every
+# main-site HTML route, including pages not otherwise handled by an edge function.
+[[edge_functions]]
+  function = "consent-region"
+  path = "/*"
+
   [functions."submit-game"]
   # sharp ships a native addon esbuild can't compile into the bundle; keep it
   # as a real node_modules dependency copied alongside the zipped function.

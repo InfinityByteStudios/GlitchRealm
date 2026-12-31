@@ -31,6 +31,9 @@ export function withRegionalConsent(request, context, response) {
   if (!timing) return response;
 
   const headers = new Headers(response.headers);
+  // A few specialized page handlers already decorate their response. The
+  // site-wide middleware is the fallback for every other HTML route.
+  if (headers.has("Server-Timing") && /(?:^|,\s*)gr-(?:analytics-optin|analytics-optout|gpc)(?:;|,|$)/.test(headers.get("Server-Timing") ?? "")) return response;
   const country = context.geo?.country?.code ?? "unknown";
   const subdivision = context.geo?.subdivision?.code;
   const region = subdivision ? `${country}-${subdivision}` : country;
