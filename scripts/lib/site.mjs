@@ -174,55 +174,29 @@ export const PUBLIC_PAGES = [
   },
 ];
 
-/**
- * Legal documents. They are served from the legal subdomain and mirrored on the
- * main domain for old links; both copies canonicalise to the legal URL.
- */
-const LEGAL_DOCS = [
-  ['terms-of-service', 'Terms of Service', 'The terms that govern your use of GlitchRealm, its games and its community features.'],
-  ['privacy-policy', 'Privacy Policy', 'How GlitchRealm collects, uses and protects your personal data, and the choices you have.'],
-  ['cookie-policy', 'Cookie & Tracking Policy', 'How GlitchRealm uses cookies and similar technologies, and how to manage them.'],
-  ['eula', 'End User License Agreement (EULA)', 'Your rights and restrictions when playing games on GlitchRealm.'],
-  ['dpa', 'Data Processing Addendum (DPA)', 'The data processing terms that apply to developers and partners who use GlitchRealm.'],
-  ['coppa', "Children's Privacy & COPPA Notice", "How GlitchRealm handles children's privacy and complies with COPPA."],
-  ['accessibility-statement', 'Accessibility Statement', 'GlitchRealm\'s accessibility commitments, standards and how to report a barrier.'],
-  ['developer-agreement', 'Developer Agreement', 'Submission rules, licensing and revenue terms for game developers on GlitchRealm.'],
-  ['submission-policy', 'Submission & Review Policy', 'What GlitchRealm accepts, how games are reviewed, and the reasons a submission can be declined.'],
-  ['moderation-policy', 'Content Moderation Policy', 'How GlitchRealm moderates games, posts and comments, and how to appeal a decision.'],
-  ['copyright-dmca', 'DMCA & Copyright Policy', 'How to submit a copyright takedown notice or counter-notice to GlitchRealm.'],
-  ['ip-notice', 'IP & Trademark Notice', 'GlitchRealm\'s intellectual property, trademark and branding rules.'],
-  ['brand-protection', 'Brand Protection Notice', 'Rules for referencing the GlitchRealm name, logo and brand assets.'],
-  ['refund-policy', 'Refund Policy', 'When donations and paid features can be refunded on GlitchRealm.'],
-  ['donation-policy', 'Donation Policy', 'How donations to GlitchRealm are processed, used and acknowledged.'],
-  ['code-of-conduct', 'Code of Conduct', 'The behaviour expected from everyone in the GlitchRealm community.'],
-  ['external-platforms', 'External Platforms', 'Third-party services GlitchRealm links to and the terms that apply when you use them.'],
-  ['legal-definitions', 'Legal Definitions', 'Definitions for the terms used across GlitchRealm\'s legal documents.'],
-  ['legal-contact', 'Legal Contact Information', 'Contact GlitchRealm for legal matters, DMCA notices and privacy requests.'],
-  ['legal-information', 'Legal Information', 'Index of GlitchRealm legal documents, policies and reporting routes.'],
+// Legal policies are owned and published by the separate Legal Center project.
+export const LEGAL_SLUGS = [
+  'terms-of-service',
+  'privacy-policy',
+  'cookie-policy',
+  'eula',
+  'dpa',
+  'coppa',
+  'accessibility-statement',
+  'developer-agreement',
+  'submission-policy',
+  'moderation-policy',
+  'copyright-dmca',
+  'ip-notice',
+  'brand-protection',
+  'refund-policy',
+  'donation-policy',
+  'code-of-conduct',
+  'external-platforms',
+  'legal-definitions',
+  'legal-contact',
+  'legal-information',
 ];
-
-export const LEGAL_PAGES = LEGAL_DOCS.map(([name, title, description]) => ({
-  path: `/${name}`,
-  source: `sites/legal/documents/${name}.html`,
-  title: `${title} - GlitchRealm`,
-  description,
-  origin: 'legal',
-  changefreq: 'yearly',
-  priority: '0.3',
-  kind: 'legal',
-}));
-
-export const LEGAL_INDEX = {
-  path: '/',
-  source: 'sites/legal/index.html',
-  title: 'Legal Center - GlitchRealm',
-  description:
-    'Every GlitchRealm policy in one place: terms, privacy, cookies, developer and moderation policies.',
-  origin: 'legal',
-  changefreq: 'monthly',
-  priority: '0.5',
-  kind: 'legal',
-};
 
 /** Pages that must never be indexed, matched against the public URL. */
 export const NOINDEX_PATHS = [
@@ -261,7 +235,7 @@ export const NO_ADS_PATHS = ['/support', '/contact'];
 export const NOINDEX_PREFIXES = ['/admin', '/auth-bridge', '/subdomains/', '/sites/', '/games/'];
 
 export function absoluteUrl(page) {
-  const base = page.origin === 'legal' ? LEGAL_ORIGIN : ORIGIN;
+  const base = ORIGIN;
   return page.path === '/' ? `${base}/` : `${base}${page.path}`;
 }
 
@@ -270,9 +244,9 @@ export function isNoindexPath(urlPath) {
   return NOINDEX_PATHS.some((item) => urlPath === item || urlPath === `${item}.html`);
 }
 
-/** All indexable pages: main-domain pages plus legal documents. */
+/** All indexable pages owned by this Main Site. */
 export function sitemapPages() {
-  return [...PUBLIC_PAGES, ...LEGAL_PAGES];
+  return PUBLIC_PAGES;
 }
 
 /** JSON-LD Organisation + WebSite nodes shared by every page. */

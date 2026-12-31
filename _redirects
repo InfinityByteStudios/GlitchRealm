@@ -105,10 +105,6 @@
 /reviews.html                            /games                   301!
 /reviews                                 /games                   301!
 
-# Legal subdomain discovery files
-https://legal.glitchrealm.ca/robots.txt  /legal-robots.txt        200
-https://legal.glitchrealm.ca/sitemap.xml /legal-sitemap.xml       200
-
 # V2 website has been retired - redirect to the live equivalents
 /v2                  /                                                301
 /v2/                 /                                                301
@@ -123,89 +119,115 @@ https://portal.glitchrealm.ca/*  /sites/main/pages/account/user-portal.html  200
 # Admin subdomain - serve the Admin Control Panel
 https://admin.glitchrealm.ca/*   /sites/admin/:splat  200
 
-# Legal subdomain - serve the Legal Hub
-https://legal.glitchrealm.ca       /sites/legal/index.html  200
-https://legal.glitchrealm.ca/      /sites/legal/index.html  200
-
-# Legal subdomain - serve each legal document from its canonical source
-https://legal.glitchrealm.ca/terms-of-service          /sites/legal/documents/terms-of-service.html          200
-https://legal.glitchrealm.ca/privacy-policy            /sites/legal/documents/privacy-policy.html            200
-https://legal.glitchrealm.ca/eula                      /sites/legal/documents/eula.html                      200
-https://legal.glitchrealm.ca/cookie-policy             /sites/legal/documents/cookie-policy.html             200
-https://legal.glitchrealm.ca/dpa                       /sites/legal/documents/dpa.html                       200
-https://legal.glitchrealm.ca/coppa                     /sites/legal/documents/coppa.html                     200
-https://legal.glitchrealm.ca/accessibility-statement   /sites/legal/documents/accessibility-statement.html   200
-https://legal.glitchrealm.ca/developer-agreement       /sites/legal/documents/developer-agreement.html       200
-https://legal.glitchrealm.ca/submission-policy         /sites/legal/documents/submission-policy.html         200
-https://legal.glitchrealm.ca/moderation-policy         /sites/legal/documents/moderation-policy.html         200
-https://legal.glitchrealm.ca/copyright-dmca            /sites/legal/documents/copyright-dmca.html            200
-https://legal.glitchrealm.ca/ip-notice                 /sites/legal/documents/ip-notice.html                 200
-https://legal.glitchrealm.ca/brand-protection          /sites/legal/documents/brand-protection.html          200
-https://legal.glitchrealm.ca/refund-policy             /sites/legal/documents/refund-policy.html             200
-https://legal.glitchrealm.ca/donation-policy           /sites/legal/documents/donation-policy.html           200
-https://legal.glitchrealm.ca/code-of-conduct           /sites/legal/documents/code-of-conduct.html           200
-https://legal.glitchrealm.ca/external-platforms        /sites/legal/documents/external-platforms.html        200
-https://legal.glitchrealm.ca/legal-definitions         /sites/legal/documents/legal-definitions.html         200
-https://legal.glitchrealm.ca/legal-contact             /sites/legal/documents/legal-contact.html             200
-https://legal.glitchrealm.ca/legal-information         /sites/legal/documents/legal-information.html         200
-
-# Legal subdomain - wildcard fallback for hub pages (core.html, privacy.html, etc.)
-https://legal.glitchrealm.ca/*     /sites/legal/:splat      200
-
-# Retire legacy Community Games page -> send to main Games
-/community-games        /games.html   301
-/community-games.html   /games.html   301
-
-# News section has been discontinued
-/news                   https://glitchrealm.ca/games.html   301
-/feed                   https://glitchrealm.ca/games.html   301
-/feed.rss               https://glitchrealm.ca/games.html   301
-/api/news-feed          https://glitchrealm.ca/games.html   301
-# =============================================================================
-# URL-preserving rewrites - pages/legal/
-# =============================================================================
-/accessibility-statement.html           /sites/legal/documents/accessibility-statement.html   200
-/accessibility-statement                /sites/legal/documents/accessibility-statement.html   200
-/brand-protection.html                  /sites/legal/documents/brand-protection.html   200
-/brand-protection                       /sites/legal/documents/brand-protection.html   200
-/code-of-conduct.html                   /sites/legal/documents/code-of-conduct.html   200
-/code-of-conduct                        /sites/legal/documents/code-of-conduct.html   200
-/cookie-policy.html                     /sites/legal/documents/cookie-policy.html   200
-/cookie-policy                          /sites/legal/documents/cookie-policy.html   200
-/coppa.html                             /sites/legal/documents/coppa.html   200
-/coppa                                  /sites/legal/documents/coppa.html   200
-/copyright-dmca.html                    /sites/legal/documents/copyright-dmca.html   200
-/copyright-dmca                         /sites/legal/documents/copyright-dmca.html   200
-/developer-agreement.html               /sites/legal/documents/developer-agreement.html   200
-/developer-agreement                    /sites/legal/documents/developer-agreement.html   200
-/donation-policy.html                   /sites/legal/documents/donation-policy.html   200
-/donation-policy                        /sites/legal/documents/donation-policy.html   200
-/dpa.html                               /sites/legal/documents/dpa.html   200
-/dpa                                    /sites/legal/documents/dpa.html   200
-/eula.html                              /sites/legal/documents/eula.html   200
-/eula                                   /sites/legal/documents/eula.html   200
-/external-platforms.html                /sites/legal/documents/external-platforms.html   200
-/external-platforms                     /sites/legal/documents/external-platforms.html   200
-/ip-notice.html                         /sites/legal/documents/ip-notice.html   200
-/ip-notice                              /sites/legal/documents/ip-notice.html   200
-/legal.html                             https://legal.glitchrealm.ca   301
-/legal                                  https://legal.glitchrealm.ca   301
-/legal-contact.html                     /sites/legal/documents/legal-contact.html   200
-/legal-contact                          /sites/legal/documents/legal-contact.html   200
-/legal-definitions.html                 /sites/legal/documents/legal-definitions.html   200
-/legal-definitions                      /sites/legal/documents/legal-definitions.html   200
-/legal-information.html                 /sites/legal/documents/legal-information.html   200
-/legal-information                      /sites/legal/documents/legal-information.html   200
-/moderation-policy.html                 /sites/legal/documents/moderation-policy.html   200
-/moderation-policy                      /sites/legal/documents/moderation-policy.html   200
-/privacy-policy.html                    /sites/legal/documents/privacy-policy.html   200
-/privacy-policy                         /sites/legal/documents/privacy-policy.html   200
-/refund-policy.html                     /sites/legal/documents/refund-policy.html   200
-/refund-policy                          /sites/legal/documents/refund-policy.html   200
-/submission-policy.html                 /sites/legal/documents/submission-policy.html   200
-/submission-policy                      /sites/legal/documents/submission-policy.html   200
-/terms-of-service.html                  /sites/legal/documents/terms-of-service.html   200
-/terms-of-service                       /sites/legal/documents/terms-of-service.html   200
+# Legacy local Legal Center pages now belong to the separate Legal Center project.
+/sites/legal/additional.html https://legal.glitchrealm.ca/additional 301!
+/sites/legal/additional https://legal.glitchrealm.ca/additional 301!
+/sites/legal/affiliated.html https://legal.glitchrealm.ca/affiliated 301!
+/sites/legal/affiliated https://legal.glitchrealm.ca/affiliated 301!
+/sites/legal/community.html https://legal.glitchrealm.ca/community 301!
+/sites/legal/community https://legal.glitchrealm.ca/community 301!
+/sites/legal/contact.html https://legal.glitchrealm.ca/contact 301!
+/sites/legal/contact https://legal.glitchrealm.ca/contact 301!
+/sites/legal/core.html https://legal.glitchrealm.ca/core 301!
+/sites/legal/core https://legal.glitchrealm.ca/core 301!
+/sites/legal/developers.html https://legal.glitchrealm.ca/developers 301!
+/sites/legal/developers https://legal.glitchrealm.ca/developers 301!
+/sites/legal/documents/accessibility-statement.html https://legal.glitchrealm.ca/accessibility-statement 301!
+/sites/legal/documents/accessibility-statement https://legal.glitchrealm.ca/accessibility-statement 301!
+/legal/accessibility-statement https://legal.glitchrealm.ca/accessibility-statement 301!
+/legal/accessibility-statement.html https://legal.glitchrealm.ca/accessibility-statement 301!
+/sites/legal/documents/brand-protection.html https://legal.glitchrealm.ca/brand-protection 301!
+/sites/legal/documents/brand-protection https://legal.glitchrealm.ca/brand-protection 301!
+/legal/brand-protection https://legal.glitchrealm.ca/brand-protection 301!
+/legal/brand-protection.html https://legal.glitchrealm.ca/brand-protection 301!
+/sites/legal/documents/code-of-conduct.html https://legal.glitchrealm.ca/code-of-conduct 301!
+/sites/legal/documents/code-of-conduct https://legal.glitchrealm.ca/code-of-conduct 301!
+/legal/code-of-conduct https://legal.glitchrealm.ca/code-of-conduct 301!
+/legal/code-of-conduct.html https://legal.glitchrealm.ca/code-of-conduct 301!
+/sites/legal/documents/cookie-policy.html https://legal.glitchrealm.ca/cookie-policy 301!
+/sites/legal/documents/cookie-policy https://legal.glitchrealm.ca/cookie-policy 301!
+/legal/cookie-policy https://legal.glitchrealm.ca/cookie-policy 301!
+/legal/cookie-policy.html https://legal.glitchrealm.ca/cookie-policy 301!
+/sites/legal/documents/coppa.html https://legal.glitchrealm.ca/coppa 301!
+/sites/legal/documents/coppa https://legal.glitchrealm.ca/coppa 301!
+/legal/coppa https://legal.glitchrealm.ca/coppa 301!
+/legal/coppa.html https://legal.glitchrealm.ca/coppa 301!
+/sites/legal/documents/copyright-dmca.html https://legal.glitchrealm.ca/copyright-dmca 301!
+/sites/legal/documents/copyright-dmca https://legal.glitchrealm.ca/copyright-dmca 301!
+/legal/copyright-dmca https://legal.glitchrealm.ca/copyright-dmca 301!
+/legal/copyright-dmca.html https://legal.glitchrealm.ca/copyright-dmca 301!
+/sites/legal/documents/developer-agreement.html https://legal.glitchrealm.ca/developer-agreement 301!
+/sites/legal/documents/developer-agreement https://legal.glitchrealm.ca/developer-agreement 301!
+/legal/developer-agreement https://legal.glitchrealm.ca/developer-agreement 301!
+/legal/developer-agreement.html https://legal.glitchrealm.ca/developer-agreement 301!
+/sites/legal/documents/donation-policy.html https://legal.glitchrealm.ca/donation-policy 301!
+/sites/legal/documents/donation-policy https://legal.glitchrealm.ca/donation-policy 301!
+/legal/donation-policy https://legal.glitchrealm.ca/donation-policy 301!
+/legal/donation-policy.html https://legal.glitchrealm.ca/donation-policy 301!
+/sites/legal/documents/dpa.html https://legal.glitchrealm.ca/dpa 301!
+/sites/legal/documents/dpa https://legal.glitchrealm.ca/dpa 301!
+/legal/dpa https://legal.glitchrealm.ca/dpa 301!
+/legal/dpa.html https://legal.glitchrealm.ca/dpa 301!
+/sites/legal/documents/eula.html https://legal.glitchrealm.ca/eula 301!
+/sites/legal/documents/eula https://legal.glitchrealm.ca/eula 301!
+/legal/eula https://legal.glitchrealm.ca/eula 301!
+/legal/eula.html https://legal.glitchrealm.ca/eula 301!
+/sites/legal/documents/external-platforms.html https://legal.glitchrealm.ca/external-platforms 301!
+/sites/legal/documents/external-platforms https://legal.glitchrealm.ca/external-platforms 301!
+/legal/external-platforms https://legal.glitchrealm.ca/external-platforms 301!
+/legal/external-platforms.html https://legal.glitchrealm.ca/external-platforms 301!
+/sites/legal/documents/ip-notice.html https://legal.glitchrealm.ca/ip-notice 301!
+/sites/legal/documents/ip-notice https://legal.glitchrealm.ca/ip-notice 301!
+/legal/ip-notice https://legal.glitchrealm.ca/ip-notice 301!
+/legal/ip-notice.html https://legal.glitchrealm.ca/ip-notice 301!
+/sites/legal/documents/legal-contact.html https://legal.glitchrealm.ca/legal-contact 301!
+/sites/legal/documents/legal-contact https://legal.glitchrealm.ca/legal-contact 301!
+/legal/legal-contact https://legal.glitchrealm.ca/legal-contact 301!
+/legal/legal-contact.html https://legal.glitchrealm.ca/legal-contact 301!
+/sites/legal/documents/legal-definitions.html https://legal.glitchrealm.ca/legal-definitions 301!
+/sites/legal/documents/legal-definitions https://legal.glitchrealm.ca/legal-definitions 301!
+/legal/legal-definitions https://legal.glitchrealm.ca/legal-definitions 301!
+/legal/legal-definitions.html https://legal.glitchrealm.ca/legal-definitions 301!
+/sites/legal/documents/legal-information.html https://legal.glitchrealm.ca/legal-information 301!
+/sites/legal/documents/legal-information https://legal.glitchrealm.ca/legal-information 301!
+/legal/legal-information https://legal.glitchrealm.ca/legal-information 301!
+/legal/legal-information.html https://legal.glitchrealm.ca/legal-information 301!
+/sites/legal/documents/legal.html https://legal.glitchrealm.ca/ 301!
+/sites/legal/documents/legal https://legal.glitchrealm.ca/ 301!
+/legal/legal https://legal.glitchrealm.ca/ 301!
+/legal/legal.html https://legal.glitchrealm.ca/ 301!
+/sites/legal/documents/moderation-policy.html https://legal.glitchrealm.ca/moderation-policy 301!
+/sites/legal/documents/moderation-policy https://legal.glitchrealm.ca/moderation-policy 301!
+/legal/moderation-policy https://legal.glitchrealm.ca/moderation-policy 301!
+/legal/moderation-policy.html https://legal.glitchrealm.ca/moderation-policy 301!
+/sites/legal/documents/privacy-policy.html https://legal.glitchrealm.ca/privacy-policy 301!
+/sites/legal/documents/privacy-policy https://legal.glitchrealm.ca/privacy-policy 301!
+/legal/privacy-policy https://legal.glitchrealm.ca/privacy-policy 301!
+/legal/privacy-policy.html https://legal.glitchrealm.ca/privacy-policy 301!
+/sites/legal/documents/refund-policy.html https://legal.glitchrealm.ca/refund-policy 301!
+/sites/legal/documents/refund-policy https://legal.glitchrealm.ca/refund-policy 301!
+/legal/refund-policy https://legal.glitchrealm.ca/refund-policy 301!
+/legal/refund-policy.html https://legal.glitchrealm.ca/refund-policy 301!
+/sites/legal/documents/submission-policy.html https://legal.glitchrealm.ca/submission-policy 301!
+/sites/legal/documents/submission-policy https://legal.glitchrealm.ca/submission-policy 301!
+/legal/submission-policy https://legal.glitchrealm.ca/submission-policy 301!
+/legal/submission-policy.html https://legal.glitchrealm.ca/submission-policy 301!
+/sites/legal/documents/terms-of-service.html https://legal.glitchrealm.ca/terms-of-service 301!
+/sites/legal/documents/terms-of-service https://legal.glitchrealm.ca/terms-of-service 301!
+/legal/terms-of-service https://legal.glitchrealm.ca/terms-of-service 301!
+/legal/terms-of-service.html https://legal.glitchrealm.ca/terms-of-service 301!
+/sites/legal/index.html https://legal.glitchrealm.ca/ 301!
+/sites/legal/index https://legal.glitchrealm.ca/ 301!
+/sites/legal/ip.html https://legal.glitchrealm.ca/ip 301!
+/sites/legal/ip https://legal.glitchrealm.ca/ip 301!
+/sites/legal/payments.html https://legal.glitchrealm.ca/payments 301!
+/sites/legal/payments https://legal.glitchrealm.ca/payments 301!
+/sites/legal/privacy.html https://legal.glitchrealm.ca/privacy 301!
+/sites/legal/privacy https://legal.glitchrealm.ca/privacy 301!
+/legal https://legal.glitchrealm.ca/ 301!
+/legal.html https://legal.glitchrealm.ca/ 301!
+/legal/ https://legal.glitchrealm.ca/ 301!
+/sites/legal/ https://legal.glitchrealm.ca/ 301!
 
 # =============================================================================
 # URL-preserving rewrites - pages/admin/

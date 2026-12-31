@@ -9,7 +9,7 @@
 
 import { execFileSync } from 'node:child_process';
 
-import { ORIGIN, PUBLIC_PAGES, LEGAL_PAGES, absoluteUrl } from './site.mjs';
+import { ORIGIN, PUBLIC_PAGES, absoluteUrl } from './site.mjs';
 import { loadGames } from './games.mjs';
 import { loadEditorial, editorialSitemapPages } from './editorial.mjs';
 import { loadCommunity, communitySitemapPages } from './community.mjs';
@@ -79,9 +79,6 @@ export function buildSitemapXml(root) {
     push(absoluteUrl(page), lastmod, page.changefreq, page.priority);
   }
 
-  for (const page of LEGAL_PAGES) {
-    push(absoluteUrl(page), fileDate(root, page.source), page.changefreq, page.priority);
-  }
 
   for (const game of games) {
     // Thin submissions are generated but stay out of the index until their

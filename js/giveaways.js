@@ -51,14 +51,15 @@ function card(data, status) {
   const body = node('div', '', 'giveaway-card-body');
   const indicator = node('p', '', 'giveaway-badge');
   badge(indicator, status);
-  const closing = node('p', 'Closing date: ');
-  closing.append(date(data.closesAt));
-  const link = node('a', 'View Giveaway', 'btn btn-secondary');
+  const closing = node('p', status === 'scheduled' ? 'Opens ' : 'Closes ', 'giveaway-card-date');
+  closing.append(date(status === 'scheduled' ? data.opensAt : data.closesAt));
+  const link = node('a', status === 'active' ? 'View giveaway' : 'View details', 'btn btn-secondary');
   link.href = `/giveaways/${data.slug}`;
   link.setAttribute('aria-label', `View giveaway: ${data.title}`);
-  body.append(node('h3', data.title), indicator, node('p', data.prizeName),
-    node('p', `Provided by ${data.providerName}`),
-    node('p', `${data.winnerCount} ${data.winnerCount === 1 ? 'winner' : 'winners'}`), closing, link);
+  const meta = node('div', '', 'giveaway-card-meta');
+  meta.append(node('p', `Provided by ${data.providerName}`),
+    node('p', `${data.winnerCount} ${data.winnerCount === 1 ? 'winner' : 'winners'}`));
+  body.append(indicator, node('h3', data.title), node('p', data.prizeName, 'giveaway-card-prize'), meta, closing, link);
   item.append(artwork, body);
   return item;
 }
@@ -66,7 +67,7 @@ function card(data, status) {
 function startDirectory(db, home) {
   const directory = byId('giveaway-directory');
   const state = byId('giveaway-directory-state');
-  const grids = home ? { active: home.querySelector('.giveaway-grid') }
+  const grids = home ? {}
     : Object.fromEntries([...directory.querySelectorAll('[data-group]')].map((el) => [el.dataset.group, el]));
   let rows = [];
   let lastLayout = '';
@@ -80,17 +81,21 @@ function startDirectory(db, home) {
         groups[group].push({ row, status });
       }
     });
-    const layout = JSON.stringify(Object.keys(grids).map((group) => groups[group].map(({ row, status }) => [row.slug, status])));
+    const layout = JSON.stringify(Object.entries(groups).map(([group, entries]) =>
+      [group, entries.map(({ row, status }) => [row.slug, status])]));
     if (layout === lastLayout && !force) return;
     lastLayout = layout;
-    if (home) home.hidden = groups.active.length === 0;
+    if (home) {
+      home.hidden = groups.active.length === 0;
+      return;
+    }
     for (const [group, grid] of Object.entries(grids)) {
       const byTime = group === 'upcoming' ? 'opensAt' : 'closesAt';
       groups[group].sort((a, b) => ((a.row[byTime]?.toMillis?.() ?? 0) - (b.row[byTime]?.toMillis?.() ?? 0))
         * (group === 'past' ? -1 : 1));
-      const visible = home ? groups[group].slice(0, 3) : groups[group];
+      const visible = groups[group];
       grid.replaceChildren(...visible.map(({ row, status }) => card(row, status)));
-      if (!home && !visible.length) grid.append(node('p', empty[group], 'giveaway-empty'));
+      if (!visible.length) grid.append(node('p', empty[group], 'giveaway-empty'));
     }
   }
   const { firestoreCollection, firestoreQuery, firestoreWhere, firestoreOnSnapshot } = window;

@@ -10,7 +10,6 @@
  *     how-to-play, screenshots, related games and JSON-LD
  *   - canonical / robots / Open Graph / Twitter / JSON-LD on every public page
  *   - llms.txt and llms-full.txt
- *   - legal.glitchrealm.ca robots.txt and sitemap.xml
  *   - pretty (extensionless) internal links
  *
  * Everything is baked for every visitor — crawlers and people receive the same
@@ -23,17 +22,12 @@ import { trailerEmbedUrl } from '../../js/game-markdown.mjs';
 
 import {
   ORIGIN,
-  LEGAL_ORIGIN,
   SITE_NAME,
   OG_IMAGE,
   OG_IMAGE_WIDTH,
   OG_IMAGE_HEIGHT,
   PUBLIC_PAGES,
-  LEGAL_PAGES,
-  LEGAL_INDEX,
   isNoindexPath,
-  NO_ADS_PATHS,
-  GOOGLE_CONSENT_DEFAULT,
   absoluteUrl,
   organizationNode,
   websiteNode,
@@ -808,13 +802,6 @@ function webPageNode(page) {
 
 function pageTrail(page) {
   const url = absoluteUrl(page);
-  if (page.kind === 'legal') {
-    return [
-      { name: 'Home', url: `${ORIGIN}/` },
-      { name: 'Legal', url: `${LEGAL_ORIGIN}/` },
-      ...(page.path === '/' ? [] : [{ name: page.title.replace(/ - GlitchRealm$/, ''), url }]),
-    ];
-  }
   if (page.path === '/') return [{ name: 'Home', url }];
   return [
     { name: 'Home', url: `${ORIGIN}/` },
@@ -825,7 +812,7 @@ function pageTrail(page) {
 function applyHeadMetadata(dist, games) {
   let updated = 0;
 
-  for (const page of [...PUBLIC_PAGES, ...LEGAL_PAGES, LEGAL_INDEX]) {
+  for (const page of PUBLIC_PAGES) {
     for (const file of targetsFor(page)) {
       let html = read(file);
       const url = absoluteUrl(page);
@@ -833,27 +820,7 @@ function applyHeadMetadata(dist, games) {
       html = html.replace(/<title[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtmlText(page.title)}</title>`);
       html = setMeta(html, 'name', 'description', page.description);
       html = setMeta(html, 'name', 'robots', ROBOTS_INDEX);
-      // Main Site advertising preferences are stored for future use only.
-      // Leave the separately managed Legal Center's build behavior unchanged.
-      const withAds = url.startsWith(`${LEGAL_ORIGIN}/`) && !NO_ADS_PATHS.includes(page.path);
-      if (withAds) html = setMeta(html, 'name', 'google-adsense-account', 'ca-pub-7271783548299942');
-
-      // Google Auto ads: one loader per public page. The loader is injected on
-      // the visitor's first interaction (scroll, tap, pointer move, key) rather
-      // than during page load: the AdSense chain was the only late main-thread
-      // layout work, and Lighthouse's lab model counted it against Speed Index.
-      // Individual ad units are
-      // not hand-placed — Auto ads decides placement from the page content.
-      // Consent Mode defaults to denied for advertising before the ad script
-      // runs; js/cookie-consent.js updates it when the visitor chooses.
-      if (withAds && !/adsbygoogle\.js/i.test(html)) {
-        html = html.replace(
-          '</head>',
-          `  ${GOOGLE_CONSENT_DEFAULT}
-  <script data-ads-loader>(function(){var done=false;function load(){if(done)return;done=true;EV.forEach(function(e){removeEventListener(e,load,OPT)});var s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7271783548299942';document.head.appendChild(s)}var EV=['scroll','pointerdown','pointermove','keydown','touchstart','wheel'],OPT={passive:true};EV.forEach(function(e){addEventListener(e,load,OPT)})})();</script>
-</head>`
-        );
-      }
+      // Main Site advertising preferences are saved for future use; no ad loader.
       html = setCanonical(html, url);
       html = setMeta(html, 'property', 'og:type', 'website');
       html = setMeta(html, 'property', 'og:site_name', SITE_NAME);
@@ -990,15 +957,10 @@ function applyNoindex(dist) {
 
 function prettyUrlMap() {
   const map = new Map([['/index.html', '/']]);
-  for (const page of [...PUBLIC_PAGES, ...LEGAL_PAGES]) {
+  for (const page of PUBLIC_PAGES) {
     if (page.path === '/') continue;
-    if (page.origin === 'legal') {
-      map.set(`/${page.path.slice(1)}.html`, `${LEGAL_ORIGIN}${page.path}`);
-      map.set(`${LEGAL_ORIGIN}${page.path}.html`, `${LEGAL_ORIGIN}${page.path}`);
-    } else {
-      map.set(`/${page.path.slice(1)}.html`, page.path);
-      map.set(`${ORIGIN}${page.path.slice(1)}.html`, `${ORIGIN}${page.path}`);
-    }
+    map.set(`/${page.path.slice(1)}.html`, page.path);
+    map.set(`${ORIGIN}/${page.path.slice(1)}.html`, `${ORIGIN}${page.path}`);
   }
   return map;
 }
@@ -1083,10 +1045,7 @@ function writeLlmsTxt(dist, games, editorial, community) {
   }
   lines.push('## Legal');
   lines.push('');
-  for (const page of LEGAL_PAGES) {
-    lines.push(`- [${page.title.replace(/ - GlitchRealm$/, '')}](${absoluteUrl(page)}): ${page.description}`);
-  }
-  lines.push(`- [Legal Center](${LEGAL_ORIGIN}/): Every GlitchRealm policy in one place.`);
+  lines.push('- [Legal Center](https://legal.glitchrealm.ca/): Policies and legal information.');
   lines.push('');
   lines.push('## Optional');
   lines.push('');
@@ -1145,7 +1104,7 @@ function writeLlmsTxt(dist, games, editorial, community) {
       }
     }
   }
-  for (const page of [...PUBLIC_PAGES, ...LEGAL_PAGES]) {
+  for (const page of PUBLIC_PAGES) {
     full.push(`## ${page.title.replace(/ [-|].*$/, '')}`);
     full.push('');
     full.push(`URL: ${absoluteUrl(page)}`);
@@ -1160,42 +1119,6 @@ function writeLlmsTxt(dist, games, editorial, community) {
   write(path.join(dist, 'llms-full.txt'), full.join('\n'));
 
   log('wrote llms.txt and llms-full.txt');
-}
-
-// ---------------------------------------------------------------------------
-// Legal host files
-// ---------------------------------------------------------------------------
-
-function writeLegalHostFiles(dist) {
-  const robots = [
-    '# legal.glitchrealm.ca',
-    'User-agent: *',
-    'Allow: /',
-    '',
-    'User-agent: GPTBot',
-    'Allow: /',
-    '',
-    'User-agent: ClaudeBot',
-    'Allow: /',
-    '',
-    'User-agent: PerplexityBot',
-    'Allow: /',
-    '',
-    `Sitemap: ${LEGAL_ORIGIN}/sitemap.xml`,
-    '',
-  ].join('\n');
-  write(path.join(dist, 'legal-robots.txt'), robots);
-
-  const urls = [LEGAL_INDEX, ...LEGAL_PAGES];
-  const entries = urls
-    .map((page) => `  <url>\n    <loc>${absoluteUrl(page)}</loc>\n    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>\n  </url>`)
-    .join('\n');
-  write(
-    path.join(dist, 'legal-sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`
-  );
-
-  log('wrote legal host robots.txt and sitemap.xml');
 }
 
 // ---------------------------------------------------------------------------
@@ -1232,7 +1155,6 @@ export async function bakeContent(dist, root) {
   applyNoindex(dist);
   rewritePrettyLinks(dist, games);
   writeLlmsTxt(dist, games, editorial, community);
-  writeLegalHostFiles(dist);
   write(path.join(dist, 'sitemap.xml'), buildSitemapXml(root));
   log('wrote sitemap.xml');
 

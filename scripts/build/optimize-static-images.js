@@ -50,7 +50,7 @@ function listHtmlFiles() {
   for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
     if (entry.isFile() && entry.name.endsWith('.html')) files.add(path.join(ROOT, entry.name));
   }
-  for (const dir of ['sites/main/pages', 'sites/legal', 'sites/admin/pages', 'sites/auth/pages', 'sites/help', 'components']) {
+  for (const dir of ['sites/main/pages', 'sites/admin/pages', 'sites/auth/pages', 'sites/help', 'components']) {
     const full = path.join(ROOT, dir);
     if (fs.existsSync(full)) add(full);
   }

@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ORIGIN, LEGAL_ORIGIN, LEGAL_PAGES } from '../lib/site.mjs';
+import { ORIGIN, LEGAL_ORIGIN, LEGAL_SLUGS } from '../lib/site.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIST = path.join(ROOT, 'dist');
@@ -135,7 +135,7 @@ walk(DIST);
 
 // Legal centralisation: every legal document lives on the legal subdomain, so
 // no main-site page may link to a main-domain copy of one.
-const legalSlugs = LEGAL_PAGES.map((page) => page.path.slice(1));
+const legalSlugs = LEGAL_SLUGS;
 const legalLink = new RegExp(
   `href=["'](?:${ORIGIN.replace(/[.]/g, '\\.')})?/(?:sites/legal/documents/)?(?:${legalSlugs.join('|')})(?:\\.html)?(?:[#?][^"']*)?["']`,
   'i'

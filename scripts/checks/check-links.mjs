@@ -67,7 +67,6 @@ const pages = [
   ...listHtml(DIST).filter((file) => path.dirname(file) === DIST),
   ...[
     'sites/main/pages',
-    'sites/legal/documents',
     'sites/admin/pages',
     'sites/auth/pages',
   ].flatMap((dir) => (fs.existsSync(path.join(DIST, dir)) ? listHtml(path.join(DIST, dir)) : [])),

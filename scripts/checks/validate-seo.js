@@ -27,8 +27,6 @@ const criticalFiles = [
   'scripts/build/generate-prerendered-content.js',
   'scripts/build/generate-sitemap.mjs',
   'sitemap.xml',
-  'sites/legal/documents/privacy-policy.html',
-  'sites/legal/documents/terms-of-service.html'
 ];
 
 criticalFiles.forEach(file => {
