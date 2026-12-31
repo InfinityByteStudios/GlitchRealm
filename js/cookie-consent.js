@@ -156,7 +156,8 @@
     #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept { border-color: #52636c; color: #f3f7f8; }
     #gr-cookie-bar .gr-consent-actions button:hover:not(:disabled) { background-color: #22323c; }
     #gr-cookie-bar .gr-consent-actions .gr-consent-primary:hover:not(:disabled) { background: #72f4fb; }
-    #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept { border-color: #b9c5ca; background: transparent; color: var(--gr-ink); }
+    #gr-cookie-bar:has(#gr-cb-reject:not([hidden])) #gr-cb-accept { border-color: #81939d; background: transparent; color: #f3f7f8; }
+    #gr-cookie-bar .gr-consent-actions button:not(.gr-consent-primary) { color: #f3f7f8; }
     #gr-consent-overlay { inline-size: min(31rem, calc(100% - 24px)); max-inline-size: none; max-block-size: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid #d1dadd; border-radius: 9px; overflow: hidden; box-shadow: 0 20px 60px #07192436; }
     #gr-consent-overlay::backdrop { background: #101c24a6; }
     #gr-consent-modal { display: flex; flex-direction: column; max-block-size: calc(100dvh - 26px); }
