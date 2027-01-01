@@ -1319,7 +1319,8 @@ function renderPresets() {
         const saved = effectsState.presets[p.id] || {};
         const enabled = saved.enabled || false;
         const startVal = saved.startAt ? fxLocalToStr(saved.startAt) : defaultDatetime(p.defaultStart);
-        const endVal = saved.endAt ? fxLocalToStr(saved.endAt) : defaultDatetime(p.defaultEnd, p.id === 'new-year' ? 1 : 0);
+        const endVal = saved.endAt ? fxLocalToStr(saved.endAt) :
+            defaultDatetime(p.defaultEnd, p.id === 'new-year' ? 1 : 0);
         const intensity = saved.intensity || p.intensity;
         const emojis = normalizeEmojiList(saved.emojis, saved.emoji || p.emoji);
         const color = saved.color || p.color;
@@ -1505,6 +1506,7 @@ document.getElementById('fx-save-btn').addEventListener('click', async () => {
 
         presets[p.id] = {
             enabled,
+            type: p.type || 'particles',
             emoji: emojis[0],
             emojis,
             color,
