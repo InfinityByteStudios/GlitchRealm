@@ -17,7 +17,13 @@ async function getAppCheck() {
     ]);
     // Reuse the registered web app without changing the main site's provider
     // configuration or its signed-in Firebase clients.
-    const app = firebase.initializeApp(window.firebaseApp.options, 'giveaway-attestation');
+    // Claims need only App Check: do not start Auth, banners, or profile enrichment.
+    const options = window.firebaseApp?.options || {
+      apiKey: 'AIzaSyCo5hr7ULHLL_0UAAst74g8ePZxkB7OHFQ',
+      projectId: 'shared-sign-in',
+      appId: '1:332039027753:web:aa7c6877d543bb90363038',
+    };
+    const app = firebase.initializeApp(options, 'giveaway-attestation');
     const appCheck = sdk.initializeAppCheck(app, {
       provider: new sdk.ReCaptchaEnterpriseProvider(config.siteKey),
     });
@@ -29,7 +35,7 @@ async function getAppCheck() {
   return appCheckReady;
 }
 
-async function submit(data) {
+export async function submitGiveawayRequest(data) {
   const { sdk, appCheck } = await getAppCheck();
   let token;
   try {
@@ -51,6 +57,7 @@ async function submit(data) {
   }
   return result;
 }
+const submit = submitGiveawayRequest;
 
 const STATUS_COPY = {
   scheduled: 'Entries open at the date shown above.',

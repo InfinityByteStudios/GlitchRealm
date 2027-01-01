@@ -304,6 +304,7 @@ https://admin.glitchrealm.ca/*   /sites/admin/:splat  200
 /community                              /sites/main/pages/community/community.html   200
 
 # Giveaway detail pages are resolved live by the main site's Netlify Edge function.
+/claim-prize                            /sites/main/pages/giveaways/claim-prize.html 200
 /giveaways                              /sites/main/pages/giveaways/giveaways.html   200
 
 # =============================================================================

@@ -30,10 +30,10 @@ function getDb() {
   return db;
 }
 
-function getAdminAuth() {
+function getAdminAuth(authFactory) {
   if (!auth) {
     init();
-    auth = require('firebase-admin/auth').getAuth(app);
+    auth = authFactory ? authFactory(app) : require('firebase-admin/auth').getAuth(app);
   }
   return auth;
 }
@@ -60,12 +60,12 @@ async function loadGame(gameId, { includeUnpublished = false } = {}) {
 }
 
 /** Verifies a Firebase ID token and requires the admin or developer custom claim. */
-async function requireAdmin(event) {
+async function requireAdmin(event, authFactory) {
   const header = event.headers?.authorization || event.headers?.Authorization || '';
   const match = header.match(/^Bearer (.+)$/);
   if (!match) return null;
   try {
-    const decoded = await getAdminAuth().verifyIdToken(match[1], true);
+    const decoded = await getAdminAuth(authFactory).verifyIdToken(match[1], true);
     if (decoded.admin === true || decoded.developer === true) return decoded;
     return null;
   } catch {

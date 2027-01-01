@@ -1,6 +1,7 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { COUNTRIES, validSlug, giveawayStatus } from '../../../js/giveaway-model.mjs';
-import { sendGiveawayCode, sendGiveawayConfirmation } from './giveaway-email.mjs';
+import { sendGiveawayCode, sendGiveawayConfirmation, sendGiveawayPrizeMail } from './giveaway-email.mjs';
+import { countOperation, queueGiveawayMail } from './giveaway-operations.mjs';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -77,7 +78,13 @@ export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail
     const now = clock();
     if (!data || data.nextAt.toMillis() > now) return null;
     // Never retry beyond the provider's idempotency window.
-    if (data.purgeAt.toMillis() <= now) {
+    if (data.purgeAt.toMillis() <= now || (data.kind === 'invitation' && data.expiresAt.toMillis() <= now)) {
+      tx.set(db.collection('giveaway_email_records').doc(ref.id), {
+        status: 'expired', updatedAt: new Date(now),
+      }, { merge: true });
+      if (data.kind === 'prize' && data.entryId) tx.update(db.doc(`giveaway_private/${data.slug}/giveaway_entries/${data.entryId}`), {
+        deliveryStatus: 'expired',
+      });
       tx.delete(ref);
       return null;
     }
@@ -86,14 +93,29 @@ export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail
   });
   if (!job) return;
   let sent = false;
+  let providerId = null;
   try {
-    await sendGiveawayConfirmation(job, ref.id, sendEmail);
+    const result = await (job.kind && job.kind !== 'confirmation'
+      ? sendGiveawayPrizeMail(job, ref.id, sendEmail)
+      : sendGiveawayConfirmation(job, ref.id, sendEmail));
+    providerId = result?.id || null;
     sent = true;
   } finally {
     await db.runTransaction(async (tx) => {
       const current = (await tx.get(ref)).data();
       if (current?.lease !== lease) return;
+      tx.set(db.collection('giveaway_email_records').doc(ref.id), {
+        slug: job.slug, to: job.to, kind: job.kind || 'confirmation',
+        status: sent ? 'accepted' : 'retrying', providerId,
+        attempts: job.attempts + 1, updatedAt: new Date(clock()),
+        ...(sent ? { acceptedAt: new Date(clock()) } : {}),
+      }, { merge: true });
       if (sent) {
+        if (job.kind === 'prize' && job.entryId) {
+          tx.update(db.doc(`giveaway_private/${job.slug}/giveaway_entries/${job.entryId}`), {
+            deliveryStatus: 'accepted', deliveryAcceptedAt: new Date(clock()),
+          });
+        }
         tx.delete(ref);
       } else {
         const attempts = job.attempts + 1;
@@ -151,17 +173,24 @@ export function makeGiveawayEntry({ db, secret, clock = Date.now, sendEmail, rep
         sentAt: new Date(now), expiresAt: new Date(now + 10 * MINUTE),
       });
       limits.forEach((ref, index) => tx.set(ref, updates[index]));
+      countOperation(tx, db, identity.slug, ['verificationRequests'], now);
       return { code, title: data.title };
     });
 
+    const record = db.collection('giveaway_email_records').doc(`code_${challengeId}`);
+    await record.set({ slug: identity.slug, to: identity.email, kind: 'verification',
+      status: 'sending', attempts: 1, createdAt: new Date(clock()), updatedAt: new Date(clock()) });
     try {
-      await sendGiveawayCode({
+      const sent = await sendGiveawayCode({
         to: identity.email, slug: identity.slug, challengeId, ...issued,
       }, sendEmail);
+      await record.update({ status: 'accepted', providerId: sent?.id || null,
+        acceptedAt: new Date(clock()), updatedAt: new Date(clock()) });
     } catch {
       // Keep cooldown and limits on upstream failure; a timeout can still mean
       // Resend accepted the message. Do not log mail bodies or recipient data.
       report('verification-email');
+      await record.update({ status: 'uncertain', updatedAt: new Date(clock()) }).catch(() => report('email-record'));
       return { challengeId, retryAfter: 60, deliveryUncertain: true };
     }
     return { challengeId, retryAfter: 60 };
@@ -201,16 +230,18 @@ export function makeGiveawayEntry({ db, secret, clock = Date.now, sendEmail, rep
       // Clear the code and pending profile in the same transaction as entry
       // creation. Keep the send marker until cleanup so success can't bypass cooldown.
       tx.set(source.challenge, { id: challengeId, sentAt: pending.sentAt, expiresAt: pending.expiresAt });
+      countOperation(tx, db, identity.slug, entry.exists
+        ? ['successfulVerifications', 'duplicateAttempts']
+        : ['successfulVerifications', 'completedEntries'], now);
       if (entry.exists) return { alreadyEntered: true };
       tx.create(source.entry, {
         displayName: pending.displayName, email: identity.email, country: pending.country,
         rulesVersion: pending.rulesVersion, acceptedAt: pending.sentAt, verifiedAt: new Date(now),
       });
-      tx.create(source.mail, {
+      queueGiveawayMail(tx, db, source.mail.id, {
         to: identity.email, slug: identity.slug, title: data.title, prize: data.prizeName,
-        provider: data.providerName, closesAt: data.closesAt, attempts: 0,
-        nextAt: new Date(now), purgeAt: new Date(now + 23 * HOUR),
-      });
+        provider: data.providerName, closesAt: data.closesAt,
+      }, now);
       return { alreadyEntered: false };
     });
 
@@ -247,7 +278,18 @@ export async function purgeExpiredGiveawayRecords(db, now = Date.now()) {
       for (const doc of current) {
         // A new code or rate window can replace an expired record between
         // the query and the transaction. Never delete the newer record.
-        if (doc.data()?.[field]?.toMillis() <= now) tx.delete(doc.ref);
+        if (doc.data()?.[field]?.toMillis() <= now) {
+          if (collection === COLLECTION.mail) {
+            tx.set(db.collection('giveaway_email_records').doc(doc.id), {
+              status: 'expired', updatedAt: new Date(now),
+            }, { merge: true });
+            const job = doc.data();
+            if (job.kind === 'prize' && job.entryId) tx.update(db.doc(`giveaway_private/${job.slug}/giveaway_entries/${job.entryId}`), {
+              deliveryStatus: 'expired',
+            });
+          }
+          tx.delete(doc.ref);
+        }
       }
     });
   }));

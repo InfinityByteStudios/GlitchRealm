@@ -45,5 +45,10 @@
 		"lightningcss": "^1.33.0",
 		"serve": "^14.2.1"
 	},
-	"private": true
+	"private": true,
+	"overrides": {
+		"jwks-rsa": {
+			"jose": "5.10.0"
+		}
+	}
 }

@@ -1,6 +1,9 @@
 import { createAppCheckVerifier } from './lib/giveaway-app-check.mjs';
 import { EntryError, makeGiveawayEntry } from './lib/giveaway-entry.mjs';
 import { getGiveawayDb } from './lib/giveaway-firestore.mjs';
+import { makeGiveawayClaims } from './lib/giveaway-claims.mjs';
+import { countOperation } from './lib/giveaway-operations.mjs';
+import { validSlug } from '../../js/giveaway-model.mjs';
 
 const MAX_BYTES = 4096;
 
@@ -8,7 +11,7 @@ function json(data, status = 200, headers = {}) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 }
 
-async function readPayload(request) {
+export async function readPayload(request, maximum = MAX_BYTES) {
   const reader = request.body?.getReader();
   if (!reader) throw new EntryError(400, 'Missing entry details.');
   const decoder = new TextDecoder();
@@ -18,7 +21,7 @@ async function readPayload(request) {
     const { value, done } = await reader.read();
     if (done) break;
     bytes += value.length;
-    if (bytes > MAX_BYTES) {
+    if (bytes > maximum) {
       await reader.cancel();
       throw new EntryError(413, 'Entry details are too long.');
     }
@@ -50,19 +53,28 @@ export function createEntryHandler({ getDb, attest, env, report, sendEmail, cloc
     if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
       return json({ error: 'Send JSON entry details.' }, 415);
     }
+    let payload;
     try {
-      const payload = await readPayload(request);
-      if (!['request', 'verify'].includes(payload?.action)) throw new EntryError(400, 'Invalid entry action.');
+      payload = await readPayload(request);
+      if (!['request', 'verify', 'claim-info', 'claim'].includes(payload?.action)) throw new EntryError(400, 'Invalid entry action.');
       const token = request.headers.get('x-firebase-appcheck');
       if (!token || token.length > 4096 || !(await attest(token))) {
         throw new EntryError(403, 'Could not verify this browser. Reload and try again.');
       }
       const flow = makeGiveawayEntry({ db: getDb(), secret: env.GIVEAWAY_HMAC_KEY, report, sendEmail, clock });
-      const result = payload.action === 'request'
+      const result = payload.action.startsWith('claim')
+        ? await makeGiveawayClaims({ db: getDb(), secret: env.GIVEAWAY_HMAC_KEY, report, sendEmail, clock })(payload, context.ip)
+        : payload.action === 'request'
         ? await flow.requestCode(payload, context.ip)
         : await flow.verifyCode(payload, context.ip);
       return json(result);
     } catch (error) {
+      try {
+        const db = getDb();
+        const candidate = error.giveawaySlug || payload?.slug;
+        const slug = validSlug(candidate) && (await db.doc(`giveaways/${candidate}`).get()).exists ? candidate : null;
+        await db.runTransaction(async (tx) => countOperation(tx, db, slug, ['failedAttempts'], (clock || Date.now)()));
+      } catch { report('operations-record'); }
       if (error instanceof EntryError) {
         const headers = error.retryAfter ? { 'Retry-After': String(error.retryAfter) } : {};
         return json({ error: error.message }, error.status, headers);

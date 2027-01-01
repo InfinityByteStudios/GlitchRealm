@@ -190,3 +190,14 @@
   .giveaway-heading h1 { font-size: clamp(1.65rem, 7vw, 2.5rem); }
   .giveaway-shell { width: calc(100% - 2rem); padding-top: 5rem; }
 }
+.giveaway-claim-shell { max-width: 780px; padding-top: 48px; }
+.giveaway-claim-brand { display: flex; align-items: center; gap: 12px; color: var(--text-primary, #eef4f6); text-decoration: none; margin-bottom: 40px; font-weight: 600; }
+.giveaway-claim-panel { border-top: 2px solid #00d4cf; padding: 28px 0; }
+.giveaway-claim-panel h2 { margin-bottom: 12px; }
+.giveaway-claim-shell h1, .giveaway-claim-shell h2, .giveaway-claim-shell p { overflow-wrap: anywhere; }
+.giveaway-claim-panel p { margin-bottom: 20px; }
+.giveaway-claim-panel fieldset { border: 0; padding: 0; margin: 28px 0 0; }
+.giveaway-claim-panel legend { margin-bottom: 16px; }
+.giveaway-claim-panel .btn { margin-top: 24px; }
+.giveaway-claim-footer { border-top: 1px solid #34404e; padding-top: 24px; margin-top: 30px; line-height: 1.7; color: #b8c5d1; }
+.giveaway-claim-footer a { color: #7de8e2; }

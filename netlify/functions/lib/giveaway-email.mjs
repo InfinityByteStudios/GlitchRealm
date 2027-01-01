@@ -120,3 +120,44 @@ export function sendGiveawayConfirmation({ to, slug, title, prize, provider, clo
     text: `Your verified entry for ${title} has been recorded.\nPrize: ${prize}\nProvided by: ${provider}\nCloses: ${closing}\n\n${next}\n${url}${legalText}`,
   }, sendEmail);
 }
+
+export function renderGiveawayInvitation(job, { preview = false } = {}) {
+  const heading = job.invitation?.heading || 'Your prize is waiting';
+  const message = job.invitation?.message || `You were selected for ${job.title}.`;
+  const deadline = `Claim ${job.prize} before ${new Date(job.expiresAt.toMillis()).toISOString()}.`;
+  const privacy = 'This private link grants access to your prize. Do not forward it.';
+  const url = preview ? null : `${SITE}/claim-prize#${job.token}`;
+  const link = url
+    ? `<a style="${LINK_STYLE}" href="${url}">Claim your prize</a>`
+    : `<span style="${LINK_STYLE}">Claim your prize</span>`;
+  const html = template(heading, heading, `
+      <p style="${BODY_COPY};white-space:pre-wrap">${escapeHtml(message)}</p>
+      <p style="${BODY_COPY};margin-top:12px">${escapeHtml(deadline)} ${privacy}</p>
+      <p style="margin:24px 0 0">${link}</p>`);
+  return {
+    from: FROM,
+    subject: job.invitation?.subject || 'Claim your GlitchRealm giveaway prize',
+    html: preview ? html.replace(/\shref="[^"]*"/g, '') : html,
+    text: `${message}\n\n${deadline} ${privacy}\n\n${url || '[Private claim link added when sent]'}${legalText}`,
+  };
+}
+
+export function sendGiveawayPrizeMail(job, id, sendEmail = gameMail.sendEmail) {
+  const delivery = job.kind === 'invitation' ? renderGiveawayInvitation(job) : renderPrizeDelivery(job);
+  return send({ ...delivery, to: job.to, idempotencyKey: `giveaway-${job.kind}/${id}` }, sendEmail);
+}
+
+function renderPrizeDelivery(job) {
+  const heading = 'Your GlitchRealm prize';
+  const url = giveawayUrl(job.slug);
+  const copy = `Your claim for ${job.title} is complete. Your prize: ${job.prize}.`;
+  const secret = job.secret;
+  return {
+    subject: 'Your GlitchRealm giveaway prize delivery',
+    html: template(heading, heading, `
+      <p style="${BODY_COPY}">${escapeHtml(copy)}</p>
+      ${secret ? `<div style="margin:24px 0;padding:20px;border:1px solid #d6e8e8;background:#f1f8f8;white-space:pre-wrap;${BODY_COPY}">${escapeHtml(secret)}</div>` : ''}
+      <p style="margin:24px 0 0"><a style="${LINK_STYLE}" href="${url}">View giveaway</a></p>`),
+    text: `${copy}${secret ? `\n\n${secret}` : ''}\n\n${url}${legalText}`,
+  };
+}
