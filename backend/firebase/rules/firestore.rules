@@ -1034,6 +1034,15 @@ service cloud.firestore {
     match /giveaway_confirmation_outbox/{document=**} {
       allow read, write: if false;
     }
+    match /giveaway_claims/{document=**} {
+      allow read, write: if false;
+    }
+    match /giveaway_email_records/{document=**} {
+      allow read, write: if false;
+    }
+    match /giveaway_operational_totals/{document=**} {
+      allow read, write: if false;
+    }
 
     // ================================
     // Site Banners (public announcements)

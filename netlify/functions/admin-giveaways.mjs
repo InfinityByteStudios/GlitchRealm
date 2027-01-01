@@ -32,7 +32,8 @@ function invitationCopy(value) {
   return copy;
 }
 
-export function createAdminGiveawaysHandler({ getDb, authorize, clock = Date.now, sendEmail, report = () => {} }) {
+export function createAdminGiveawaysHandler({ getDb, authorize, clock = Date.now, sendEmail, report = () => {},
+  vaultKey = process.env.GLITCHREALM_GIVEAWAY_VAULT_KEY }) {
   return async (request) => {
     const origin = request.headers.get('origin');
     const allowed = ADMIN_ORIGINS.has(origin) || origin === new URL(request.url).origin;
@@ -96,7 +97,8 @@ export function createAdminGiveawaysHandler({ getDb, authorize, clock = Date.now
           throw new EntryError(400, 'Preview the winner email again before sending.');
         }
         return json(await inviteGiveawayWinner({ db, slug: input.slug, entryId: input.entryId,
-          expiresAt: input.expiresAt, invitation, secret: input.secret, reviewedGiveaway, actor: actor.uid, clock, sendEmail, report }));
+          expiresAt: input.expiresAt, invitation, secret: input.secret, reviewedGiveaway, actor: actor.uid,
+          clock, sendEmail, report, vaultKey }));
       }
       if (!['revoke', 'mark-delivered'].includes(input.action) || !/^[a-f0-9]{64}$/.test(input.entryId || '')) {
         throw new EntryError(400, 'Invalid admin action.');
@@ -108,11 +110,16 @@ export function createAdminGiveawaysHandler({ getDb, authorize, clock = Date.now
         if (!entry?.claimId) throw new EntryError(404, 'Winner invitation not found.');
         const claimRef = db.collection('giveaway_claims').doc(entry.claimId);
         const claim = (await tx.get(claimRef)).data();
+        const assignmentRef = parent.collection('winner_prizes').doc(input.entryId);
+        const assignment = claim.reward ? (await tx.get(assignmentRef)).data() : null;
         if (input.action === 'revoke') {
           if (claim.status !== 'invited') throw new EntryError(409, 'Only unclaimed invitations can be revoked.');
           tx.update(claimRef, { status: 'revoked', revokedAt: new Date(clock()), revokedBy: actor.uid });
           tx.update(entryRef, { claimId: FieldValue.delete(), claimStatus: 'revoked', claimExpiresAt: FieldValue.delete() });
           tx.update(parent, { selectedWinnerCount: Math.max(0, (settings.data()?.selectedWinnerCount || 0) - 1) });
+          if (assignment?.claimId === entry.claimId) tx.update(assignmentRef, {
+            status: 'reserved_not_sent', claimId: FieldValue.delete(), invitedAt: FieldValue.delete(),
+          });
           tx.delete(db.collection('giveaway_confirmation_outbox').doc(`invite_${entry.claimId}`));
           tx.set(db.collection('giveaway_email_records').doc(`invite_${entry.claimId}`), {
             invitationRevokedAt: new Date(clock()),

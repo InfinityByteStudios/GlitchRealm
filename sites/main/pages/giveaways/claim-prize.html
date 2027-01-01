@@ -28,6 +28,20 @@
             <p id="claim-prize"></p>
             <p id="claim-deadline"></p>
             <p id="claim-instructions" class="giveaway-prose"></p>
+            <section id="claim-reward" class="giveaway-claim-reward" hidden aria-labelledby="claim-reward-heading">
+                <h3 id="claim-reward-heading">Your assigned prize</h3>
+                <p id="claim-reward-label"></p>
+                <p id="claim-reward-type"></p>
+                <p id="claim-reward-help">Your private prize details will appear here after you confirm your claim.</p>
+                <div id="claim-reward-delivery" hidden>
+                    <pre id="claim-reward-details" tabindex="0" aria-label="Private prize details"></pre>
+                    <div class="giveaway-share-actions">
+                        <button type="button" id="claim-reward-copy" class="btn btn-secondary">Copy prize details</button>
+                        <a id="claim-reward-redeem" class="btn btn-primary" target="_blank" rel="noopener noreferrer" hidden>Redeem prize</a>
+                    </div>
+                    <p id="claim-reward-state" class="giveaway-help" role="status"></p>
+                </div>
+            </section>
             <form id="claim-form" hidden>
                 <fieldset>
                     <legend>Confirm your prize claim</legend>

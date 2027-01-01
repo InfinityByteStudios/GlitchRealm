@@ -1,4 +1,5 @@
 import gameMail from './game-manage-email.js';
+import { openGiveawayPrize } from './giveaway-prizes.mjs';
 import { SITE, LEGAL, giveawayUrl } from '../../../js/giveaway-model.mjs';
 
 export const FROM = 'GlitchRealm Giveaways <giveaways@glitchrealm.ca>';
@@ -142,8 +143,11 @@ export function renderGiveawayInvitation(job, { preview = false } = {}) {
   };
 }
 
-export function sendGiveawayPrizeMail(job, id, sendEmail = gameMail.sendEmail) {
-  const delivery = job.kind === 'invitation' ? renderGiveawayInvitation(job) : renderPrizeDelivery(job);
+export function sendGiveawayPrizeMail(job, id, sendEmail = gameMail.sendEmail,
+  vaultKey = process.env.GLITCHREALM_GIVEAWAY_VAULT_KEY) {
+  const deliveryJob = job.kind === 'prize' && job.reward
+    ? { ...job, secret: openGiveawayPrize(job.reward, vaultKey) } : job;
+  const delivery = job.kind === 'invitation' ? renderGiveawayInvitation(job) : renderPrizeDelivery(deliveryJob);
   return send({ ...delivery, to: job.to, idempotencyKey: `giveaway-${job.kind}/${id}` }, sendEmail);
 }
 

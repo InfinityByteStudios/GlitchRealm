@@ -63,7 +63,8 @@ export function createEntryHandler({ getDb, attest, env, report, sendEmail, cloc
       }
       const flow = makeGiveawayEntry({ db: getDb(), secret: env.GIVEAWAY_HMAC_KEY, report, sendEmail, clock });
       const result = payload.action.startsWith('claim')
-        ? await makeGiveawayClaims({ db: getDb(), secret: env.GIVEAWAY_HMAC_KEY, report, sendEmail, clock })(payload, context.ip)
+        ? await makeGiveawayClaims({ db: getDb(), secret: env.GIVEAWAY_HMAC_KEY,
+          vaultKey: env.GLITCHREALM_GIVEAWAY_VAULT_KEY, report, sendEmail, clock })(payload, context.ip)
         : payload.action === 'request'
         ? await flow.requestCode(payload, context.ip)
         : await flow.verifyCode(payload, context.ip);

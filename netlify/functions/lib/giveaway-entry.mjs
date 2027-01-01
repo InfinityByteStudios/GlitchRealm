@@ -2,6 +2,9 @@ import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { COUNTRIES, validSlug, giveawayStatus } from '../../../js/giveaway-model.mjs';
 import { sendGiveawayCode, sendGiveawayConfirmation, sendGiveawayPrizeMail } from './giveaway-email.mjs';
 import { countOperation, queueGiveawayMail } from './giveaway-operations.mjs';
+import { EntryError } from './giveaway-error.mjs';
+import { recordVaultDelivery } from './giveaway-prizes.mjs';
+export { EntryError } from './giveaway-error.mjs';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -14,14 +17,6 @@ const COLLECTION = {
   limits: 'giveaway_rate_limits',
   mail: 'giveaway_confirmation_outbox',
 };
-
-export class EntryError extends Error {
-  constructor(status, message, retryAfter) {
-    super(message);
-    this.status = status;
-    this.retryAfter = retryAfter;
-  }
-}
 
 function requireOpen(doc, now, rulesVersion) {
   if (giveawayStatus(doc, now) !== 'active') {
@@ -71,7 +66,8 @@ function rateBucket(snapshot, maximum, now) {
   return { count: count + 1, resetAt: new Date(resetAt) };
 }
 
-export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail } = {}) {
+export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail,
+  vaultKey = process.env.GLITCHREALM_GIVEAWAY_VAULT_KEY } = {}) {
   const lease = randomUUID();
   const job = await db.runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
@@ -85,6 +81,7 @@ export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail
       if (data.kind === 'prize' && data.entryId) tx.update(db.doc(`giveaway_private/${data.slug}/giveaway_entries/${data.entryId}`), {
         deliveryStatus: 'expired',
       });
+      if (data.kind === 'prize') recordVaultDelivery(tx, db, data, 'expired', now);
       tx.delete(ref);
       return null;
     }
@@ -96,7 +93,7 @@ export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail
   let providerId = null;
   try {
     const result = await (job.kind && job.kind !== 'confirmation'
-      ? sendGiveawayPrizeMail(job, ref.id, sendEmail)
+      ? sendGiveawayPrizeMail(job, ref.id, sendEmail, vaultKey)
       : sendGiveawayConfirmation(job, ref.id, sendEmail));
     providerId = result?.id || null;
     sent = true;
@@ -115,6 +112,7 @@ export async function deliverConfirmation(db, ref, { clock = Date.now, sendEmail
           tx.update(db.doc(`giveaway_private/${job.slug}/giveaway_entries/${job.entryId}`), {
             deliveryStatus: 'accepted', deliveryAcceptedAt: new Date(clock()),
           });
+          recordVaultDelivery(tx, db, job, 'accepted', clock());
         }
         tx.delete(ref);
       } else {
@@ -287,6 +285,7 @@ export async function purgeExpiredGiveawayRecords(db, now = Date.now()) {
             if (job.kind === 'prize' && job.entryId) tx.update(db.doc(`giveaway_private/${job.slug}/giveaway_entries/${job.entryId}`), {
               deliveryStatus: 'expired',
             });
+            if (job.kind === 'prize') recordVaultDelivery(tx, db, job, 'expired', now);
           }
           tx.delete(doc.ref);
         }

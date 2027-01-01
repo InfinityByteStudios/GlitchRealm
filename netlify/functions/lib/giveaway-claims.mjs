@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { validSlug, giveawayStatus } from '../../../js/giveaway-model.mjs';
 import { EntryError, deliverConfirmation } from './giveaway-entry.mjs';
 import { countOperation, queueGiveawayMail } from './giveaway-operations.mjs';
+import { openGiveawayPrize, readAssignedGiveawayPrize, requireVaultKey } from './giveaway-prizes.mjs';
 
 const HOUR = 60 * 60_000;
 const CLAIMABLE = new Set(['closed', 'drawing', 'completed', 'archived']);
@@ -28,7 +29,8 @@ export function validateClaimPage(input) {
 
 // Only the authenticated Admin Portal endpoint may call this helper.
 export async function inviteGiveawayWinner({ db, slug, entryId, expiresAt, invitation, secret: prizeSecret,
-  reviewedGiveaway, actor, clock = Date.now, sendEmail, report = () => {} }) {
+  reviewedGiveaway, actor, clock = Date.now, sendEmail, report = () => {},
+  vaultKey = process.env.GLITCHREALM_GIVEAWAY_VAULT_KEY }) {
   if (!validSlug(slug) || !/^[a-f0-9]{64}$/.test(entryId || '')) throw new EntryError(400, 'Invalid winner.');
   const now = clock();
   const expiry = Date.parse(expiresAt);
@@ -61,10 +63,20 @@ export async function inviteGiveawayWinner({ db, slug, entryId, expiresAt, invit
     }
     if (participant.claimId) throw new EntryError(409, 'This entry already has a winner invitation.');
     if ((settings?.selectedWinnerCount || 0) >= giveaway.winnerCount) throw new EntryError(409, 'All winner places are assigned.');
+    const reward = await readAssignedGiveawayPrize(tx, db, { slug, entryId,
+      authoringId: settings?.authoringId, draw: draw.data() });
+    if (reward) {
+      requireVaultKey(vaultKey);
+      if (prizeSecret !== undefined) throw new EntryError(409, 'This winner already has an assigned vault prize. Leave private delivery text empty.');
+    }
     tx.create(db.collection('giveaway_claims').doc(claimId), {
       slug, entryId, email: participant.email, title: giveaway.title, prize: giveaway.prizeName,
       status: 'invited', createdAt: new Date(now), expiresAt: new Date(expiry), selectedBy: actor,
-      deliveryMode: prizeSecret ? 'email' : 'manual', ...(prizeSecret ? { secret: prizeSecret.trim() } : {}),
+      deliveryMode: reward || prizeSecret ? 'email' : 'manual',
+      ...(reward ? { reward } : {}), ...(prizeSecret ? { secret: prizeSecret.trim() } : {}),
+    });
+    if (reward) tx.update(parent.collection('winner_prizes').doc(entryId), {
+      status: 'invited', claimId, invitedAt: new Date(now),
     });
     tx.update(entry, { claimId, selectedAt: new Date(now), claimStatus: 'invited', claimExpiresAt: new Date(expiry) });
     tx.set(parent, { selectedWinnerCount: (settings?.selectedWinnerCount || 0) + 1 }, { merge: true });
@@ -77,7 +89,8 @@ export async function inviteGiveawayWinner({ db, slug, entryId, expiresAt, invit
   return { invited: true };
 }
 
-export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, report = () => {} }) {
+export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, report = () => {},
+  vaultKey = process.env.GLITCHREALM_GIVEAWAY_VAULT_KEY }) {
   return async (payload, ip) => {
     const now = clock();
     const bucketId = createHmac('sha256', Buffer.from(secret, 'hex')).update(`claim-ip:${ip}`).digest('hex');
@@ -104,33 +117,55 @@ export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, re
         resolvedSlug = claim.slug;
         const parent = db.doc(`giveaway_private/${claim.slug}`);
         const entryRef = parent.collection('giveaway_entries').doc(claim.entryId);
-        const [publication, settings, entry] = await tx.getAll(db.doc(`giveaways/${claim.slug}`), parent, entryRef);
+        const [publication, settings, entry, draw] = await tx.getAll(db.doc(`giveaways/${claim.slug}`), parent,
+          entryRef, parent.collection('giveaway_draws').doc('primary'));
         if (!CLAIMABLE.has(giveawayStatus(publication.data(), now)) || entry.data()?.claimId !== ref.id || !['invited', 'claimed'].includes(claim.status)) {
           throw new EntryError(409, 'This prize claim is no longer available. Contact GlitchRealm.');
         }
+        const reward = await readAssignedGiveawayPrize(tx, db, { slug: claim.slug, entryId: claim.entryId,
+          authoringId: settings.data()?.authoringId, draw: draw.data(), expected: claim.reward, claimId: ref.id });
+        if (reward && claim.secret) throw new EntryError(409, 'This prize assignment needs review. Contact GlitchRealm.');
+        const deliveryMode = reward ? 'email' : claim.deliveryMode;
         const page = settings.data()?.claimPage || DEFAULT_CLAIM_PAGE;
         const info = { ...page, title: claim.title, prize: claim.prize,
           expiresAt: claim.expiresAt.toDate().toISOString(), claimed: claim.status === 'claimed',
-          claimedAt: claim.claimedAt?.toDate().toISOString() || null, deliveryMode: claim.deliveryMode };
+          claimedAt: claim.claimedAt?.toDate().toISOString() || null, deliveryMode,
+          ...(reward ? { reward: { type: reward.type, label: reward.label,
+            ...(claim.status === 'claimed' ? { details: openGiveawayPrize(reward, vaultKey) } : {}) } } : {}) };
         if (claim.status !== 'claimed' && claim.expiresAt.toMillis() <= now) throw new EntryError(410, 'The prize claim deadline has passed.');
-        if (payload.action === 'claim-info') return info;
-        if (payload.accepted !== true) throw new EntryError(400, 'Confirm that you want to claim this prize.');
-        if (claim.status === 'claimed') {
+        // A legacy manual claim may already be confirmed while its Portal prize
+        // was never connected. Attach/fulfil that assignment once, without
+        // changing the original claim time or counting a second claim.
+        const attachConfirmedPrize = claim.status === 'claimed' && reward && !claim.reward;
+        if (payload.action === 'claim-info' && !attachConfirmedPrize) return info;
+        if (payload.action !== 'claim-info' && payload.accepted !== true) throw new EntryError(400, 'Confirm that you want to claim this prize.');
+        if (claim.status === 'claimed' && !attachConfirmedPrize) {
           countOperation(tx, db, claim.slug, ['duplicateAttempts'], now);
           return { ...info, alreadyClaimed: true };
         }
-        tx.update(ref, { status: 'claimed', claimedAt: new Date(now) });
-        tx.update(entryRef, { claimStatus: 'claimed', claimedAt: new Date(now),
-          deliveryStatus: claim.deliveryMode === 'email' ? 'queued' : 'manual_pending' });
-        countOperation(tx, db, claim.slug, ['prizeClaims'], now);
-        if (claim.deliveryMode === 'email') {
+        // Authenticate/decrypt before committing anything; never consume a claim on vault failure.
+        const details = reward ? openGiveawayPrize(reward, vaultKey) : undefined;
+        const claimedAt = claim.claimedAt?.toDate() || new Date(now);
+        tx.update(ref, { status: 'claimed', claimedAt, deliveryMode, ...(reward ? { reward } : {}) });
+        tx.update(entryRef, { claimStatus: 'claimed', claimedAt,
+          deliveryStatus: deliveryMode === 'email' ? 'queued' : 'manual_pending',
+          ...(reward ? { prizeId: reward.prizeId, prizeType: reward.type, prizeLabel: reward.label } : {}) });
+        if (reward) {
+          const claimed = { claimId: ref.id, claimedAt, deliveryStatus: 'queued' };
+          tx.update(parent.collection('winner_prizes').doc(claim.entryId), { ...claimed, status: 'claimed' });
+          tx.update(db.doc(`giveaway_admin/${reward.authoringId}/prizes/${reward.prizeId}`), claimed);
+        }
+        if (!attachConfirmedPrize) countOperation(tx, db, claim.slug, ['prizeClaims'], now);
+        if (deliveryMode === 'email') {
           mailId = `prize_${ref.id}`;
           queueGiveawayMail(tx, db, mailId, { kind: 'prize', to: claim.email, slug: claim.slug,
-            title: claim.title, prize: claim.prize, secret: claim.secret, entryId: claim.entryId }, now);
+            title: claim.title, prize: claim.prize, entryId: claim.entryId,
+            ...(reward ? { reward } : { secret: claim.secret }) }, now);
         }
-        return { ...info, claimed: true, claimedAt: new Date(now).toISOString(), alreadyClaimed: false };
+        return { ...info, claimed: true, claimedAt: claimedAt.toISOString(), alreadyClaimed: Boolean(attachConfirmedPrize),
+          ...(reward ? { reward: { type: reward.type, label: reward.label, details } } : {}) };
       });
-      if (mailId) await deliverConfirmation(db, db.collection('giveaway_confirmation_outbox').doc(mailId), { clock, sendEmail })
+      if (mailId) await deliverConfirmation(db, db.collection('giveaway_confirmation_outbox').doc(mailId), { clock, sendEmail, vaultKey })
         .catch(() => report('prize-email'));
       return result;
     } catch (error) {
