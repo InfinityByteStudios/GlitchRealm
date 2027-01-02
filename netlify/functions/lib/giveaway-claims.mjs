@@ -3,6 +3,7 @@ import { validSlug, giveawayStatus } from '../../../js/giveaway-model.mjs';
 import { EntryError, deliverConfirmation } from './giveaway-entry.mjs';
 import { countOperation, queueGiveawayMail } from './giveaway-operations.mjs';
 import { openGiveawayPrize, readAssignedGiveawayPrize, requireVaultKey } from './giveaway-prizes.mjs';
+import { makeClaimAccess } from './giveaway-claim-access.mjs';
 
 const HOUR = 60 * 60_000;
 const CLAIMABLE = new Set(['closed', 'drawing', 'completed', 'archived']);
@@ -91,6 +92,7 @@ export async function inviteGiveawayWinner({ db, slug, entryId, expiresAt, invit
 
 export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, report = () => {},
   vaultKey = process.env.GLITCHREALM_GIVEAWAY_VAULT_KEY }) {
+  const access = makeClaimAccess({ db, secret, clock, sendEmail, report });
   return async (payload, ip) => {
     const now = clock();
     const bucketId = createHmac('sha256', Buffer.from(secret, 'hex')).update(`claim-ip:${ip}`).digest('hex');
@@ -111,6 +113,7 @@ export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, re
     let resolvedSlug;
     try {
       const result = await db.runTransaction(async (tx) => {
+        mailId = undefined;
         const now = clock();
         const claim = (await tx.get(ref)).data();
         if (!claim) throw new EntryError(404, 'This claim link is invalid or no longer available.');
@@ -122,26 +125,37 @@ export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, re
         if (!CLAIMABLE.has(giveawayStatus(publication.data(), now)) || entry.data()?.claimId !== ref.id || !['invited', 'claimed'].includes(claim.status)) {
           throw new EntryError(409, 'This prize claim is no longer available. Contact GlitchRealm.');
         }
+        if (claim.status !== 'claimed' && claim.expiresAt.toMillis() <= now) throw new EntryError(410, 'The prize claim deadline has passed.');
+        const identity = access.context(ref.id, claim, entry.data(), now);
+        if (payload.action === 'claim-request-code') return access.issue(tx, identity, ip);
+        if (payload.action === 'claim-verify-code') return access.verify(tx, identity, payload);
+        if (!(await access.authorized(tx, identity, payload.verificationToken))) {
+          // Link-only inspection never exposes custom copy, winner data, prize
+          // metadata/details, or triggers legacy prize fulfilment.
+          if (payload.action === 'claim-info' && !payload.verificationToken) {
+            return { response: { verificationRequired: true } };
+          }
+          throw new EntryError(403, 'Verify access with the code sent to your winner email before continuing.');
+        }
         const reward = await readAssignedGiveawayPrize(tx, db, { slug: claim.slug, entryId: claim.entryId,
           authoringId: settings.data()?.authoringId, draw: draw.data(), expected: claim.reward, claimId: ref.id });
         if (reward && claim.secret) throw new EntryError(409, 'This prize assignment needs review. Contact GlitchRealm.');
         const deliveryMode = reward ? 'email' : claim.deliveryMode;
         const page = settings.data()?.claimPage || DEFAULT_CLAIM_PAGE;
-        const info = { ...page, title: claim.title, prize: claim.prize,
+        const info = { ...page, emailVerified: true, title: claim.title, prize: claim.prize,
           expiresAt: claim.expiresAt.toDate().toISOString(), claimed: claim.status === 'claimed',
           claimedAt: claim.claimedAt?.toDate().toISOString() || null, deliveryMode,
           ...(reward ? { reward: { type: reward.type, label: reward.label,
             ...(claim.status === 'claimed' ? { details: openGiveawayPrize(reward, vaultKey) } : {}) } } : {}) };
-        if (claim.status !== 'claimed' && claim.expiresAt.toMillis() <= now) throw new EntryError(410, 'The prize claim deadline has passed.');
         // A legacy manual claim may already be confirmed while its Portal prize
         // was never connected. Attach/fulfil that assignment once, without
         // changing the original claim time or counting a second claim.
         const attachConfirmedPrize = claim.status === 'claimed' && reward && !claim.reward;
-        if (payload.action === 'claim-info' && !attachConfirmedPrize) return info;
+        if (payload.action === 'claim-info' && !attachConfirmedPrize) return { response: info };
         if (payload.action !== 'claim-info' && payload.accepted !== true) throw new EntryError(400, 'Confirm that you want to claim this prize.');
         if (claim.status === 'claimed' && !attachConfirmedPrize) {
           countOperation(tx, db, claim.slug, ['duplicateAttempts'], now);
-          return { ...info, alreadyClaimed: true };
+          return { response: { ...info, alreadyClaimed: true } };
         }
         // Authenticate/decrypt before committing anything; never consume a claim on vault failure.
         const details = reward ? openGiveawayPrize(reward, vaultKey) : undefined;
@@ -162,12 +176,14 @@ export function makeGiveawayClaims({ db, secret, clock = Date.now, sendEmail, re
             title: claim.title, prize: claim.prize, entryId: claim.entryId,
             ...(reward ? { reward } : { secret: claim.secret }) }, now);
         }
-        return { ...info, claimed: true, claimedAt: claimedAt.toISOString(), alreadyClaimed: Boolean(attachConfirmedPrize),
-          ...(reward ? { reward: { type: reward.type, label: reward.label, details } } : {}) };
+        return { response: { ...info, claimed: true, claimedAt: claimedAt.toISOString(), alreadyClaimed: Boolean(attachConfirmedPrize),
+          ...(reward ? { reward: { type: reward.type, label: reward.label, details } } : {}) } };
       });
+      if (result.error) throw new EntryError(400, result.error);
+      if (result.codeEmail) return { ...result.response, ...await access.deliver(result.codeEmail) };
       if (mailId) await deliverConfirmation(db, db.collection('giveaway_confirmation_outbox').doc(mailId), { clock, sendEmail, vaultKey })
         .catch(() => report('prize-email'));
-      return result;
+      return result.response;
     } catch (error) {
       error.giveawaySlug = resolvedSlug;
       throw error;

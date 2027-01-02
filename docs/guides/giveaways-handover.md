@@ -142,9 +142,9 @@ The API returns up to 100 matching email records ordered by document ID, not by 
 
 The canonical page is `/claim-prize`. Invitation links use `/claim-prize#<token>`, where the token is 32 cryptographically random bytes encoded as 43 base64url characters. The page immediately removes the fragment from the address bar/history before loading external SDKs. Tokens are sent only in JSON request bodies; they are never placed in query strings, operational counters, email-history records, GA4 events or API responses. The page is noindex/nofollow/noarchive, uses no-referrer, has no advertising or Analytics loader, and loads only App Check rather than account/profile services.
 
-The claim document ID is the SHA-256 digest of the random token; the claim document never stores the raw token. Only the server-only invitation outbox temporarily contains the raw token until provider acceptance or expiry. Anyone with the original winner email/link can exercise the capability: keep it private. A lost/compromised link can be revoked and reissued before claiming; after claiming there is no self-service change of recipient or second delivery.
+The claim document ID is the SHA-256 digest of the random token; the claim document never stores the raw token. Only the server-only invitation outbox temporarily contains the raw token until provider acceptance or expiry. The invitation link alone is not authorization: private inspection and claim actions additionally require a one-time code sent to the winner’s verified entry email, followed by a short-lived access proof. Keep both the link and code private. A lost/compromised link can be revoked and reissued before claiming; after claiming there is no self-service change of recipient or second delivery.
 
-Both inspection and claim actions require same-origin JSON, the trusted Netlify client IP, a fresh limited-use Firebase App Check token and the existing runtime configuration. All claim requests, including unknown/malformed capabilities, share a hashed per-IP rate limit of 60/hour. Claims recheck campaign status, the entry-to-claim binding, revocation and deadline server-side. Merely opening/inspecting the link cannot claim a prize. Explicit confirmation atomically marks claim and entry, increments the prize-claim counter and creates a deterministic delivery job. Concurrent/repeated confirmation returns an already-claimed result without another prize email. Confirmed claims remain inspectable after the deadline unless revoked/campaign unavailable; cancelled/draft campaigns disable claims. Claim URLs are never exposed on public giveaway pages.
+Both inspection and claim actions require same-origin JSON, the trusted Netlify client IP, a fresh limited-use Firebase App Check token and the existing runtime configuration. All claim requests, including unknown/malformed capabilities, share a hashed per-IP rate limit of 60/hour. Claims recheck campaign status, the entry-to-claim binding, revocation and deadline server-side. Merely opening/inspecting the link cannot claim a prize. Explicit confirmation atomically marks claim and entry, increments the prize-claim counter and creates a deterministic delivery job. Concurrent/repeated confirmation returns an already-claimed result without another prize email. Confirmed claims remain inspectable after fresh email verification after the deadline unless revoked/campaign unavailable; cancelled/draft campaigns disable claims. Claim URLs are never exposed on public giveaway pages.
 
 ### Additional Firebase schema
 
@@ -175,7 +175,7 @@ These are operational backend counters, independent of the consent-gated browser
 
 ### Email lifecycle and delivery semantics
 
-All four giveaway templates use the existing Resend transport, GlitchRealm logo, HTML/text alternatives, Legal Center/privacy footer and exact sender **GlitchRealm Giveaways <giveaways@glitchrealm.ca>**. No game-management sender defaults changed.
+All giveaway templates, including the prize-access code email, use the existing Resend transport, GlitchRealm logo, HTML/text alternatives, Legal Center/privacy footer and exact sender **GlitchRealm Giveaways <giveaways@glitchrealm.ca>**. No game-management sender defaults changed.
 
 Verification messages retain `sending` → `accepted` or `uncertain` history; a failure after provider acceptance can leave an uncertain status. They are not automatically resent because codes can be superseded. Users request a fresh code through the existing cooldown.
 
@@ -189,7 +189,7 @@ Retained claims/email history contain personal email addresses and (in claim rec
 
 | Function/helper | Contract |
 | --- | --- |
-| Existing `/.netlify/functions/giveaway-entry` | Existing GET configuration and POST `request`/`verify` preserved. New POST `{action:'claim-info', token}` returns only claim-page copy, snapshotted title/prize, ISO expiresAt, claimed flag, ISO claimedAt/null and deliveryMode. New POST `{action:'claim', token, accepted:true}` returns the same plus `alreadyClaimed`. Both use existing App Check headers and same-origin requirements. No private recipient or token is returned. The vault integration adds safe reward metadata before claiming and the assigned prize details only after successful claiming; see the contract below. |
+| Existing `/.netlify/functions/giveaway-entry` | Existing GET configuration and POST `request`/`verify` preserved. Link-only POST `{action:'claim-info', token}` returns only `{verificationRequired:true}` after availability checks. Private inspection and `{action:'claim', token, verificationToken, accepted:true}` require a short-lived proof issued by the prize email-code flow below. Authorized inspection returns claim-page copy, snapshotted title/prize, ISO expiresAt, claimed flag, ISO claimedAt/null and deliveryMode; claiming additionally returns `alreadyClaimed`. Both use existing App Check headers and same-origin requirements. No private recipient or token is returned. The vault integration adds safe reward metadata before claiming and the assigned prize details only after successful claiming; see the contract below. |
 | New `/.netlify/functions/admin-giveaways` | Bearer Firebase ID token required; existing revoked-token verification and `admin===true` or `developer===true` authorization are reused. GET `?slug=...&after=...` returns giveaway title/status, claimPage, totals, up to 50 private entry summaries, next cursor/null and up to 100 email records. Entries include private email and claim status; only authorized admins receive them. |
 | Admin POST `save-claim-page` | `{slug, action:'save-claim-page', claimPage:{heading,introduction,instructions,successMessage}}`; validates/allowlists fields, records author UID/time. |
 | Admin POST `invite` | `{slug, action:'invite', entryId, expiresAt:ISO, secret?:string}`; selects an existing verified entrant, enforces winner places, queues invitation; returns `{invited:true}` (queued, not guaranteed delivered). |
@@ -239,7 +239,7 @@ AES-256-GCM interoperability preserves the Portal’s exact authenticated-data b
 
 - Invitation creation automatically detects the selected winner’s existing vault reservation. With an assigned vault prize, private delivery text must be omitted; a conflicting manual override is rejected. Safe label/type metadata and an encrypted snapshot are bound to the claim. No prize details appear in the invitation email.
 - Existing invitation links can pick up a vault assignment created after that invitation, provided ownership, draw and entry bindings are valid and there is no conflicting legacy manual delivery text. If an older manual claim was already confirmed without its vault prize, the first valid inspection attaches and fulfils that assignment exactly once, retaining the original claimedAt and without incrementing prizeClaims again. Opening an unclaimed link still does not confirm it or reveal details.
-- Before confirmation, the claim page shows **Your assigned prize**, its label and type. `claim-info` includes `reward:{type,label}` only. There is no plaintext, encrypted envelope or private Firestore identifier in that response.
+- After email verification and before claim confirmation, the claim page shows **Your assigned prize**, its label and type. `claim-info` includes `reward:{type,label}` only. There is no plaintext, encrypted envelope or private Firestore identifier in that response.
 - On explicit confirmation, the server authenticates and decrypts the assigned envelope before any claim state changes. It atomically records the claim, reservation and inventory timestamps, increments the claim counter, and queues one delivery email. The response adds `reward.details`; the page displays those details as text with an explicit copy action.
 - A `redemption_link` can additionally produce a **Redeem prize** link only when the entire value is an HTTPS URL with no embedded username/password. It opens with noopener/noreferrer. Other details remain text, never executable HTML.
 - A valid link to an already-claimed prize can retrieve the same details again while the existing campaign and assignment checks still pass. Repeated confirmation does not create a second delivery email. Legacy manual delivery text remains email-only, preserving its original response contract.
@@ -267,3 +267,56 @@ Initial control-plane inspection found the existing production Functions-only se
 ### Verification
 
 The full emulator suite passed **71 tests**, including a fixed interoperability fixture generated using the actual separate Admin Portal’s sealing function, vault-origin claims and email delivery, concurrent claim idempotency, no pre-claim disclosure, missing/wrong keys, tampering, wrong ownership/draw/entry bindings, existing-link assignment discovery, idempotent fulfilment of previously confirmed manual claims, revocation/reissue and encrypted outbox retries. The full Main Site build and function-runtime check passed. Browser fixtures additionally verify the label-only preview, explicit post-claim reveal, copy action and token removal without contacting production participant APIs.
+
+
+## Current claim access: winner email code required
+
+**This section supersedes the link-only authorization behavior described in historical release evidence above.** The original invitation URLs and claim documents remain valid, but possession of a forwarded invitation alone cannot view custom/private claim data, claim a prize, reveal an already-claimed prize, or trigger legacy vault fulfilment. No account is required.
+
+### Flow and API contract
+
+All participant requests continue to use `/.netlify/functions/giveaway-entry` with same-origin JSON, a trusted Netlify client IP and a fresh limited-use App Check token. Request bodies remain limited to 4 KiB. Existing entry `request`/`verify` actions are unchanged.
+
+| Action | Request and result |
+| --- | --- |
+| `claim-info` without email proof | `{action:'claim-info',token}` checks invitation status, campaign availability, deadline and entry binding, then returns **only** `{verificationRequired:true}`. It does not disclose the recipient, title, custom copy, claim status, timestamps, assignment label/type, encrypted data or prize details, and does not send email or create a claim. |
+| `claim-request-code` | `{action:'claim-request-code',token}` sends a cryptographically random six-digit code to the email on the verified entry. The email must still match the claim’s snapshotted recipient. Caller-supplied email/to fields are ignored. Returns `{challengeId,retryAfter:60}` and optionally `deliveryUncertain:true`; never returns the code or email address. |
+| `claim-verify-code` | `{action:'claim-verify-code',token,challengeId,code}` consumes a valid unexpired code atomically once, returning `{verified:true,verificationToken,verificationExpiresAt}`. Concurrent verification/replay cannot issue a second proof from that code. Verification itself does not claim the prize. |
+| Verified `claim-info` | `{action:'claim-info',token,verificationToken}` requires a valid claim/email-bound proof before any private response or vault read/reveal. Returns the existing private information with `emailVerified:true`. An already-claimed prize may reveal its details; an unclaimed one still exposes metadata only. |
+| Verified `claim` | `{action:'claim',token,verificationToken,accepted:true}` requires current email proof and explicit confirmation before the existing atomic claim/assignment/outbox logic. Repeated confirmed claims do not duplicate delivery. |
+
+An absent proof on a claim, or an invalid/expired/wrong-claim proof on private inspection, returns 403. Existing invalid/revoked/unavailable/expired-invitation responses remain enforced before issuing or accepting proof. Changing the verified entry email invalidates its old challenge/session binding and requires administrative review rather than silently redirecting messages.
+
+### Lifetime and request limits
+
+- Codes are valid for **up to 10 minutes** and can be verified once. A replacement challenge invalidates the previous code/challenge combination; no plaintext code is retained in Firebase.
+- **Five guesses per challenge**, enforced transactionally, including concurrent requests. A consumed or exhausted challenge cannot be used even with the correct numeric code.
+- **60-second resend cooldown per invitation**, **four sends per verified email/hour** across claims, **20 sends per IP/hour**, and a **global 240 claim-code sends/hour** budget. The existing general claim-request IP limit of **60/hour** also covers inspection, code requests, verification and claims. Rate-limit failures return 429 and Retry-After.
+- Verification grants an independent, random 32-byte, opaque access proof for **10 minutes**. For an unclaimed invitation, both the code and access proof are additionally capped at its original claim deadline; neither extends it. The existing already-claimed inspection-after-deadline behavior is retained, but now always requires fresh email verification.
+- The invitation digest, current verified entry email and session expiry are rechecked in the transaction before private data or claim changes. Revocation, replacement invitation bindings, cancellation/draft status and changed assignments still fail closed. No administrative/passkey/vault controls were changed.
+
+### Firebase records and cleanup
+
+No new collections, indexes, credentials or secrets are introduced. Existing private client-denial rules and five-minute cleanup are reused:
+
+| Existing private collection / document | Additional fields |
+| --- | --- |
+| `giveaway_challenges/claim_{claimDigest}` | `kind:'claim_access'`, `claimId`, `challengeId` UUID, `emailBinding` keyed digest, `codeHash` keyed digest bound to claim/email/challenge/code, `attempts`, `sentAt`, `expiresAt`. Successful verification replaces it with a consumed marker containing kind/claimId/challengeId/sentAt/expiresAt/consumedAt and **no codeHash**. Cleanup uses the existing expiresAt query. Entry-verification challenge IDs have a separate namespace and are unaffected. |
+| `giveaway_rate_limits/claim_session_{keyedDigest}` | `kind:'claim_access'`, `claimId`, `emailBinding`, `count:1`, `resetAt` (proof expiry). The document ID is an HMAC bound to the random proof and claim, not the raw proof. Existing resetAt cleanup applies. |
+| `giveaway_rate_limits/{bucketDigest}` | Existing count/resetAt shape, with distinct keyed `claim-send-ip`, `claim-send-email` and `claim-send-global` namespaces. No raw address or recipient is stored in bucket IDs. |
+| `giveaway_email_records/claim-code_{challengeUUID}` | Existing retained mail-history fields; new `kind:'claim_verification'`, status `sending` → `accepted` or `uncertain`, attempts 1, timestamps and optional providerId. Contains no code, proof, email body or prize details. |
+| Scoped/global operational totals | New counters `claimVerificationRequests` and `claimSuccessfulVerifications`, distinct from entry-verification counters. Requests count a committed code reservation; successful verifications count a consumed code and issued proof. Existing failedAttempts records rejected requests. |
+
+Code challenges and sessions use the existing stable GIVEAWAY_HMAC_KEY with separate purpose/domain inputs. This implementation does not modify or rotate that key or the vault key. Missing/uncertain code delivery never authorizes access; the challenge cooldown and quotas remain in effect. Codes are not put in the retry outbox, where an obsolete code could otherwise be resent after replacement.
+
+### Email and browser behavior
+
+The new HTML/plain-text **prize access code** template uses the existing Resend sender **GlitchRealm Giveaways <giveaways@glitchrealm.ca>**, logo and professional branding. It contains the code and expiry guidance but no invitation token, prize secret or automatic verification link. Invitation email copy now explains that a winner-email code is also required. Neither message subscribes recipients to marketing.
+
+The page validates link availability and shows a generic email gate first. Merely loading it never sends a code. Explicitly requesting a code enables the six-digit form, resend countdown and verification action. Custom/private data and claim controls stay hidden until the server issues a valid proof. The browser retains that proof only in module memory, never in the URL, cookies, localStorage or sessionStorage. Reloading/returning after pagehide requires fresh verification. Session expiry clears the proof, code fields, custom copy, private metadata, prize text, redemption link and claim controls. Late private responses are discarded after proof expiry or replacement. Copy is blocked when access has expired.
+
+The former legacy-claim attachment path is also behind the email gate: opening a forwarded link cannot attach/reveal/email a stored vault prize. Once the actual recipient verifies, the existing one-time legacy fulfilment still preserves the original claim time and delivery idempotency.
+
+### Verification and release boundaries
+
+**81 emulator tests passed** with captured email transports and the demo Firebase project. Security-specific cases cover link-only access before/after claims, recipient substitution, code/hash/history privacy, single-use/concurrent verification, cooldown/resend/guess limits, IP/global/recipient budgets, code/proof/deadline expiry, proof transfer to another invitation, winner-email changes, revocation/replacement, gated legacy fulfilment, uncertain delivery and existing vault/idempotency regressions. The full site build, Node.js 22 function bundles and runtime checks passed. Mocked browser checks covered the generic link-only gate, wrong-code rejection, successful verification/claim/reveal, a forwarded/reopened link requiring verification again, and discarding private responses that arrive after access expires. This update does not change secrets or deploy any configuration/code, and sends no real emails.

@@ -52,6 +52,7 @@ export async function submitGiveawayRequest(data) {
   const result = await response.json();
   if (!response.ok) {
     const error = new Error(result.error || 'Unable to complete your request. Try again.');
+    error.status = response.status;
     error.retryAfter = Number(response.headers.get('Retry-After'));
     throw error;
   }

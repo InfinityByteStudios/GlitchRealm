@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 export const METRICS = new Set([
   'verificationRequests', 'successfulVerifications', 'completedEntries',
   'failedAttempts', 'duplicateAttempts', 'prizeClaims',
+  'claimVerificationRequests', 'claimSuccessfulVerifications',
 ]);
 
 // Counters are operational Firebase data, not GA4 events. No participant PII.

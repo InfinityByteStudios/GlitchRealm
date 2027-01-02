@@ -92,6 +92,23 @@ export function sendGiveawayCode({ to, slug, title, code, challengeId }, sendEma
   }, sendEmail);
 }
 
+export function sendGiveawayClaimCode({ to, code, challengeId }, sendEmail = gameMail.sendEmail) {
+  const instructions = 'Enter this one-time code on the GlitchRealm claim page you already opened. It verifies access to your winner email before any private prize details or claim actions are available.';
+  const expiry = 'Valid for up to 10 minutes. For unclaimed prizes, the existing claim deadline still applies.';
+  const privacy = 'Do not share this code. If you did not request it, ignore this email; no prize has been claimed by this request.';
+  return send({
+    to, subject: 'Your GlitchRealm prize access code', idempotencyKey: `giveaway-claim-code/${challengeId}`,
+    html: template('Verify prize access', 'Use this one-time code to access your giveaway prize.', `
+      <p style="${BODY_COPY}">${instructions}</p>
+      <div style="margin:24px 0;padding:18px 22px;background:#f1f8f8;border:1px solid #d6e8e8;border-radius:10px">
+        <p style="margin:0;color:#075959;font-size:14px;font-weight:700">Prize access code</p>
+        <p dir="ltr" style="margin:8px 0;color:#142136;font-size:36px;letter-spacing:.16em;font-weight:700">${escapeHtml(code)}</p>
+        <p style="margin:0;${SMALL_COPY}">${expiry}</p>
+      </div><p style="${SMALL_COPY}">${privacy}</p>`),
+    text: `${instructions}\n\nPrize access code: ${code}\n${expiry}\n\n${privacy}${legalText}`,
+  }, sendEmail);
+}
+
 export function sendGiveawayConfirmation({ to, slug, title, prize, provider, closesAt }, id, sendEmail = gameMail.sendEmail) {
   const url = giveawayUrl(slug);
   const closing = new Intl.DateTimeFormat('en', {
@@ -126,7 +143,7 @@ export function renderGiveawayInvitation(job, { preview = false } = {}) {
   const heading = job.invitation?.heading || 'Your prize is waiting';
   const message = job.invitation?.message || `You were selected for ${job.title}.`;
   const deadline = `Claim ${job.prize} before ${new Date(job.expiresAt.toMillis()).toISOString()}.`;
-  const privacy = 'This private link grants access to your prize. Do not forward it.';
+  const privacy = 'Keep this invitation private. A one-time code sent to your verified entry email is also required to access or claim your prize.';
   const url = preview ? null : `${SITE}/claim-prize#${job.token}`;
   const link = url
     ? `<a style="${LINK_STYLE}" href="${url}">Claim your prize</a>`

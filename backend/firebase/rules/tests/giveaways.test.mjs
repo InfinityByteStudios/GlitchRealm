@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createCipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createHmac, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { after, before, beforeEach, test } from 'node:test';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
@@ -53,6 +53,7 @@ let failures;
 let send;
 let handle;
 let runtimeEnv;
+const claimAccesses = new Map();
 const base = {
   slug, email: ' Contestant@Example.Test ', displayName: 'Guest', country: 'CA',
   rulesVersion: draft.rulesVersion, eligible: true, acceptedRules: true,
@@ -69,6 +70,7 @@ before(async () => {
   });
 });
 beforeEach(async () => {
+  claimAccesses.clear();
   await env.clearFirestore();
   await db.doc('giveaway_admin/emulator').set({ ...draft, confidentialPrizeKey: 'not public' });
   assert.equal((await publishGiveaway(db, 'emulator')).slug, slug);
@@ -336,7 +338,22 @@ async function prepareWinner() {
 const invite = (entryId, extra = {}) => adminPost({ action: 'invite', entryId,
   expiresAt: new Date(time + 24 * 60 * minute).toISOString(), ...extra });
 const lastClaimToken = () => messages.findLast(mail => mail.idempotencyKey.startsWith('giveaway-invitation/')).text.match(/claim-prize#([A-Za-z0-9_-]{43})/)[1];
-const claimPost = (token, action = 'claim', accepted = true) => post({ token, action, accepted });
+async function authenticateClaim(token) {
+  if (!claimAccesses.has(token)) claimAccesses.set(token, (async () => {
+    const issued = await post({ action: 'claim-request-code', token });
+    if (issued.status !== 200) return issued;
+    const code = messages.findLast(mail => mail.idempotencyKey === `giveaway-claim-code/${issued.data.challengeId}`).text.match(/Prize access code: (\d{6})/)[1];
+    return post({ action: 'claim-verify-code', token, challengeId: issued.data.challengeId, code });
+  })());
+  const proof = await claimAccesses.get(token);
+  if (!proof.data.verificationToken) claimAccesses.delete(token);
+  return proof;
+}
+async function claimPost(token, action = 'claim', accepted = true) {
+  const proof = await authenticateClaim(token);
+  if (proof.status !== 200) return proof;
+  return post({ token, action, accepted, verificationToken: proof.data.verificationToken });
+}
 
 test('account-free claims are atomic, non-consuming on preview, and email a prize exactly once', async () => {
   const entry = await prepareWinner();
@@ -362,7 +379,7 @@ test('account-free claims are atomic, non-consuming on preview, and email a priz
   assert.equal((await db.doc(`giveaway_private/${slug}/operations/totals`).get()).data().prizeClaims, 1);
   assert.equal((await outbox().get()).size, 0);
   const records = (await db.collection('giveaway_email_records').get()).docs.map(doc => doc.data());
-  assert.deepEqual(records.map(record => record.kind).sort(), ['confirmation', 'invitation', 'prize', 'verification']);
+  assert.deepEqual(records.map(record => record.kind).sort(), ['claim_verification', 'confirmation', 'invitation', 'prize', 'verification']);
   assert.ok(records.every(record => record.status === 'accepted'));
   assert.doesNotMatch(JSON.stringify(records), new RegExp(token));
   assert.doesNotMatch(JSON.stringify(records), /PRIVATE-PRIZE/);
@@ -445,6 +462,7 @@ test('failed prize sends retain the claim and retry with a stable provider idemp
   const entry = await prepareWinner();
   await invite(entry.id, { secret: 'RETRY-PRIZE' });
   const token = lastClaimToken();
+  await authenticateClaim(token);
   send = async (mail) => { messages.push(mail); throw new Error('provider unavailable'); };
   assert.equal((await claimPost(token)).status, 200);
   assert.equal((await entry.ref.get()).data().claimStatus, 'claimed');
@@ -485,6 +503,7 @@ test('expired invitation and prize jobs retain failure history without sending b
   send = async (mail) => { messages.push(mail); };
   await invite(entry.id, { secret: 'EXPIRING-PRIZE' });
   const token = lastClaimToken();
+  await authenticateClaim(token);
   send = async () => { throw new Error('provider unavailable'); };
   await claimPost(token);
   jobs = await outbox().get();
@@ -592,7 +611,9 @@ test('vault assignments enforce giveaway ownership, draw membership, winner bind
   assert.equal((await claimPost(token)).status, 409);
   assert.equal((await entry.ref.get()).data().claimedAt, undefined);
   await fixture.prize.update({ encrypted: fixture.encrypted });
-  const result = await post({ action: 'claim', accepted: true, token, prizeId: 'forged-prize', authoringId: 'forged-campaign' });
+  const result = await post({ action: 'claim', accepted: true, token,
+    verificationToken: (await authenticateClaim(token)).data.verificationToken,
+    prizeId: 'forged-prize', authoringId: 'forged-campaign' });
   assert.equal(result.status, 200);
   assert.equal(result.data.reward.details, fixture.details);
 });
@@ -628,6 +649,7 @@ test('vault email retries retain only encrypted details and use the same deliver
   const fixture = await assignVaultPrize(entry);
   await invite(entry.id);
   const token = lastClaimToken();
+  await authenticateClaim(token);
   send = async mail => { messages.push(mail); throw new Error('fixture provider unavailable'); };
   const result = await claimPost(token);
   assert.equal(result.status, 200);
@@ -662,4 +684,211 @@ test('previously confirmed manual claims attach their Portal prize once without 
   assert.equal((await db.doc(`giveaway_private/${slug}/operations/totals`).get()).data().prizeClaims, 1);
   assert.equal(messages.filter(mail => mail.idempotencyKey.startsWith('giveaway-prize/')).length, 1);
   assert.equal((await outbox().get()).size, 0);
+});
+
+const requestClaimCode = (token, extra = {}, options) => post({ ...extra, action: 'claim-request-code', token }, options);
+const claimCodeFor = (issued) => messages.findLast(mail => mail.idempotencyKey === `giveaway-claim-code/${issued.data.challengeId}`).text.match(/Prize access code: (\d{6})/)[1];
+const verifyClaimCode = (token, issued, code = claimCodeFor(issued)) => post({ action: 'claim-verify-code', token, challengeId: issued.data.challengeId, code });
+const privateClaimPost = (token, proof, action = 'claim-info', extra = {}) => post({ ...extra, action, token, verificationToken: proof.data.verificationToken });
+
+test('a forwarded invitation alone exposes no private data, cannot claim, and cannot reveal a previously claimed vault prize', async () => {
+  const entry = await prepareWinner();
+  await assignVaultPrize(entry);
+  await invite(entry.id);
+  const token = lastClaimToken();
+  const before = messages.length;
+  assert.deepEqual((await post({ action: 'claim-info', token })).data, { verificationRequired: true });
+  assert.equal((await post({ action: 'claim', token, accepted: true })).status, 403);
+  assert.equal(messages.length, before);
+  assert.equal((await entry.ref.get()).data().claimStatus, 'invited');
+  assert.equal((await challenges().where('kind', '==', 'claim_access').get()).size, 0);
+  assert.equal((await outbox().get()).size, 0);
+  assert.equal((await claimPost(token)).status, 200);
+  const after = messages.length;
+  assert.deepEqual((await post({ action: 'claim-info', token })).data, { verificationRequired: true });
+  const invalidProof = await post({ action: 'claim-info', token, verificationToken: 'x'.repeat(43) });
+  assert.equal(invalidProof.status, 403);
+  assert.doesNotMatch(JSON.stringify(invalidProof), /VAULT-PRIZE|Assigned prize|emulator-test|ciphertext/);
+  assert.equal((await post({ action: 'claim', token, accepted: true })).status, 403);
+  assert.equal(messages.length, after);
+});
+
+test('claim codes are sent only to the verified entry email with branded sender and no code in API/history', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id);
+  const token = lastClaimToken();
+  const issued = await requestClaimCode(token, { email: 'attacker@example.test', to: 'attacker@example.test' });
+  assert.equal(issued.status, 200);
+  const mail = messages.at(-1);
+  const code = claimCodeFor(issued);
+  assert.equal(mail.to, 'contestant@example.test');
+  assert.equal(mail.from, sender);
+  assert.match(mail.html, /favicon-192.png/);
+  assert.match(mail.text, /Do not share this code/);
+  assert.doesNotMatch(JSON.stringify(issued.data), new RegExp(code));
+  assert.doesNotMatch(mail.text, new RegExp(token));
+  const [pending] = (await challenges().where('kind', '==', 'claim_access').get()).docs;
+  assert.equal(pending.data().code, undefined);
+  assert.equal(pending.data().email, undefined);
+  assert.match(pending.data().codeHash, /^[a-f0-9]{64}$/);
+  const record = await db.collection('giveaway_email_records').doc(`claim-code_${issued.data.challengeId}`).get();
+  assert.equal(record.data().kind, 'claim_verification');
+  assert.equal(record.data().status, 'accepted');
+  assert.equal(record.data().code, undefined);
+  assert.equal(record.data().html, undefined);
+});
+
+test('verification consumes each claim code atomically once and issues a separate email/claim-bound access proof', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id);
+  const token = lastClaimToken();
+  const issued = await requestClaimCode(token);
+  const code = claimCodeFor(issued);
+  const attempts = await Promise.all([verifyClaimCode(token, issued, code), verifyClaimCode(token, issued, code)]);
+  assert.deepEqual(attempts.map(result => result.status).sort(), [200, 400]);
+  const proof = attempts.find(result => result.status === 200);
+  assert.match(proof.data.verificationToken, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(proof.data.verified, true);
+  assert.equal((await verifyClaimCode(token, issued, code)).status, 400);
+  assert.equal((await entry.ref.get()).data().claimedAt, undefined);
+  assert.equal((await privateClaimPost(token, proof)).data.emailVerified, true);
+  const persisted = [...(await challenges().get()).docs, ...(await db.collection('giveaway_rate_limits').get()).docs];
+  assert.ok(persisted.every(doc => !JSON.stringify(doc.data()).includes(proof.data.verificationToken)));
+  assert.equal((await challenges().where('kind', '==', 'claim_access').get()).docs[0].data().codeHash, undefined);
+  const totals = (await db.doc(`giveaway_private/${slug}/operations/totals`).get()).data();
+  assert.equal(totals.claimVerificationRequests, 1);
+  assert.equal(totals.claimSuccessfulVerifications, 1);
+  assert.equal(totals.prizeClaims, undefined);
+});
+
+test('claim-code cooldown, resend replacement, five guesses and recipient hourly budget are enforced', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id);
+  const token = lastClaimToken();
+  const original = await requestClaimCode(token);
+  const oldCode = claimCodeFor(original);
+  assert.equal((await requestClaimCode(token)).status, 429);
+  time += minute;
+  const replacement = await requestClaimCode(token);
+  const code = claimCodeFor(replacement);
+  assert.notEqual(code, oldCode);
+  assert.equal((await verifyClaimCode(token, original, oldCode)).status, 400);
+  const incorrect = code === '000000' ? '000001' : '000000';
+  for (let i = 0; i < 5; i++) assert.equal((await verifyClaimCode(token, replacement, incorrect)).status, 400);
+  assert.equal((await verifyClaimCode(token, replacement, code)).status, 400);
+  assert.equal((await post({ action: 'claim', token, accepted: true })).status, 403);
+  for (let i = 0; i < 2; i++) { time += minute; assert.equal((await requestClaimCode(token)).status, 200); }
+  time += minute;
+  assert.equal((await requestClaimCode(token, {}, { ip: '192.0.2.21' })).status, 429);
+  assert.equal(messages.filter(mail => mail.idempotencyKey.startsWith('giveaway-claim-code/')).length, 4);
+});
+
+test('claim-code IP and global send budgets reject requests without sending mail', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id);
+  const token = lastClaimToken();
+  const hmac = (...parts) => createHmac('sha256', Buffer.from(secret, 'hex')).update(JSON.stringify(parts)).digest('hex');
+  const bucket = name => db.collection('giveaway_rate_limits').doc(hmac(...name));
+  const ip = bucket(['claim-send-ip', '192.0.2.20']);
+  const global = bucket(['claim-send-global']);
+  const count = messages.length;
+  await ip.set({ count: 20, resetAt: Timestamp.fromMillis(time + 60 * minute) });
+  assert.equal((await requestClaimCode(token)).status, 429);
+  await ip.delete();
+  await global.set({ count: 240, resetAt: Timestamp.fromMillis(time + 60 * minute) });
+  assert.equal((await requestClaimCode(token)).status, 429);
+  assert.equal(messages.length, count);
+});
+
+test('claim codes and authenticated access expire; already-claimed secrets require fresh verification again', async () => {
+  const entry = await prepareWinner();
+  await assignVaultPrize(entry);
+  await invite(entry.id);
+  const token = lastClaimToken();
+  const expired = await requestClaimCode(token);
+  const expiredCode = claimCodeFor(expired);
+  time += 10 * minute;
+  assert.equal((await verifyClaimCode(token, expired, expiredCode)).status, 400);
+  const issued = await requestClaimCode(token);
+  const proof = await verifyClaimCode(token, issued);
+  assert.equal((await privateClaimPost(token, proof, 'claim', { accepted: true })).status, 200);
+  assert.match((await privateClaimPost(token, proof)).data.reward.details, /VAULT-PRIZE/);
+  const sent = messages.filter(mail => mail.idempotencyKey.startsWith('giveaway-prize/')).length;
+  time += 10 * minute;
+  const denied = await privateClaimPost(token, proof);
+  assert.equal(denied.status, 403);
+  assert.doesNotMatch(JSON.stringify(denied), /VAULT-PRIZE/);
+  const fresh = await requestClaimCode(token);
+  const freshProof = await verifyClaimCode(token, fresh);
+  assert.match((await privateClaimPost(token, freshProof)).data.reward.details, /VAULT-PRIZE/);
+  assert.equal(messages.filter(mail => mail.idempotencyKey.startsWith('giveaway-prize/')).length, sent);
+});
+
+test('a verified access token cannot be transferred to another invitation or survive a winner-email change', async () => {
+  const entry = await prepareWinner();
+  const second = entries().doc('b'.repeat(64));
+  await second.set({ ...entry.data(), email: 'second@example.test' });
+  await db.doc(`giveaways/${slug}`).update({ winnerCount: 2 });
+  await invite(entry.id);
+  const firstToken = lastClaimToken();
+  const issued = await requestClaimCode(firstToken);
+  const proof = await verifyClaimCode(firstToken, issued);
+  await invite(second.id);
+  const secondToken = lastClaimToken();
+  assert.equal((await privateClaimPost(secondToken, proof, 'claim', { accepted: true })).status, 403);
+  assert.equal((await privateClaimPost(secondToken, proof)).status, 403);
+  await entry.ref.update({ email: 'changed@example.test' });
+  assert.equal((await privateClaimPost(firstToken, proof)).status, 409);
+  assert.equal((await requestClaimCode(firstToken)).status, 409);
+  assert.equal((await entry.ref.get()).data().claimedAt, undefined);
+});
+
+test('verified claim access still respects invitation deadlines, revocation and replacement links', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id, { expiresAt: new Date(time + 2 * minute).toISOString() });
+  const token = lastClaimToken();
+  const issued = await requestClaimCode(token);
+  const proof = await verifyClaimCode(token, issued);
+  assert.equal(Date.parse(proof.data.verificationExpiresAt), time + 2 * minute);
+  time += 2 * minute;
+  assert.equal((await privateClaimPost(token, proof, 'claim', { accepted: true })).status, 410);
+  assert.equal((await requestClaimCode(token)).status, 410);
+  await adminPost({ action: 'revoke', entryId: entry.id });
+  await invite(entry.id);
+  const replacement = lastClaimToken();
+  assert.equal((await privateClaimPost(token, proof)).status, 409);
+  assert.equal((await privateClaimPost(replacement, proof)).status, 403);
+  assert.equal((await entry.ref.get()).data().claimedAt, undefined);
+});
+
+test('link-only legacy claim inspection cannot attach or email a newly assigned vault prize', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id);
+  const token = lastClaimToken();
+  await claimPost(token);
+  await assignVaultPrize(entry);
+  const before = messages.length;
+  assert.deepEqual((await post({ action: 'claim-info', token })).data, { verificationRequired: true });
+  assert.equal(messages.length, before);
+  assert.equal((await outbox().get()).size, 0);
+  assert.equal((await entry.ref.get()).data().deliveryStatus, 'manual_pending');
+  const info = await claimPost(token, 'claim-info');
+  assert.match(info.data.reward.details, /VAULT-PRIZE/);
+  assert.equal(messages.filter(mail => mail.idempotencyKey.startsWith('giveaway-prize/')).length, 1);
+});
+
+test('uncertain code delivery retains send limits and never bypasses prize verification', async () => {
+  const entry = await prepareWinner();
+  await invite(entry.id);
+  const token = lastClaimToken();
+  send = async mail => { messages.push(mail); throw new Error('fixture transport timeout'); };
+  const issued = await requestClaimCode(token);
+  assert.equal(issued.status, 200);
+  assert.equal(issued.data.deliveryUncertain, true);
+  assert.equal((await requestClaimCode(token)).status, 429);
+  const record = await db.collection('giveaway_email_records').doc(`claim-code_${issued.data.challengeId}`).get();
+  assert.equal(record.data().status, 'uncertain');
+  assert.equal((await post({ action: 'claim', token, accepted: true })).status, 403);
+  assert.equal((await entry.ref.get()).data().claimedAt, undefined);
+  assert.equal(messages.filter(mail => mail.idempotencyKey.startsWith('giveaway-prize/')).length, 0);
 });

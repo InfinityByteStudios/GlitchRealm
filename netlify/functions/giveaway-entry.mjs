@@ -56,7 +56,7 @@ export function createEntryHandler({ getDb, attest, env, report, sendEmail, cloc
     let payload;
     try {
       payload = await readPayload(request);
-      if (!['request', 'verify', 'claim-info', 'claim'].includes(payload?.action)) throw new EntryError(400, 'Invalid entry action.');
+      if (!['request', 'verify', 'claim-info', 'claim-request-code', 'claim-verify-code', 'claim'].includes(payload?.action)) throw new EntryError(400, 'Invalid entry action.');
       const token = request.headers.get('x-firebase-appcheck');
       if (!token || token.length > 4096 || !(await attest(token))) {
         throw new EntryError(403, 'Could not verify this browser. Reload and try again.');

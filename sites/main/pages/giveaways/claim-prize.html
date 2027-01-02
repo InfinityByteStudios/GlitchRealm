@@ -23,6 +23,26 @@
         <a class="giveaway-claim-brand" href="/giveaways"><img src="/assets/favicon-192.png" width="40" height="40" alt="GlitchRealm"> GlitchRealm Giveaways</a>
         <header class="giveaway-heading"><h1 id="claim-heading">Claim your prize</h1><p id="claim-introduction">Your private winner invitation.</p></header>
         <p id="claim-state" class="giveaway-state" role="status" aria-live="polite">Checking your invitation…</p>
+        <section id="claim-access" class="giveaway-claim-panel" aria-labelledby="claim-access-heading" hidden>
+            <h2 id="claim-access-heading">Verify your winner email</h2>
+            <p>A one-time code will be sent only to the verified email used for the winning entry. You cannot change the recipient here.</p>
+            <form id="claim-access-request">
+                <fieldset>
+                    <legend>Request a prize access code</legend>
+                    <button type="submit" id="claim-access-send" class="btn btn-primary">Send verification code</button>
+                </fieldset>
+            </form>
+            <form id="claim-access-code" hidden>
+                <fieldset>
+                    <legend>Enter the code from your email</legend>
+                    <label for="claim-access-input">Six-digit prize access code</label>
+                    <input id="claim-access-input" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required aria-describedby="claim-access-help">
+                    <p id="claim-access-help" class="giveaway-help">Use the latest code. It is valid for up to 10 minutes and can be verified only once. Do not share it.</p>
+                    <button type="submit" class="btn btn-primary">Verify email</button>
+                    <button type="button" id="claim-access-resend" class="btn btn-secondary">Request a new code</button>
+                </fieldset>
+            </form>
+        </section>
         <section id="claim-details" class="giveaway-claim-panel" hidden aria-label="Your prize">
             <h2 id="claim-title"></h2>
             <p id="claim-prize"></p>
@@ -50,7 +70,7 @@
                 </fieldset>
             </form>
         </section>
-        <footer class="giveaway-claim-footer"><p>No account is required. Keep your winner link private. If you need help, contact GlitchRealm through the <a href="/contact">contact page</a>.</p><a href="https://legal.glitchrealm.ca/privacy-policy">Privacy Policy</a></footer>
+        <footer class="giveaway-claim-footer"><p>No account is required. Keep your winner link and verification code private. If you need help, contact GlitchRealm through the <a href="/contact">contact page</a>.</p><a href="https://legal.glitchrealm.ca/privacy-policy">Privacy Policy</a></footer>
     </main>
 </body>
 </html>
